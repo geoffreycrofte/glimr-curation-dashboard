@@ -1,7 +1,9 @@
 import {
   accountFor,
   composePost,
+  emphasisToHtml,
   firstCommentFor,
+  networkPostRule,
   postSignature,
   errorCode,
   type DraftChannel,
@@ -10,6 +12,13 @@ import {
 } from '@glimr/shared'
 import type { BlueskyAccount, DiscordWebhook, TelegramChannel } from './direct'
 import type { MastodonAccount, PublishImage, PublishRequest, PublishResult } from './networks'
+
+/** LinkedIn, bold trial on: **phrases** go out as <strong>. Elsewhere, the text as is. */
+export function withEmphasis(config: TopicConfig, channel: DraftChannel, content: string): string {
+  return channel === 'linkedin' && networkPostRule(config, channel).emphasis
+    ? emphasisToHtml(content)
+    : content
+}
 
 /** An image of a composed post, its text alternative in every language. */
 export interface DueImage {
@@ -183,10 +192,14 @@ export async function publish(deps: {
     const request: PublishRequest = {
       channel: post.channel,
       lang: post.lang,
-      content: composePost(
-        post.body,
-        post.link,
-        postSignature(post.topic_config, post.channel, post.lang),
+      content: withEmphasis(
+        post.topic_config,
+        post.channel,
+        composePost(
+          post.body,
+          post.link,
+          postSignature(post.topic_config, post.channel, post.lang),
+        ),
       ),
       firstComment: firstCommentFor(post.topic_config, post.channel, post.lang, post.first_comment),
       idempotencyKey: `glimr-${post.id}-${post.publish_attempts}`,
