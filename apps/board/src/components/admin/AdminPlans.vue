@@ -31,6 +31,7 @@ watch(
         max_topics: p.max_topics ?? '',
         max_social_accounts: p.max_social_accounts ?? '',
         max_members: p.max_members ?? '',
+        monthly_images: p.monthly_images ?? '',
         monthly_tokens: p.monthly_tokens ?? '',
         price_month_eur: p.price_month_eur ?? '',
         price_year_eur: p.price_year_eur ?? '',
@@ -70,6 +71,7 @@ async function save(key: Plan) {
       max_topics: value(f.max_topics),
       max_social_accounts: value(f.max_social_accounts),
       max_members: value(f.max_members),
+      monthly_images: value(f.monthly_images),
       monthly_tokens: key === 'own_keys' ? null : value(f.monthly_tokens),
       price_month_eur: value(f.price_month_eur),
       price_year_eur: value(f.price_year_eur),
@@ -140,6 +142,18 @@ async function save(key: Plan) {
                   type="number"
                   min="1"
                   step="1"
+                  :aria-describedby="`${id}-empty`"
+                />
+              </div>
+              <div class="form-row">
+                <label :for="`${id}-${p.key}-images`">{{ t('admin.plans.monthlyImages') }}</label>
+                <input
+                  :id="`${id}-${p.key}-images`"
+                  v-model.number="fields[p.key]!.monthly_images"
+                  class="field"
+                  type="number"
+                  min="0"
+                  step="10"
                   :aria-describedby="`${id}-empty`"
                 />
               </div>

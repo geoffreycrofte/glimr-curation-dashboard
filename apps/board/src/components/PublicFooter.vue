@@ -1,16 +1,13 @@
 <script setup lang="ts">
 /**
- * Footer of the public pages: what Glimr is, the product and information links, the other
- * language, and who operates the service (as registered).
+ * Footer of the public pages: what Glimr is, the product and information links, and who
+ * operates the service (as registered). The language is in the header.
  */
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { setLang } from '../i18n'
 import { OPERATOR } from '../legal/types'
 import GlimrLogo from './GlimrLogo.vue'
 
-const { t, locale } = useI18n()
-const otherLang = computed(() => (locale.value === 'fr' ? 'en' : 'fr'))
+const { t } = useI18n()
 const year = new Date().getFullYear()
 
 const PRODUCT = [
@@ -37,15 +34,6 @@ const INFORMATION = [
           <GlimrLogo :height="30" />
         </RouterLink>
         <p>{{ t('public.footer.about') }}</p>
-        <button
-          type="button"
-          class="foot-lang"
-          :lang="otherLang"
-          :aria-label="t('landing.otherLangLabel')"
-          @click="setLang(otherLang)"
-        >
-          {{ t('landing.otherLang') }}
-        </button>
       </div>
       <nav aria-labelledby="foot-product">
         <h2 id="foot-product" class="foot-title">{{ t('public.footer.product') }}</h2>
@@ -165,23 +153,6 @@ const INFORMATION = [
 .public-footer ul a:hover,
 .public-footer ul a[aria-current='page'] {
   text-decoration: underline;
-}
-
-.foot-lang {
-  min-height: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--color-on-ink);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
-  cursor: pointer;
-}
-
-.foot-lang:hover {
-  text-decoration-thickness: 3px;
 }
 
 .foot-legal {

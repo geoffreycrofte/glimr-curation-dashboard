@@ -640,3 +640,15 @@ Garde-fou en dernier recours : un post plus long que 1,5 fois la limite de son r
 **Gras sur LinkedIn, en essai** : une case par thème (réglages de longueur et hashtags, LinkedIn seulement). Cochée, le prompt permet d'entourer quelques expressions de `**` et la publication les envoie à Zernio en `<strong>`. Zernio ne documente ni HTML ni gras dans `content` (docs.zernio.com, vérifié le 2026-11-29) : décochée par défaut, à valider sur un vrai post avant d'en faire un comportement normal.
 
 **Réseaux pris en charge, écrits noir sur blanc** : la liste (tirée de `DRAFT_CHANNELS`) figure sur Comment ça marche, Tarifs et dans les conditions générales (article 8), avec ce qu'un ajout demande : une courte étude de faisabilité, sans engagement de délai. Les conditions précisent qu'un réseau absent ne donne droit à aucun remboursement.
+
+## 2026-11-29 : images générées par IA dans Création
+
+**Modèle** : Gemini Nano Banana 2.1 (`gemini-nano-banana-2.1`), le moins cher des modèles qui acceptent une image de référence : 0,0336 $ l'image en 1K, plus quelques dixièmes de centime pour le prompt et la référence (aistudio.google.com/docs/models et /docs/pricing, vérifiés le 2026-11-29). Appel HTTP direct à l'API Interactions (`POST /v1beta/interactions`, `response_format` image 1K en JPEG, `store: false`), sans SDK dans le Worker. Pas d'appel à Claude pour écrire le prompt : Gemini lit directement le post et les réglages, un appel et un coût de moins.
+
+**Réglages par thème** (`image` dans `topics.config`) : le style en texte libre, une image de référence (dans le dossier du thème du bucket `composition-media`, chemin vérifié à l'enregistrement et dans le job, car le job lit avec la clé secrète), le format (carré, 4:5, 16:9) et une mention par langue ajoutée après le post quand il porte une image générée, vide par défaut. Le prompt ne contient que la mécanique : s'ancrer dans le post, ne rien inventer, éviter le texte dans l'image (souvent mal orthographié par les modèles).
+
+**Clé et coût** : fournisseur `google`, clé du workspace (Connexions) ou de Glimr pour Essential et Pro (`provided_services` l'inclut), comme Anthropic et Exa. Le coût réel va dans `usage_log` (`operation = 'image_generation'`) et compte dans les tokens pondérés. Plafond d'images par mois civil (`plans.monthly_images` : 60 sur Essential, 200 sur Pro, aucun sur Perso), compté depuis `usage_log`, donc une image supprimée compte quand même.
+
+**Taille** : la limite qui compte est celle des réseaux ; les 2 Mo du bucket sont celle de Bluesky, la plus basse. Le modèle rend du JPEG en 1K, bien en dessous ; une image au-dessus est refusée (`image_too_large`) plutôt que recompressée dans le Worker.
+
+**Interface** : bouton « Générer une image » sous les images de la composition, avec le coût estimé et les images restantes du mois ; l'image rejoint les autres, marquée « Générée par IA », et son texte alternatif est proposé aussitôt (même règle : obligatoire pour publier).

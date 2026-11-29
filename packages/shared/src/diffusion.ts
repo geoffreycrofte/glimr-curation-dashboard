@@ -58,6 +58,22 @@ export function postSignature(config: TopicConfig, channel: DraftChannel, lang: 
 }
 
 /**
+ * What follows the link of a post: the topic's mention of an AI-generated image (when the
+ * post carries one and the topic set a mention in that language), then the LinkedIn
+ * signature. Counted in the length of the post like the signature.
+ */
+export function postTail(
+  config: TopicConfig,
+  channel: DraftChannel,
+  lang: Lang,
+  generatedImage: boolean,
+): string {
+  // A config read without parsing (an older topic) may not have the image settings yet.
+  const label = generatedImage ? (config.image?.ai_label[lang] ?? '').trim() : ''
+  return [label, postSignature(config, channel, lang).trim()].filter(Boolean).join('\n\n')
+}
+
+/**
  * First comment of a post: its own choice (`''` turns it off), else the default of the
  * topic. LinkedIn only; `null` when there is none to publish.
  */

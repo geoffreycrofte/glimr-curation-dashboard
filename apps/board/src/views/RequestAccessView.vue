@@ -6,7 +6,6 @@ import Icon from '../components/Icon.vue'
  */
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import LangSwitcher from '../components/LangSwitcher.vue'
 import { api } from '../lib/api'
 import { describeError } from '../lib/errors'
 
@@ -41,7 +40,6 @@ async function submit() {
 
 <template>
   <div class="request">
-    <LangSwitcher class="lang" />
     <h1 tabindex="-1">{{ t('access.title') }}</h1>
     <p>{{ t('access.intro') }}</p>
 
@@ -118,16 +116,14 @@ async function submit() {
   gap: var(--space-4);
   max-width: 36rem;
   margin: 0 auto;
-  padding: clamp(var(--space-6), 6vw, 6rem) var(--gutter);
+  /* --gutter belongs to the marketing pages: without a fallback the whole padding dropped,
+   * and the last link touched the footer. */
+  padding: clamp(var(--space-6), 6vw, 6rem) var(--gutter, clamp(1rem, 5vw, 4rem));
 }
 
 .request h1,
 .request p {
   margin: 0;
-}
-
-.lang {
-  justify-self: end;
 }
 
 .form {

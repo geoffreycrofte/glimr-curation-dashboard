@@ -9,6 +9,7 @@ import {
   normalizeUrl,
   parseTopicConfig,
   slugify,
+  isReferencePath,
   safeParseTopicConfig,
   kindSchema,
   topicConfigSchema,
@@ -319,6 +320,11 @@ export const topics = new Hono<AppEnv>()
 
     const next = safeParseTopicConfig({ ...(current.config as object), ...patch })
     if (!next.success) throw new HTTPException(400, { message: z.prettifyError(next.error) })
+    // The reference image lives in this topic's own folder: the image job reads it with the
+    // secret key, so a path elsewhere would reach another topic's files.
+    const reference = next.data.image.reference_path
+    if (reference && !isReferencePath(topicId, reference))
+      throw new HTTPException(400, { message: 'invalid_config' })
 
     const { error } = await c.var.db.from('topics').update({ config: next.data }).eq('id', topicId)
     if (error) throw error

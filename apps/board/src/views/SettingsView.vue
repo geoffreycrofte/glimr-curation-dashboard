@@ -20,6 +20,7 @@ import EngagementSources from '../components/EngagementSources.vue'
 import ComposeSettings from '../components/compose/ComposeSettings.vue'
 import VoiceFromPosts from '../components/voice/VoiceFromPosts.vue'
 import NetworkPostRules from '../components/NetworkPostRules.vue'
+import TopicImageSettings from '../components/TopicImageSettings.vue'
 import SourcesPanel from '../components/SourcesPanel.vue'
 import { api } from '../lib/api'
 import { describeError } from '../lib/errors'
@@ -110,6 +111,7 @@ const { data: assistant } = useQuery({
 /** Local copy edited by the form. */
 const collection = ref<TopicConfig['collection']>()
 const ai = ref<TopicConfig['ai']>()
+const image = ref<TopicConfig['image']>()
 const accessibilityCheck = ref(true)
 watch(
   topic,
@@ -117,6 +119,7 @@ watch(
     if (!value) return
     collection.value = structuredClone(value.config.collection)
     ai.value = structuredClone(value.config.ai)
+    image.value = structuredClone(value.config.image)
     accessibilityCheck.value = value.config.accessibility_check
   },
   { immediate: true },
@@ -152,6 +155,7 @@ const { mutate, isLoading } = useMutation({
     api.updateConfig(props.topicId, {
       collection: collection.value,
       ai: ai.value,
+      image: image.value,
       accessibility_check: accessibilityCheck.value,
     }),
   async onSuccess() {
@@ -337,6 +341,12 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
             </p>
           </div>
           <NetworkPostRules v-model="ai.network_rules" :config="topic.config" />
+          <TopicImageSettings
+            v-if="image"
+            v-model="image"
+            :topic-id="topicId"
+            :langs="topic.config.output_langs"
+          />
           <div class="form-check">
             <input
               :id="`${id}-a11y-check`"
