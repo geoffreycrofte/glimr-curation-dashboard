@@ -635,6 +635,12 @@ Garde-fou en dernier recours : un post plus long que 1,5 fois la limite de son r
 
 **Menus mobiles** : le cercle d'ouverture est un disque agrandi par transformation (calculé par la carte graphique) au lieu d'un `clip-path` qui repeignait tout l'écran à chaque image ; la fermeture rejoue le cercle à l'envers. Rien de tout cela si la personne a demandé moins d'animations.
 
+## 2026-11-29 : gras sur LinkedIn (essai), réseaux pris en charge
+
+**Gras sur LinkedIn, en essai** : une case par thème (réglages de longueur et hashtags, LinkedIn seulement). Cochée, le prompt permet d'entourer quelques expressions de `**` et la publication les envoie à Zernio en `<strong>`. Zernio ne documente ni HTML ni gras dans `content` (docs.zernio.com, vérifié le 2026-11-29) : décochée par défaut, à valider sur un vrai post avant d'en faire un comportement normal.
+
+**Réseaux pris en charge, écrits noir sur blanc** : la liste (tirée de `DRAFT_CHANNELS`) figure sur Comment ça marche, Tarifs et dans les conditions générales (article 8), avec ce qu'un ajout demande : une courte étude de faisabilité, sans engagement de délai. Les conditions précisent qu'un réseau absent ne donne droit à aucun remboursement.
+
 ## 2026-11-29 : images générées par IA dans Création
 
 **Modèle** : Gemini Nano Banana 2.1 (`gemini-nano-banana-2.1`), le moins cher des modèles qui acceptent une image de référence : 0,0336 $ l'image en 1K, plus quelques dixièmes de centime pour le prompt et la référence (aistudio.google.com/docs/models et /docs/pricing, vérifiés le 2026-11-29). Appel HTTP direct à l'API Interactions (`POST /v1beta/interactions`, `response_format` image 1K en JPEG, `store: false`), sans SDK dans le Worker. Pas d'appel à Claude pour écrire le prompt : Gemini lit directement le post et les réglages, un appel et un coût de moins.

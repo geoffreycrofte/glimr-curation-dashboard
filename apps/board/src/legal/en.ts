@@ -69,7 +69,7 @@ export default {
   terms: {
     title: 'Terms',
     lead: 'The rules for using Glimr, from the free trial to cancellation. By using the service, you accept them.',
-    updated: UPDATED,
+    updated: '29 November 2026',
     sections: [
       {
         id: 'purpose',
@@ -188,6 +188,20 @@ export default {
         blocks: [
           {
             p: 'Glimr publishes and sends through third-party services you connect (social networks, newsletter services, AI providers). By connecting them, you allow Glimr to act on your behalf with them, within what you ask. I am not responsible for their availability or for changes to their terms.',
+          },
+          {
+            p: 'Networks Glimr publishes to on the date of these Terms:',
+          },
+          {
+            list: [
+              'LinkedIn and Facebook;',
+              'Bluesky and W;',
+              'Mastodon;',
+              'Discord and Telegram.',
+            ],
+          },
+          {
+            p: 'Only these networks are provided. Another network may be added after a short feasibility study, with no commitment on timing or outcome: adding it depends on what the network allows (access to its API, review, cost). A network may also stop being supported if its terms or its API change; I will then let you know as soon as possible. A network missing from this list gives no right to a refund.',
           },
         ],
       },

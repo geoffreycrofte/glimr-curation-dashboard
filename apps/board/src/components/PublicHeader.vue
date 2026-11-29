@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Top bar of the public pages (home, how it works, pricing, legal pages): the name, the
- * main pages, signing in, the theme. On a small screen, a burger opens a full-screen menu
+ * main pages, signing in, the language and the theme. On a small screen, a burger opens a full-screen menu
  * (a circle growing from the button) with the pages, signing in, the theme and the
  * language. While it is open, the page behind is inert and does not scroll; Escape closes
  * it and focus goes back to the button.
@@ -96,7 +96,10 @@ onBeforeUnmount(() => setBehind(false))
           </li>
         </ul>
       </nav>
-      <ThemeToggle class="bar-theme" />
+      <div class="bar-settings">
+        <LangSwitcher compact />
+        <ThemeToggle />
+      </div>
 
       <!-- Small screens: the burger. -->
       <button
@@ -212,6 +215,12 @@ onBeforeUnmount(() => setBehind(false))
   text-decoration-thickness: 3px;
 }
 
+.bar-settings {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 /* ------------------------------------------------------------- burger */
 .burger,
 .menu-panel {
@@ -220,7 +229,7 @@ onBeforeUnmount(() => setBehind(false))
 
 @media (max-width: 48rem) {
   .public-nav,
-  .bar-theme {
+  .bar-settings {
     display: none;
   }
 

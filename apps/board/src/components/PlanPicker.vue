@@ -237,7 +237,7 @@ function price(plan: PublicPlan) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   align-items: stretch;
-  gap: var(--space-5) var(--space-4);
+  gap: var(--space-6) var(--space-5);
   margin: 0;
   /* Room for the ribbon of the featured offer. */
   padding: var(--space-4) 0 0;

@@ -124,7 +124,7 @@ const share = computed(() =>
 /* Without Glimr, with Glimr. */
 .compare {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .compare h2 {

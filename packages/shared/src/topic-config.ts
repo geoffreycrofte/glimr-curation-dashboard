@@ -3,6 +3,7 @@ import { DRAFT_MODES } from './domain'
 import { langSchema, localizedText, MAX_OUTPUT_LANGS, uiLangFor, type Lang } from './langs'
 import {
   DRAFT_CHANNELS,
+  EMPHASIS_CHANNELS,
   FIRST_COMMENT_MAX,
   LINKEDIN_SIGNATURE_MAX,
   MAX_HASHTAGS_SETTING,
@@ -213,6 +214,7 @@ export const topicConfigSchema = z.object({
             min_chars: z.number().int().min(0).max(10_000).nullable(),
             max_chars: z.number().int().min(50).max(10_000),
             max_hashtags: z.number().int().min(0).max(MAX_HASHTAGS_SETTING),
+            emphasis: z.boolean().optional(),
           }),
         )
         .default({}),
@@ -530,7 +532,11 @@ export function networkRulesForPrompt(
           : `${rule.min_chars} to ${rule.max_chars} characters`
       const hashtags =
         rule.max_hashtags === 0 ? 'no hashtags' : `at most ${rule.max_hashtags} hashtags`
-      return `- ${channel}: ${length}, ${hashtags}`
+      const bold =
+        rule.emphasis && (EMPHASIS_CHANNELS as readonly DraftChannel[]).includes(channel)
+          ? ', bold allowed: wrap a few key phrases in **double asterisks**'
+          : ''
+      return `- ${channel}: ${length}, ${hashtags}${bold}`
     })
     .join('\n')
 }

@@ -37,6 +37,11 @@ export default {
     how: 'How it works',
     pricing: 'Pricing',
     login: 'Sign in',
+    networks: {
+      title: 'Supported networks',
+      lead: 'Glimr publishes to these networks today, one post per language, on the slots you choose.',
+      more: 'Missing a network? Additions can be quick, after a short feasibility study by the developer of Glimr.cc. Tell us which one.',
+    },
     footer: {
       about:
         'Glimr makes your product or subject known: news watch, conversations to help in, posts and newsletter, in your languages.',
@@ -717,6 +722,9 @@ export default {
     none: 'None',
     limit: 'Network limit: {limit} characters.',
     reset: 'Back to the defaults',
+    emphasis: 'Set a few phrases in bold (trial)',
+    emphasisHint:
+      'The AI wraps a few phrases in **, sent in bold (HTML strong tag) when published. Zernio does not document this format yet: check how a first post looks.',
   },
   members: {
     title: 'Members',
