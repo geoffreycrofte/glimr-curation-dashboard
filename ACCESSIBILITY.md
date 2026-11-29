@@ -47,4 +47,4 @@ We'd rather be upfront about these:
 
 ## Something doesn't work for you?
 
-Please tell us. [Open an issue on GitHub](https://github.com/geoffreycrofte/pann-curation-dashboard/issues), and describe what you were trying to do and what got in the way. Mention the assistive technology you use, if any (screen reader, magnifier, voice control…). On Glimr Cloud, you can also write to the address given on [glimr.cc/accessibility](https://glimr.cc/accessibility). Accessibility problems are treated as bugs, not wishes.
+Please tell us. [Open an issue on GitHub](https://github.com/geoffreycrofte/glimr-curation-dashboard/issues), and describe what you were trying to do and what got in the way. Mention the assistive technology you use, if any (screen reader, magnifier, voice control…). On Glimr Cloud, you can also write to the address given on [glimr.cc/accessibility](https://glimr.cc/accessibility). Accessibility problems are treated as bugs, not wishes.
