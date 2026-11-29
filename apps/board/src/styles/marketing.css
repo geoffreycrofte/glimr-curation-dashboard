@@ -5,6 +5,8 @@
 .marketing {
   --gutter: clamp(1rem, 5vw, 4rem);
   --measure: 34rem;
+  /* Room above and below a band: one value for every band of every page. */
+  --band-space: clamp(4rem, 10vw, 8rem);
 
   /* The bar and the hero stand on the hero scene's own background. */
   background: var(--color-scene-hero);
@@ -107,7 +109,22 @@
 
 /* ---------------------------------------------------------------- bands */
 .marketing .band {
-  padding: clamp(4rem, 10vw, 8rem) var(--gutter);
+  padding: var(--band-space) var(--gutter);
+}
+
+/*
+ * Two bands of the same background in a row read as one: the second adds no room on top,
+ * the bottom of the first already gives it. A band without a background class stands on
+ * the hero scene, which is the colour of paper.
+ */
+.marketing .band.paper + .band.paper,
+.marketing .band.surface + .band.surface,
+.marketing .band.ink + .band.ink,
+.marketing .band.gold + .band.gold,
+.marketing .band.olive + .band.olive,
+.marketing .band.budget + .band.budget,
+.marketing .band:not(.paper, .surface, .ink, .gold, .olive, .budget) + .band.paper {
+  padding-top: 0;
 }
 
 .marketing .band > * {

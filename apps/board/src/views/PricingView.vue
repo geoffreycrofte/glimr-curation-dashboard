@@ -49,8 +49,8 @@ const {
 
 .pricing {
   display: grid;
-  /* At least 60 px between the main blocks on a wide screen, 48 px on a phone. */
-  gap: clamp(3rem, 7vw, 4.5rem);
+  /* 48 px between the main blocks on a phone, up to 112 px on a wide screen. */
+  gap: clamp(3rem, 7vw, 7rem);
   max-width: 68rem;
   margin: 0 auto;
 }

@@ -1684,8 +1684,6 @@ export default {
     how: 'How it works',
     pricing: 'Pricing',
     login: 'Sign in',
-    otherLang: 'Français',
-    otherLangLabel: 'Lire cette page en français',
     hero: {
       title: 'Wash the news, keep the nuggets.',
       lead: 'Glimr makes your product or your expertise known. It pans the news of your subject, spots the conversations where you can help and prepares your posts, in your languages. You keep the nuggets.',

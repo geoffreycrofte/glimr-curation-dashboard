@@ -1711,8 +1711,6 @@ export default {
     how: 'Comment ça marche',
     pricing: 'Tarifs',
     login: 'Se connecter',
-    otherLang: 'English',
-    otherLangLabel: 'Read this page in English',
     hero: {
       title: 'Lavez la veille, gardez les pépites.',
       lead: 'Glimr fait connaître votre produit ou votre expertise. Il lave la veille de votre sujet, repère les conversations où vous pouvez aider et prépare vos posts, dans vos langues. Vous gardez les pépites.',
