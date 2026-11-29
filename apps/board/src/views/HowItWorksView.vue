@@ -7,6 +7,7 @@
 import { useI18n } from 'vue-i18n'
 import Icon from '../components/Icon.vue'
 import LandingFigure from '../components/LandingFigure.vue'
+import SupportedNetworks from '../components/SupportedNetworks.vue'
 import ToolsCompare from '../components/ToolsCompare.vue'
 import { competitorFor, type CompetitorNeed } from '../lib/competitors'
 import { ILLUSTRATIONS } from '../lib/landing-images'
@@ -166,6 +167,11 @@ const replaces = (need: CompetitorNeed) => {
           </ol>
         </div>
       </div>
+    </section>
+
+    <!-- Where Glimr publishes, and how a missing network gets added. -->
+    <section class="band paper networks-band" :aria-label="t('public.networks.title')">
+      <SupportedNetworks />
     </section>
 
     <!-- The price of the three separate tools, next to Glimr's. -->

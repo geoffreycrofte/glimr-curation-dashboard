@@ -8,6 +8,7 @@ import { useQuery } from '@pinia/colada'
 import { useI18n } from 'vue-i18n'
 import Icon from '../components/Icon.vue'
 import PlanPicker from '../components/PlanPicker.vue'
+import SupportedNetworks from '../components/SupportedNetworks.vue'
 import ToolsCompare from '../components/ToolsCompare.vue'
 import { api } from '../lib/api'
 
@@ -34,6 +35,8 @@ const {
     <p v-else-if="error" role="alert">{{ t('pricing.loadError') }}</p>
     <PlanPicker v-else-if="plans" :plans="plans" mode="public" :heading-level="2" />
 
+    <SupportedNetworks />
+
     <ToolsCompare />
   </div>
 </template>
@@ -46,7 +49,8 @@ const {
 
 .pricing {
   display: grid;
-  gap: var(--space-8);
+  /* At least 60 px between the main blocks on a wide screen, 48 px on a phone. */
+  gap: clamp(3rem, 7vw, 4.5rem);
   max-width: 68rem;
   margin: 0 auto;
 }

@@ -110,6 +110,19 @@ export interface NetworkPostRule {
   min_chars: number | null
   max_chars: number
   max_hashtags: number
+  /**
+   * LinkedIn only, a trial: key phrases may be set in **bold**, sent as <strong> through
+   * Zernio. Zernio does not document HTML in a post (checked 2026-11-29): off by default.
+   */
+  emphasis?: boolean
+}
+
+/** Networks where the bold trial can be turned on. */
+export const EMPHASIS_CHANNELS = ['linkedin'] as const satisfies readonly DraftChannel[]
+
+/** "**key phrase**" to "<strong>key phrase</strong>", on one line, never empty. */
+export function emphasisToHtml(text: string): string {
+  return text.replace(/\*\*([^*\n]+?)\*\*/g, '<strong>$1</strong>')
 }
 
 export const NETWORK_POST_DEFAULTS: Record<DraftChannel, NetworkPostRule> = {

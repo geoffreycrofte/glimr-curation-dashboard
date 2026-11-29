@@ -35,6 +35,11 @@ export default {
     how: 'Comment ça marche',
     pricing: 'Tarifs',
     login: 'Se connecter',
+    networks: {
+      title: 'Les réseaux pris en charge',
+      lead: 'Glimr publie aujourd’hui sur ces réseaux, un post par langue, sur les créneaux que vous choisissez.',
+      more: 'Un réseau vous manque ? Les ajouts peuvent être rapides, après une courte étude de faisabilité par le développeur de Glimr.cc. Dites-nous lequel.',
+    },
     footer: {
       about:
         'Glimr fait connaître votre produit ou votre sujet : veille, conversations où aider, posts et newsletter, dans vos langues.',
@@ -694,6 +699,9 @@ export default {
     none: 'Aucune',
     limit: 'Limite du réseau : {limit} caractères.',
     reset: 'Revenir aux valeurs par défaut',
+    emphasis: 'Mettre en gras quelques expressions (essai)',
+    emphasisHint:
+      'L’IA entoure quelques expressions de **, envoyées en gras (balise HTML strong) à la publication. Zernio ne documente pas encore ce format : vérifiez le rendu sur un premier post.',
   },
   members: {
     title: 'Membres',

@@ -6,6 +6,7 @@
  */
 import {
   draftChannels,
+  EMPHASIS_CHANNELS,
   MAX_HASHTAGS_SETTING,
   NETWORK_POST_DEFAULTS,
   networkPostRule,
@@ -30,6 +31,16 @@ const current = (channel: DraftChannel) =>
     channel,
   )
 
+const canEmphasize = (channel: DraftChannel) =>
+  (EMPHASIS_CHANNELS as readonly DraftChannel[]).includes(channel)
+
+function setEmphasis(channel: DraftChannel, on: boolean) {
+  const rule = { ...current(channel) }
+  if (on) rule.emphasis = true
+  else delete rule.emphasis
+  rules.value = { ...(rules.value ?? {}), [channel]: rule }
+}
+
 function set(
   channel: DraftChannel,
   field: 'min_chars' | 'max_chars' | 'max_hashtags',
@@ -49,7 +60,8 @@ const isDefault = (channel: DraftChannel) => {
     !own ||
     (own.min_chars === base.min_chars &&
       own.max_chars === base.max_chars &&
-      own.max_hashtags === base.max_hashtags)
+      own.max_hashtags === base.max_hashtags &&
+      !own.emphasis)
   )
 }
 
@@ -115,6 +127,19 @@ function reset(channel: DraftChannel) {
           />
         </div>
       </div>
+      <div v-if="canEmphasize(channel)" class="emphasis">
+        <input
+          :id="`${id}-${channel}-bold`"
+          type="checkbox"
+          :checked="current(channel).emphasis === true"
+          :aria-describedby="`${id}-${channel}-bold-hint`"
+          @change="setEmphasis(channel, ($event.target as HTMLInputElement).checked)"
+        />
+        <label :for="`${id}-${channel}-bold`">{{ t('networkRules.emphasis') }}</label>
+        <p :id="`${id}-${channel}-bold-hint`" class="emphasis-hint">
+          {{ t('networkRules.emphasisHint') }}
+        </p>
+      </div>
       <p class="limit">
         <span :id="`${id}-${channel}-limit`">{{
           t('networkRules.limit', { limit: POST_LIMITS[channel] })
@@ -172,6 +197,27 @@ function reset(channel: DraftChannel) {
 
 .fields .field {
   width: 100%;
+}
+
+.emphasis {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  margin-top: var(--space-3);
+}
+
+.emphasis input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
+
+.emphasis-hint {
+  grid-column: 2;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
 }
 
 .limit {

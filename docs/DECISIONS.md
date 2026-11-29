@@ -634,3 +634,9 @@ Garde-fou en dernier recours : un post plus long que 1,5 fois la limite de son r
 **Encart « Même sujet que »** : teinte bleue, bord et icône, distinct de l'analyse (dorée), pour le repérer en parcourant la liste.
 
 **Menus mobiles** : le cercle d'ouverture est un disque agrandi par transformation (calculé par la carte graphique) au lieu d'un `clip-path` qui repeignait tout l'écran à chaque image ; la fermeture rejoue le cercle à l'envers. Rien de tout cela si la personne a demandé moins d'animations.
+
+## 2026-11-29 : gras sur LinkedIn (essai), réseaux pris en charge
+
+**Gras sur LinkedIn, en essai** : une case par thème (réglages de longueur et hashtags, LinkedIn seulement). Cochée, le prompt permet d'entourer quelques expressions de `**` et la publication les envoie à Zernio en `<strong>`. Zernio ne documente ni HTML ni gras dans `content` (docs.zernio.com, vérifié le 2026-11-29) : décochée par défaut, à valider sur un vrai post avant d'en faire un comportement normal.
+
+**Réseaux pris en charge, écrits noir sur blanc** : la liste (tirée de `DRAFT_CHANNELS`) figure sur Comment ça marche, Tarifs et dans les conditions générales (article 8), avec ce qu'un ajout demande : une courte étude de faisabilité, sans engagement de délai. Les conditions précisent qu'un réseau absent ne donne droit à aucun remboursement.

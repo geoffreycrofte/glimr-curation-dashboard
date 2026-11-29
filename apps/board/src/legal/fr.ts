@@ -69,7 +69,7 @@ export default {
   terms: {
     title: 'Conditions générales',
     lead: 'Les règles d’usage de Glimr, de l’essai gratuit à la résiliation. En utilisant le service, vous les acceptez.',
-    updated: UPDATED,
+    updated: '29 novembre 2026',
     sections: [
       {
         id: 'purpose',
@@ -188,6 +188,20 @@ export default {
         blocks: [
           {
             p: 'Glimr publie et envoie par des services tiers que vous connectez (réseaux sociaux, services de newsletter, fournisseurs d’IA). En les connectant, vous autorisez Glimr à agir en votre nom auprès d’eux, dans la limite de ce que vous demandez. Je ne réponds ni de leur disponibilité ni de leurs changements de conditions.',
+          },
+          {
+            p: 'Réseaux sur lesquels Glimr publie à la date de ces Conditions :',
+          },
+          {
+            list: [
+              'LinkedIn et Facebook ;',
+              'Bluesky et W ;',
+              'Mastodon ;',
+              'Discord et Telegram.',
+            ],
+          },
+          {
+            p: 'Seuls ces réseaux sont fournis. Un autre réseau peut être ajouté après une courte étude de faisabilité, sans engagement de délai ni de résultat : son ajout dépend de ce que le réseau permet (accès à son API, validation, coût). Un réseau peut aussi cesser d’être pris en charge si ses conditions ou son API changent ; je vous préviens alors dès que possible. Un réseau absent de cette liste ne donne droit à aucun remboursement.',
           },
         ],
       },
