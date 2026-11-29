@@ -83,7 +83,7 @@ export interface ComposeStore {
     posts: { channel: DraftChannel; lang: Lang; body: string }[],
   ): Promise<void>
   monthCostUsd(topicId: string): Promise<number>
-  key(workspaceId: string, provider: 'anthropic' | 'exa'): Promise<string | undefined>
+  key(workspaceId: string, provider: 'anthropic' | 'exa' | 'google'): Promise<string | undefined>
   /** Why there is no key (quota used up on plans where Glimr provides the AI). */
   missingKeyError?(workspaceId: string, provider: string): Promise<string>
   logUsage(composition: CompositionRow, entry: UsageEntry): Promise<void>

@@ -247,6 +247,13 @@ export default {
       propose: 'Proposer les textes manquants',
       remove: 'Retirer',
       removeLabel: 'Retirer l’image {n}',
+      generated: 'Générée par IA',
+      generate: 'Générer une image avec l’IA',
+      generating: 'Génération de l’image…',
+      generateHint:
+        'À partir du post et des réglages d’image du thème. Environ {cost} par image, décompté de votre consommation.',
+      imagesLeft:
+        'Plus aucune image ce mois-ci. | Encore une image ce mois-ci. | Encore {n} images ce mois-ci.',
       errors: {
         type: 'Format non pris en charge : JPEG, PNG ou WebP.',
         unreadable: 'Cette image n’a pas pu être lue.',
@@ -537,6 +544,7 @@ export default {
     tokens: 'IA et recherche fournies : {tokens} tokens par mois',
     accounts: '{n} compte LinkedIn ou Facebook | {n} comptes LinkedIn ou Facebook',
     members: 'Seul dans l’espace | {n} personnes dans l’espace',
+    images: '{n} image générée par IA par mois | {n} images générées par IA par mois',
     everything: 'Veille, conversations, Création, calendrier, newsletter et flux',
     ask: 'Demander un accès',
     fromProfile: 'Choisir dans mon profil',
@@ -684,6 +692,28 @@ export default {
       'Travailler à plusieurs dans un espace est réservé à l’offre {plan} : invitez une personne, partagez vos thèmes et gardez une seule facture.',
     upgrade: 'Passer à l’offre {plan}',
     askOwner: 'Le propriétaire de l’espace peut changer d’offre.',
+  },
+  imageSettings: {
+    title: 'Images générées par IA',
+    hint: 'Pour le bouton « Générer une image » de Création : l’image part du post et de ces réglages.',
+    style: 'Style des images',
+    stylePlaceholder:
+      'Exemple : illustration plate, tons chauds, beaucoup d’espace, jamais de visages.',
+    styleHint:
+      'Le style, les couleurs, l’ambiance, ce qu’il faut éviter. Donné au modèle d’image tel quel.',
+    reference: 'Image de référence',
+    referenceHint:
+      'Facultatif : votre logo, une mascotte ou une image dont le style vous plaît. Le modèle s’en inspire sans la copier.',
+    referenceRemove: 'Retirer l’image de référence',
+    aspect: 'Format',
+    aspects: {
+      square: 'Carré',
+      portrait: 'Portrait (4:5)',
+      landscape: 'Paysage (16:9)',
+    },
+    label: 'Mention en {lang}',
+    labelPlaceholder: 'Exemple : Image générée par IA.',
+    labelHint: 'Ajoutée à la fin d’un post qui porte une image générée. Vide : aucune mention.',
   },
   networkRules: {
     title: 'Longueur et hashtags par réseau',
@@ -842,6 +872,18 @@ export default {
         cost: 'Payant à la recherche. Glimr enregistre le coût réel de chaque recherche.',
         link: 'Ouvrir la page des clés Exa',
       },
+      google: {
+        name: 'Google (Gemini)',
+        purpose:
+          'Génère les images de vos posts dans Création, à partir du post et des réglages d’image du thème.',
+        steps: [
+          'Ouvrez Google AI Studio avec votre compte Google.',
+          'Dans la page des clés API, créez une clé pour un projet Google Cloud (le guide officiel montre où).',
+          'Copiez la clé et collez-la ici.',
+        ],
+        cost: 'Payant à l’image, environ 0,04 $. Glimr enregistre le coût réel de chaque image.',
+        link: 'Guide officiel : obtenir une clé API Gemini',
+      },
       github: {
         name: 'GitHub',
         purpose:
@@ -970,6 +1012,12 @@ export default {
       'Le crédit de l’assistant est épuisé, et votre espace n’a plus de tokens ni de clé IA disponible.',
     alt_missing: 'Une image n’a pas de texte alternatif en {lang}.',
     too_many_images: 'Quatre images au plus par post.',
+    image_quota_reached:
+      'Les images IA de votre offre sont épuisées pour ce mois. Elles reviennent le 1er du mois prochain.',
+    image_blocked:
+      'Le modèle d’image a refusé cette demande (ses règles de sécurité). Reformulez le post ou les réglages d’image du thème.',
+    image_too_large: 'L’image générée dépasse 2 Mo, la limite des réseaux. Relancez la génération.',
+    image_running: 'Une image est déjà en cours de génération pour ce post.',
     provider_error: 'Le service d’IA n’a pas pu répondre. Nouvel essai automatique.',
     insufficient_content:
       'Contenu de la source insuffisant pour un résumé fiable (page vide, payante ou trop courte). Lisez la source.',
@@ -1190,6 +1238,10 @@ export default {
         name: 'Anthropic (Claude)',
         purpose: 'IA de la conversation d’onboarding et des offres où Glimr fournit l’IA.',
       },
+      google: {
+        name: 'Google (Gemini)',
+        purpose: 'Images générées par IA dans Création, pour les offres où Glimr fournit l’IA.',
+      },
       exa: {
         name: 'Exa',
         purpose:
@@ -1299,6 +1351,7 @@ export default {
       maxTopics: 'Thèmes au maximum',
       maxAccounts: 'Comptes LinkedIn et Facebook',
       maxMembers: 'Membres de l’espace',
+      monthlyImages: 'Images IA par mois',
       monthlyTokens: 'Tokens par mois',
       stripeHint:
         'Identifiants des prix créés dans Stripe (price_…). Sans eux, l’offre ne peut pas être payée dans cette période.',

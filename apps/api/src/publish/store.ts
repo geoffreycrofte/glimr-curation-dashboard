@@ -42,7 +42,7 @@ export function supabasePublishStore(db: SupabaseClient): PublishStore {
         compositionIds.length
           ? db
               .from('composition_media')
-              .select('composition_id, storage_path, mime, width, height, alt, position')
+              .select('composition_id, storage_path, mime, width, height, alt, position, origin')
               .in('composition_id', compositionIds)
               .order('position')
           : { data: [], error: null },
@@ -62,6 +62,7 @@ export function supabasePublishStore(db: SupabaseClient): PublishStore {
         width: number
         height: number
         alt: Record<string, string>
+        origin: string
       }[]
       const signed = new Map<string, string>()
       if (mediaRows.length) {
@@ -84,6 +85,7 @@ export function supabasePublishStore(db: SupabaseClient): PublishStore {
             width: m.width,
             height: m.height,
             alt: m.alt,
+            generated: m.origin === 'generated',
           }))
 
       return rows.flatMap((row): DuePost[] => {

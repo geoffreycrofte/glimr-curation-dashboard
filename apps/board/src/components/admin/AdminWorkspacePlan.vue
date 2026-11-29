@@ -26,6 +26,7 @@ const custom = reactive({
   max_topics: props.limits.max_topics ?? ('' as number | ''),
   max_social_accounts: props.limits.max_social_accounts ?? ('' as number | ''),
   max_members: props.limits.max_members ?? ('' as number | ''),
+  monthly_images: props.limits.monthly_images ?? ('' as number | ''),
   monthly_tokens: props.limits.monthly_tokens ?? ('' as number | ''),
 })
 const saving = ref(false)
@@ -42,6 +43,7 @@ async function save() {
             max_topics: value(custom.max_topics),
             max_social_accounts: value(custom.max_social_accounts),
             max_members: value(custom.max_members),
+            monthly_images: value(custom.monthly_images),
             monthly_tokens: value(custom.monthly_tokens),
           }
         : {},
@@ -98,6 +100,14 @@ async function save() {
         class="field"
         type="number"
         min="1"
+      />
+      <label :for="`${id}-images`">{{ t('admin.plans.monthlyImages') }}</label>
+      <input
+        :id="`${id}-images`"
+        v-model.number="custom.monthly_images"
+        class="field"
+        type="number"
+        min="0"
       />
       <label :for="`${id}-tokens`">{{ t('admin.plans.monthlyTokens') }}</label>
       <input

@@ -4,6 +4,7 @@ import type { SourceType } from './domain'
 export const PROVIDERS = [
   'anthropic',
   'exa',
+  'google',
   'github',
   'zernio',
   'mastodon',
@@ -93,6 +94,7 @@ export interface CredentialMeta {
 export const PLATFORM_PROVIDERS = [
   'anthropic',
   'exa',
+  'google',
   'zernio',
   'resend',
   'stripe',
@@ -141,6 +143,8 @@ export interface ProviderInfo {
 export const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
   anthropic: { need: 'required', url: 'https://platform.claude.com/docs/en/get-api-key' },
   exa: { need: 'source', sourceType: 'exa', url: 'https://dashboard.exa.ai/api-keys' },
+  // Checked 2026-11-29: Gemini API keys, created in Google AI Studio.
+  google: { need: 'optional', url: 'https://aistudio.google.com/docs/api-key' },
   github: {
     need: 'optional',
     sourceType: 'github',
@@ -219,6 +223,10 @@ export const ERROR_CODES = [
   'onboarding_credit_exhausted', // onboarding credit or Glimr's monthly cap reached
   'alt_missing', // :lang (an image of a composed post has no text alternative in it)
   'too_many_images', // a composed post takes at most 4 images
+  'image_quota_reached', // the plan's images of the month are used up
+  'image_blocked', // the image model refused the request (its safety rules)
+  'image_too_large', // the generated image is over the 2 MB the networks take
+  'image_running', // an image is already being generated for this post
   'unexpected',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]

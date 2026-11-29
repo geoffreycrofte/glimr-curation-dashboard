@@ -76,6 +76,7 @@ const busy = computed(
   () =>
     composition.value?.draft_status === 'pending' ||
     composition.value?.research_status === 'pending' ||
+    composition.value?.image_status === 'pending' ||
     !!composition.value?.media.some((m) => m.alt_status === 'pending'),
 )
 let poll: ReturnType<typeof setTimeout> | undefined
@@ -566,6 +567,8 @@ usePageDetail(() =>
         :media="composition.media"
         :langs="langs"
         :readonly="readonly"
+        :image-status="composition.image_status"
+        :image-error="composition.image_error"
         @changed="refetch()"
       />
     </div>

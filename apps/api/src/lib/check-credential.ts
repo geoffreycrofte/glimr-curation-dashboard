@@ -4,6 +4,7 @@ import { readBrevoAccount } from '../newsletter/brevo'
 import { readSendfoxAccount } from '../newsletter/sendfox'
 import { checkBluesky, checkDiscordWebhook, checkTelegram } from '../publish/direct'
 import { checkMastodon, listZernioAccounts } from '../publish/networks'
+import { GEMINI_API } from '../images/gemini'
 import { PRIVATE_HOST, USER_AGENT } from './fetch-text'
 
 export interface CredentialCheck {
@@ -114,6 +115,17 @@ export async function checkCredential(
       return result.invalid
         ? { status: 'invalid', detail: 'invalid_key' }
         : { status: 'unchecked', detail: 'provider_unreachable', meta: {} }
+    }
+    if (provider === 'google') {
+      // Free, read-only: the list of models (Gemini API, x-goog-api-key).
+      const res = await fetch(`${GEMINI_API}/models`, {
+        headers: { 'x-goog-api-key': secret, 'User-Agent': USER_AGENT },
+        signal: AbortSignal.timeout(15_000),
+      }).catch(() => null)
+      if (res?.ok) return { status: 'ok', detail: null }
+      return res && [400, 401, 403].includes(res.status)
+        ? { status: 'invalid', detail: 'invalid_key' }
+        : { status: 'unchecked', detail: 'provider_unreachable' }
     }
     if (provider === 'discord') {
       const result = await checkDiscordWebhook(secret)

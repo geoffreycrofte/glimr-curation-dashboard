@@ -43,6 +43,9 @@ import {
   type ComposeDeps,
 } from '../compose/jobs'
 import { exaSearch, fetchSourceText, supabaseComposeStore } from '../compose/store'
+import { geminiImage } from '../images/gemini'
+import { runGenerateImage } from '../images/jobs'
+import { supabaseImageStore } from '../images/store'
 
 /**
  * Work sent by user requests (after an RLS access check) and run by the queue
@@ -73,6 +76,7 @@ export type JobMessage =
   | { type: 'compose-research'; compositionId: string }
   | { type: 'compose-draft'; compositionId: string }
   | { type: 'describe-media'; mediaId: string }
+  | { type: 'generate-image'; compositionId: string }
   /** Voice rules proposed from past posts (Settings, voice). */
   | { type: 'analyze-voice'; analysisId: string }
   /** Recurring questions of the conversations, as ideas for Création. */
@@ -188,6 +192,25 @@ export async function runJob(message: JobMessage, env: Env): Promise<void> {
             ? await runComposeDraft(deps, message.compositionId)
             : await runDescribeMedia(deps, message.mediaId)
       console.log(JSON.stringify({ job: message.type, result }))
+      return
+    }
+    case 'generate-image': {
+      const composeDeps: ComposeDeps = {
+        store: supabaseComposeStore(db),
+        model: claudeComposeModel,
+        fetchSource: fetchSourceText,
+        search: exaSearch,
+      }
+      const result = await runGenerateImage(
+        {
+          store: supabaseImageStore(db),
+          generate: geminiImage,
+          describe: (mediaId) => runDescribeMedia(composeDeps, mediaId),
+          newId: () => crypto.randomUUID(),
+        },
+        message.compositionId,
+      )
+      console.log(JSON.stringify({ job: 'generate-image', result }))
       return
     }
     case 'zernio-platform': {

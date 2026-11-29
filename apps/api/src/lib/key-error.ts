@@ -11,7 +11,7 @@ export async function missingKeyError(
   workspaceId: string,
   provider: string,
 ): Promise<string> {
-  if (provider === 'anthropic' || provider === 'exa') {
+  if (provider === 'anthropic' || provider === 'exa' || provider === 'google') {
     const { data, error } = await db.rpc('workspace_provided_status_for_jobs', {
       p_workspace_id: workspaceId,
     })
