@@ -362,7 +362,7 @@ Catégorie de produit : « outil de curation de veille » (FR), « content curat
 
 ### Changement de nom (2026-11-17, fait le 2026-11-22)
 
-**Pann semblait déjà déposé** par un tiers : le nom devait changer avant l'ouverture au public. Nom retenu : **Glimr** (de *glimmer*, la lueur de l'or dans la batée). Domaine : **glimr.cc**, réservé le 2026-11-22. Le dépôt GitHub garde son nom (`pann-curation-dashboard`) et les migrations déjà appliquées gardent « Pann » dans leurs commentaires.
+**Pann semblait déjà déposé** par un tiers : le nom devait changer avant l'ouverture au public. Nom retenu : **Glimr** (de *glimmer*, la lueur de l'or dans la batée). Domaine : **glimr.cc**, réservé le 2026-11-22. Le dépôt GitHub est renommé `glimr-curation-dashboard` le 2026-11-29 (GitHub redirige l'ancienne adresse) ; les migrations déjà appliquées gardent « Pann » dans leurs commentaires.
 
 - **Homonymes connus** : un framework de développement, une app photo et une app de rencontre portent déjà ce nom. Ce sont des logiciels, la même catégorie de marque (classes 9 et 42) : vérifier le risque d'opposition à l'INPI et à l'EUIPO avant de déposer.
 - **Domaines (vérifiés le 2026-11-17 par RDAP)** : `glimr.com`, `glimr.app`, `glimr.fr`, `glimr.studio` et `getglimr.com` sont pris ; `useglimr.com`, `glimrhq.com` et `glimro.app` paraissaient libres. Les .io, .eu et .co n'ont pas pu être vérifiés.
