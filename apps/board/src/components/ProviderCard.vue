@@ -67,6 +67,8 @@ watch(
     if (!value) return
     expanded.value = true
     await nextTick()
+    // Once the navigation has settled (the page is laid out), not during it.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     card.value?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
     // The first field to fill (the key), else the card's own button; no second jump.
