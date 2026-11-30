@@ -70,6 +70,15 @@ const keyFix = computed(() =>
     ? describeError(props.imageError, t).provider
     : undefined,
 )
+/**
+ * A key error from an earlier try, while that key is now set and accepted: no longer true,
+ * so it is not shown (the next generation clears it in the database).
+ */
+const staleKeyError = computed(
+  () =>
+    !!keyFix.value &&
+    !!credentials.value?.some((c) => c.provider === keyFix.value && c.status === 'ok'),
+)
 const generateError = ref('')
 async function generate() {
   generateError.value = ''
@@ -295,7 +304,7 @@ async function remove(media: CompositionMedia) {
       {{ t('compose.images.generating') }}
     </p>
     <p
-      v-if="(imageStatus === 'failed' && imageError) || generateError"
+      v-if="(imageStatus === 'failed' && imageError && !staleKeyError) || generateError"
       class="notice notice-inline"
       data-tone="danger"
       role="alert"
