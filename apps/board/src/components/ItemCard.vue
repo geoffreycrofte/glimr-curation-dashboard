@@ -8,9 +8,14 @@ import {
   DropdownMenuRoot,
   DropdownMenuTrigger,
 } from 'reka-ui'
-import { computed } from 'vue'
+import { useQuery } from '@pinia/colada'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { api } from '../lib/api'
+import { startComposition } from '../lib/compose-start'
 import { describeError } from '../lib/errors'
+import { toast } from '../lib/toast'
 import { useTopicKinds } from '../lib/kinds'
 import Icon from './Icon.vue'
 
@@ -37,6 +42,39 @@ const draftTone = computed(() =>
       ? 'danger'
       : 'accent',
 )
+// "…": what else to do with the item, Création first (only when the topic uses it).
+const router = useRouter()
+const { data: topic } = useQuery({
+  key: () => ['topic', props.item.topic_id],
+  query: () => api.topic(props.item.topic_id),
+})
+const canCompose = computed(
+  () =>
+    !!topic.value?.config.modules.compose &&
+    (props.item.status === 'new' || props.item.status === 'validated'),
+)
+const starting = ref(false)
+async function createFrom() {
+  starting.value = true
+  try {
+    await startComposition(router, props.item.topic_id, {
+      title: props.item.title,
+      url: props.item.canonical_url,
+    })
+  } catch (err) {
+    toast(describeError((err as Error).message, t).text)
+  } finally {
+    starting.value = false
+  }
+}
+function seriesFrom() {
+  void router.push({
+    name: 'series',
+    params: { topicId: props.item.topic_id, seriesId: 'new' },
+    query: { subject: props.item.title.slice(0, 300), notes: props.item.canonical_url },
+  })
+}
+
 const actions = computed(() =>
   (
     [
@@ -198,6 +236,30 @@ const actions = computed(() =>
               {{ t(action.label) }}
             </button>
           </template>
+          <!-- More: start a post or a series in Création from this item. -->
+          <DropdownMenuRoot v-if="canCompose">
+            <DropdownMenuTrigger as-child>
+              <button
+                type="button"
+                class="button more"
+                data-size="small"
+                :disabled="busy || starting"
+                :aria-label="t('itemMenu.label', { title: item.title })"
+              >
+                <Icon name="more" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuPortal>
+              <DropdownMenuContent class="menu" align="end" :side-offset="6">
+                <DropdownMenuItem class="menu-item" @select="createFrom()">
+                  {{ t('itemMenu.create') }}
+                </DropdownMenuItem>
+                <DropdownMenuItem class="menu-item" @select="seriesFrom()">
+                  {{ t('itemMenu.series') }}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenuPortal>
+          </DropdownMenuRoot>
         </div>
       </div>
     </div>
@@ -360,6 +422,12 @@ const actions = computed(() =>
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* The "…" button: just its icon, as wide as it is tall. */
+.actions .more {
+  min-width: 2.25rem;
+  padding-inline: var(--space-2);
 }
 
 @media (max-width: 36rem) {

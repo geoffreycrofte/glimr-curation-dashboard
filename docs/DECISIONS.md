@@ -658,3 +658,9 @@ Garde-fou en dernier recours : un post plus long que 1,5 fois la limite de son r
 **Textes manquants** : un article validé voit tous les posts que la rédaction écrirait aujourd'hui (`missingPosts` s'appuie sur `draftTargets`), et plus seulement les réseaux où un compte est connecté. Un réseau ajouté sans compte, ou une langue ajoutée au thème, s'affiche donc sous « Relancer la rédaction » (« Vous avez ajouté… depuis la validation de cet article »), avec une confirmation avant de rédiger ces seuls posts.
 
 **Transitions de vue** : le glissement de la barre latérale après la création d'un thème est réservé à cette transition (attribut `data-transition` sur la racine). Il se rejouait à chaque transition de vue, dont l'îlot de publication sur mobile, et le header semblait glisser de gauche à droite.
+
+## 2026-11-30 : chemin vers une clé manquante, menu « … » des articles
+
+**Clé manquante** : toute erreur qui se règle par une clé (`missing_credential`, `invalid_credential`, `rate_limited`) affiche « Régler la clé X dans Connexions », un lien vers `/connections?key=X`. La carte du service s'y ouvre, vient au centre de l'écran et son premier champ prend le focus ; le bouton Retour du navigateur ramène à la page d'origine, à sa position. Pour les images, le manque est dit avant le clic quand l'offre ne fournit pas la clé (clés de l'utilisateur, sans clé Google).
+
+**Menu « … » d'un article de la veille** (à trier et validés, si le thème utilise Création) : « Créer depuis cet article » ouvre un brouillon de Création en mode liens avec la page comme source (le même départ que depuis une conversation) ; « Créer une série sur ce thème » ouvre le formulaire de série pré-rempli, sans rien lancer ni dépenser.

@@ -253,6 +253,7 @@ export default {
       remove: 'Retirer',
       removeLabel: 'Retirer l’image {n}',
       generated: 'Générée par IA',
+      needsKey: 'Il faut une clé Google (Gemini) pour générer des images.',
       generate: 'Générer une image avec l’IA',
       generating: 'Génération de l’image…',
       generateHint:
@@ -1075,7 +1076,7 @@ export default {
     workspace_has_members:
       'Vous êtes propriétaire d’un espace de travail que d’autres personnes utilisent : transférez-en d’abord la propriété à l’une d’elles (Profil, Espace de travail).',
     confirmation_mismatch: 'L’adresse saisie ne correspond pas à celle du compte.',
-    fixInConnections: 'Configurer dans Connexions',
+    setKey: 'Régler la clé {provider} dans Connexions',
     providerErrorNamed: 'Le service {provider} n’a pas pu répondre. Nouvel essai automatique.',
     account_disconnected: 'Le compte {channel} doit être reconnecté dans Zernio.',
     post_rejected: '{channel} a refusé ce post. Modifiez-le, puis programmez-le de nouveau.',
@@ -2155,10 +2156,15 @@ export default {
     create: 'Créer le thème',
     creating: 'Création…',
   },
+  itemMenu: {
+    label: 'Autres actions pour « {title} »',
+    create: 'Créer depuis cet article',
+    series: 'Créer une série sur ce thème',
+  },
   reject: {
     justThis: 'Juste celui-là',
     site: 'Exclure ce site web',
-    siteHint: 'Plus rien de {site} : ni dans le tri, ni dans les recherches.',
+    siteHint: '{site}, du tri et des créations',
     siteDone: '« {site} » exclu. Éléments rejetés : {count}.',
   },
   exclusions: {

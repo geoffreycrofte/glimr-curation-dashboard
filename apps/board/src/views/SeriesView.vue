@@ -8,7 +8,7 @@
 import { useQuery, useQueryCache } from '@pinia/colada'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api, type SeriesPost } from '../lib/api'
 import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
@@ -54,7 +54,15 @@ watch(
 onBeforeUnmount(() => clearTimeout(timer))
 
 // New series -------------------------------------------------------------------------
-const form = ref({ subject: '', notes: '', post_count: 4, span_days: 14 })
+// A series started from a news item ("Create a series on this subject") comes prefilled.
+const route = useRoute()
+const fromQuery = (key: string) => (typeof route.query[key] === 'string' ? route.query[key] : '')
+const form = ref({
+  subject: fromQuery('subject').slice(0, 300),
+  notes: fromQuery('notes').slice(0, 10_000),
+  post_count: 4,
+  span_days: 14,
+})
 const formError = ref('')
 const creating = ref(false)
 async function create() {

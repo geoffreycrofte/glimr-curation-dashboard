@@ -9,6 +9,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { api } from '../../lib/api'
+import { startComposition } from '../../lib/compose-start'
 import { describeError } from '../../lib/errors'
 import Icon from '../Icon.vue'
 
@@ -28,22 +29,7 @@ async function start() {
   busy.value = true
   error.value = ''
   try {
-    const created = await api.createComposition(
-      props.topicId,
-      props.url
-        ? {
-            subject: props.title.slice(0, 300),
-            mode: 'links',
-            notes: props.notes ?? '',
-            link: props.url,
-            sources: [{ url: props.url, title: props.title.slice(0, 300), selected: true }],
-          }
-        : { subject: props.title.slice(0, 300), mode: 'notes', notes: props.notes ?? '' },
-    )
-    await router.push({
-      name: 'composition',
-      params: { topicId: props.topicId, compositionId: created.id },
-    })
+    await startComposition(router, props.topicId, props)
   } catch (err) {
     error.value = describeError((err as Error).message, t).text
   } finally {
