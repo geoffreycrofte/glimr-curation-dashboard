@@ -62,14 +62,16 @@ legend.bubble {
 /*
  * After a topic is created, the board rebuilds around it: the creation page fades out,
  * the board fades in and its sidebar slides in from the side. Only with motion allowed
- * (the view transition is not started otherwise).
+ * (the view transition is not started otherwise), and only for that transition (marked
+ * on the root): any other view transition, such as the publishing island becoming a
+ * drawer, used to slide the sidebar (the header, on a phone) in again.
  */
-::view-transition-old(root),
-::view-transition-new(root) {
+:root[data-transition='topic-created']::view-transition-old(root),
+:root[data-transition='topic-created']::view-transition-new(root) {
   animation-duration: 450ms;
 }
 
-::view-transition-new(sidebar) {
+:root[data-transition='topic-created']::view-transition-new(sidebar) {
   animation: sidebar-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 

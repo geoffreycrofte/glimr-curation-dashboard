@@ -112,10 +112,18 @@ async function openTopic(topicId: string) {
   }
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (!document.startViewTransition || reduce) return navigate()
-  await document.startViewTransition(async () => {
-    await navigate()
-    await nextTick()
-  }).finished
+  // Marks this transition, so that only it slides the sidebar in (conversation.css): other
+  // view transitions (the publishing island) leave the sidebar where it is.
+  const root = document.documentElement
+  root.dataset.transition = 'topic-created'
+  try {
+    await document.startViewTransition(async () => {
+      await navigate()
+      await nextTick()
+    }).finished
+  } finally {
+    delete root.dataset.transition
+  }
 }
 
 async function create() {

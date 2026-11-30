@@ -1171,12 +1171,15 @@ export default {
     empty: 'Write the comment, or pick another option.',
   },
   missingPosts: {
-    title: 'Missing posts',
     entry: '{channel} in {lang}',
-    text: 'This topic publishes to {list}, but this item has no post for these networks yet, probably added after it was drafted.',
-    action: 'Draft the missing posts',
-    hint: 'Only the missing posts are drafted: the summaries and the other posts do not change. This call counts toward the monthly budget of the topic.',
-    started: 'Drafting of the missing posts started.',
+    text: 'You added {list} since this article was validated.',
+    action: 'Write these missing texts',
+    confirmTitle: 'Write the missing texts?',
+    confirmOnly:
+      'Only these posts are written: {list}. The summaries and the other posts stay as they are.',
+    confirmCost:
+      'A shorter call than a full drafting, counted in the topic’s budget and your AI usage.',
+    started: 'Drafting of the missing texts started.',
   },
   admin: {
     affiliates: {
