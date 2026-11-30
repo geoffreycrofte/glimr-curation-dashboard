@@ -1,4 +1,4 @@
-import { parseTopicConfig } from '@glimr/shared'
+import { draftTargets, parseTopicConfig } from '@glimr/shared'
 import { describe, expect, it } from 'vitest'
 import {
   draft,
@@ -242,7 +242,13 @@ describe('draft prompt', () => {
   })
 
   it('calls no model when no post is missing any more', async () => {
-    const { store, saved } = memoryStore([item('a', { draft_scope: 'missing' })])
+    // Every post the drafting would write is already there.
+    const existing = draftTargets(config).flatMap((t) =>
+      t.langs.map((lang) => ({ channel: t.channel, lang })),
+    )
+    const { store, saved } = memoryStore([
+      item('a', { draft_scope: 'missing', existing_posts: existing }),
+    ])
     let called = false
     const model: DraftModel = async () => {
       called = true
