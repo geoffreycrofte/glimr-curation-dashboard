@@ -18,6 +18,7 @@ import { toast } from '../../lib/toast'
 import type { AutosaveState } from '../../lib/autosave'
 import AutosaveStatus from '../AutosaveStatus.vue'
 import Icon from '../Icon.vue'
+import KeyLink from '../KeyLink.vue'
 
 const props = defineProps<{
   topicId: string
@@ -41,6 +42,19 @@ const { data: plan } = useQuery({
   query: () => api.workspacePlan(workspaceId.value!),
   enabled: () => !!workspaceId.value,
 })
+// Own keys (no tokens from Glimr): without a Google key, say so before the click.
+const { data: credentials } = useQuery({
+  key: () => ['credentials', workspaceId.value ?? ''],
+  query: () => api.credentials(workspaceId.value!),
+  enabled: () => !!workspaceId.value,
+})
+const needsGoogleKey = computed(
+  () =>
+    !!plan.value &&
+    plan.value.monthly_tokens === null &&
+    !!credentials.value &&
+    !credentials.value.some((c) => c.provider === 'google' && c.status !== 'invalid'),
+)
 const imagesLeft = computed(() =>
   plan.value?.monthly_images == null
     ? null
@@ -50,6 +64,12 @@ const estimate = computed(() =>
   n(IMAGE_ESTIMATE_USD, { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }),
 )
 const generating = computed(() => props.imageStatus === 'pending')
+/** The image failed for want of a key (or a wrong one): the way to it. */
+const keyFix = computed(() =>
+  props.imageStatus === 'failed' && props.imageError
+    ? describeError(props.imageError, t).provider
+    : undefined,
+)
 const generateError = ref('')
 async function generate() {
   generateError.value = ''
@@ -253,13 +273,17 @@ async function remove(media: CompositionMedia) {
       <button
         type="button"
         class="button"
-        :disabled="generating || imagesLeft === 0"
+        :disabled="generating || imagesLeft === 0 || needsGoogleKey"
         :aria-describedby="`${id}-generate-hint`"
         @click="generate()"
       >
         <Icon name="sparkles" />
         {{ generating ? t('compose.images.generating') : t('compose.images.generate') }}
       </button>
+      <p v-if="needsGoogleKey" class="hint">
+        {{ t('compose.images.needsKey') }}
+        <KeyLink provider="google" />
+      </p>
       <p :id="`${id}-generate-hint`" class="hint">
         {{ t('compose.images.generateHint', { cost: estimate }) }}
         <template v-if="imagesLeft !== null">
@@ -277,7 +301,10 @@ async function remove(media: CompositionMedia) {
       role="alert"
     >
       <Icon name="alert-circle" />
-      <span>{{ generateError || describeError(imageError!, t).text }}</span>
+      <span>
+        {{ generateError || describeError(imageError!, t).text }}
+        <KeyLink v-if="!generateError && keyFix" :provider="keyFix" />
+      </span>
     </p>
     <p v-if="uploading" role="status">{{ t('compose.images.uploading') }}</p>
     <p role="status" class="message" :class="{ error: isError }">{{ message }}</p>

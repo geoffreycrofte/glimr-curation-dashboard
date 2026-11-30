@@ -2,6 +2,7 @@
 import { isMultiAccount, PROVIDER_INFO, PROVIDERS, type Provider } from '@glimr/shared'
 import { useQuery } from '@pinia/colada'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import McpSection from '../components/McpSection.vue'
 import ProviderCard from '../components/ProviderCard.vue'
 import ZernioPlatformCard from '../components/ZernioPlatformCard.vue'
@@ -51,6 +52,10 @@ const viaGlimr = (provider: Provider) =>
   !!platform.value?.enabled &&
   !credentials.value?.some((c) => c.provider === 'zernio')
 
+/** ?key=google: the card a "set the key" link points to (it opens and comes into view). */
+const route = useRoute()
+const target = (provider: Provider) => route.query.key === provider
+
 const accountsOf = (provider: Provider) =>
   (credentials.value ?? []).filter((c) => c.provider === provider)
 </script>
@@ -94,6 +99,7 @@ const accountsOf = (provider: Provider) =>
                 :workspace-id="workspaceId"
                 :can-edit="isOwner"
                 :adding="accountsOf(provider).length > 0"
+                :target="target(provider)"
               />
             </template>
             <ZernioPlatformCard
@@ -107,6 +113,7 @@ const accountsOf = (provider: Provider) =>
               :workspace-id="workspaceId"
               :credential="credentials?.find((c) => c.provider === provider)"
               :can-edit="isOwner"
+              :target="target(provider)"
             />
           </template>
         </div>

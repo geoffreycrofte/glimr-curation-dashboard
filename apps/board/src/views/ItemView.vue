@@ -43,6 +43,7 @@ import { useWorkspace } from '../lib/workspace'
 import { toast } from '../lib/toast'
 import { contentLangName } from '../lib/langs'
 import { usePageDetail } from '../lib/page-title'
+import KeyLink from '../components/KeyLink.vue'
 
 const props = defineProps<{ topicId: string; itemId: string }>()
 const { t, d, locale } = useI18n()
@@ -622,9 +623,10 @@ usePageDetail(() => detail.value?.item.title)
         <p v-if="!canDraft" class="hint">{{ t('draft.notValidated') }}</p>
         <p v-if="detail.draft_error" class="error">
           {{ describeError(detail.draft_error, t).text }}
-          <RouterLink v-if="describeError(detail.draft_error, t).provider" to="/connections">
-            {{ t('errors.fixInConnections') }}
-          </RouterLink>
+          <KeyLink
+            v-if="describeError(detail.draft_error, t).provider"
+            :provider="describeError(detail.draft_error, t).provider!"
+          />
         </p>
       </div>
       <div v-if="canDraft" class="state-action">

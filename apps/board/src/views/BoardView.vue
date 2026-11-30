@@ -12,6 +12,7 @@ import { api } from '../lib/api'
 import { useTopicName } from '../lib/topic-name'
 import { useWorkspace } from '../lib/workspace'
 import BacklogNotice from '../components/BacklogNotice.vue'
+import KeyLink from '../components/KeyLink.vue'
 
 const props = defineProps<{ topicId: string }>()
 const { t } = useI18n()
@@ -81,7 +82,7 @@ const curationOff = computed(() => topic.value?.config.modules.curation === fals
   <template v-else>
     <p v-if="anthropicMissing" class="notice" role="note">
       {{ t('board.noAnthropicKey') }}
-      <RouterLink to="/connections">{{ t('errors.fixInConnections') }}</RouterLink>
+      <KeyLink provider="anthropic" />
     </p>
     <BacklogNotice
       v-if="topic"

@@ -36,6 +36,7 @@ import { api, type SourcePatch } from '../lib/api'
 import { describeError } from '../lib/errors'
 import { useTopicKinds } from '../lib/kinds'
 import { useWorkspace } from '../lib/workspace'
+import KeyLink from './KeyLink.vue'
 
 const props = defineProps<{ topicId: string }>()
 const { t, d } = useI18n()
@@ -266,9 +267,10 @@ function feedUrl(source: Source): string | undefined {
           }}
         </p>
         <p v-if="githubWithoutToken">{{ t('sources.githubNoToken') }}</p>
-        <p>
-          <RouterLink to="/connections">{{ t('errors.fixInConnections') }}</RouterLink>
+        <p v-for="provider in missingProviders" :key="`link-${provider}`">
+          <KeyLink :provider="provider" />
         </p>
+        <p v-if="githubWithoutToken"><KeyLink provider="github" /></p>
       </div>
 
       <p v-if="isPending" role="status">{{ t('common.loading') }}</p>
@@ -336,9 +338,10 @@ function feedUrl(source: Source): string | undefined {
               <Icon name="alert-circle" />
               <span>
                 {{ t('sources.lastError', { message: describeError(source.last_error, t).text }) }}
-                <RouterLink v-if="describeError(source.last_error, t).provider" to="/connections">
-                  {{ t('errors.fixInConnections') }}
-                </RouterLink>
+                <KeyLink
+                  v-if="describeError(source.last_error, t).provider"
+                  :provider="describeError(source.last_error, t).provider!"
+                />
               </span>
             </p>
 

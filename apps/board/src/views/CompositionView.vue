@@ -43,6 +43,7 @@ import { contentLangName } from '../lib/langs'
 import { toast } from '../lib/toast'
 import { useWorkspace } from '../lib/workspace'
 import { usePageDetail } from '../lib/page-title'
+import KeyLink from '../components/KeyLink.vue'
 
 const props = defineProps<{ topicId: string; compositionId: string }>()
 const { t, d } = useI18n()
@@ -773,9 +774,10 @@ usePageDetail(() =>
               <Icon name="alert-circle" />
               <span>
                 {{ describeError(post.last_error, t).text }}
-                <RouterLink v-if="describeError(post.last_error, t).provider" to="/connections">
-                  {{ t('errors.fixInConnections') }}
-                </RouterLink>
+                <KeyLink
+                  v-if="describeError(post.last_error, t).provider"
+                  :provider="describeError(post.last_error, t).provider!"
+                />
               </span>
             </p>
             <TextSaver

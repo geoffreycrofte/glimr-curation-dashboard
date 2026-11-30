@@ -27,6 +27,8 @@ const props = defineProps<{
   canEdit: boolean
   /** A card to connect one more account (networks with several accounts). */
   adding?: boolean
+  /** Reached from a "set the key" link: opens, comes into view, its first field focused. */
+  target?: boolean
 }>()
 const { t, tm, rt } = useI18n()
 const id = useId()
@@ -58,6 +60,21 @@ const accountLabel = computed(() => {
 // since it has to be replaced anyway.
 const expanded = ref(status.value === 'invalid' && !props.adding)
 const toggle = ref<HTMLButtonElement>()
+const card = ref<HTMLElement>()
+watch(
+  () => props.target,
+  async (value) => {
+    if (!value) return
+    expanded.value = true
+    await nextTick()
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    card.value?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+    // The first field to fill (the key), else the card's own button; no second jump.
+    const field = card.value?.querySelector<HTMLElement>('.details input, .details textarea')
+    ;(field ?? toggle.value)?.focus({ preventScroll: true })
+  },
+  { immediate: true, flush: 'post' },
+)
 const statusTone = computed(
   () => ({ ok: 'success', invalid: 'danger', unchecked: 'accent', none: undefined })[status.value],
 )
@@ -164,6 +181,7 @@ const { mutate: remove } = useMutation({
 
 <template>
   <section
+    ref="card"
     class="provider"
     :data-card="id"
     :data-expanded="expanded"
