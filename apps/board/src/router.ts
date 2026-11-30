@@ -7,6 +7,8 @@ export const router = createRouter({
   // where the page was; a change of tab or filter (same page) does not move.
   scrollBehavior(to, from, saved) {
     if (saved) return saved
+    // A "set the key" link: the card scrolls itself into view (ProviderCard).
+    if (isKeyLink(to)) return false
     if (to.hash) return { el: to.hash }
     if (to.path === from.path) return false
     return { top: 0 }
@@ -225,6 +227,11 @@ router.beforeEach(async (to) => {
   }
 })
 
+/** /connections?key=google: a link to the card of a missing key. */
+function isKeyLink(to: { name?: unknown; query: Record<string, unknown> }) {
+  return to.name === 'connections' && typeof to.query.key === 'string'
+}
+
 /**
  * Move focus to the main heading after each navigation to another page (SPA page change
  * announcement). Within the same page (a tab, a filter, a link to a section), focus stays
@@ -232,5 +239,7 @@ router.beforeEach(async (to) => {
  */
 router.afterEach((to, from) => {
   if (from.matched.length && to.path === from.path) return
+  // A "set the key" link: the key's own field takes focus, not the heading.
+  if (isKeyLink(to)) return
   requestAnimationFrame(() => document.querySelector<HTMLElement>('main h1')?.focus())
 })
