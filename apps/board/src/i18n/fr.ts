@@ -1186,12 +1186,15 @@ export default {
     empty: 'Écrivez le commentaire, ou choisissez une autre option.',
   },
   missingPosts: {
-    title: 'Posts manquants',
     entry: '{channel} en {lang}',
-    text: 'Ce thème publie sur {list}, mais cet élément n’a pas encore de post pour ces réseaux, sans doute ajoutés après sa rédaction.',
-    action: 'Rédiger les posts manquants',
-    hint: 'Seuls les posts manquants sont rédigés : les résumés et les autres posts ne changent pas. Cet appel compte dans le budget mensuel du thème.',
-    started: 'Rédaction des posts manquants lancée.',
+    text: 'Vous avez ajouté {list} depuis la validation de cet article.',
+    action: 'Rédiger ces textes manquants',
+    confirmTitle: 'Rédiger les textes manquants ?',
+    confirmOnly:
+      'Seuls ces posts sont rédigés : {list}. Les résumés et les autres posts ne changent pas.',
+    confirmCost:
+      'Un appel plus court qu’une rédaction complète, décompté du budget du thème et de votre consommation IA.',
+    started: 'Rédaction des textes manquants lancée.',
   },
   admin: {
     affiliates: {

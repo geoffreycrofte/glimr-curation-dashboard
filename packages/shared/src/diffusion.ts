@@ -105,18 +105,19 @@ export function configuredChannels(config: TopicConfig): DraftChannel[] {
 }
 
 /**
- * Posts a drafted item lacks: a channel and language the topic publishes (an account and a
- * language it writes in) with no post yet, typically a network added after the drafting.
+ * Posts a drafted item lacks: a channel and language the drafting writes today (the
+ * networks of the topic, with or without an account, in their languages) with no post yet,
+ * typically a network or a language added after the item was drafted.
  */
 export function missingPosts(
   config: TopicConfig,
   posts: readonly { channel: DraftChannel; lang: Lang | null }[],
 ): { channel: DraftChannel; lang: Lang }[] {
   const have = new Set(posts.map((p) => `${p.channel}/${p.lang}`))
-  return config.channels.flatMap((entry) =>
-    entry.langs
-      .filter((lang) => config.output_langs.includes(lang) && !have.has(`${entry.channel}/${lang}`))
-      .map((lang) => ({ channel: entry.channel, lang })),
+  return draftTargets(config).flatMap((target) =>
+    target.langs
+      .filter((lang) => !have.has(`${target.channel}/${lang}`))
+      .map((lang) => ({ channel: target.channel, lang })),
   )
 }
 

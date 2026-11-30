@@ -652,3 +652,9 @@ Garde-fou en dernier recours : un post plus long que 1,5 fois la limite de son r
 **Taille** : la limite qui compte est celle des réseaux ; les 2 Mo du bucket sont celle de Bluesky, la plus basse. Le modèle rend du JPEG en 1K, bien en dessous ; une image au-dessus est refusée (`image_too_large`) plutôt que recompressée dans le Worker.
 
 **Interface** : bouton « Générer une image » sous les images de la composition, avec le coût estimé et les images restantes du mois ; l'image rejoint les autres, marquée « Générée par IA », et son texte alternatif est proposé aussitôt (même règle : obligatoire pour publier).
+
+## 2026-11-30 : textes manquants d'un article validé, transitions de vue
+
+**Textes manquants** : un article validé voit tous les posts que la rédaction écrirait aujourd'hui (`missingPosts` s'appuie sur `draftTargets`), et plus seulement les réseaux où un compte est connecté. Un réseau ajouté sans compte, ou une langue ajoutée au thème, s'affiche donc sous « Relancer la rédaction » (« Vous avez ajouté… depuis la validation de cet article »), avec une confirmation avant de rédiger ces seuls posts.
+
+**Transitions de vue** : le glissement de la barre latérale après la création d'un thème est réservé à cette transition (attribut `data-transition` sur la racine). Il se rejouait à chaque transition de vue, dont l'îlot de publication sur mobile, et le header semblait glisser de gauche à droite.

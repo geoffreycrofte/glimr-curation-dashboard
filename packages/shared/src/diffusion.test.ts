@@ -194,20 +194,37 @@ describe('missingPosts', () => {
       { channel: 'discord', account_id: 'd1', langs: ['en'] },
     ],
   })
+  const all = [
+    { channel: 'linkedin' as const, lang: 'fr' as const },
+    { channel: 'linkedin' as const, lang: 'en' as const },
+    { channel: 'bluesky' as const, lang: 'fr' as const },
+    { channel: 'bluesky' as const, lang: 'en' as const },
+    { channel: 'mastodon' as const, lang: 'fr' as const },
+    { channel: 'mastodon' as const, lang: 'en' as const },
+    { channel: 'discord' as const, lang: 'en' as const },
+  ]
 
-  it('lists the channels and languages the topic publishes that have no post', () => {
-    const posts = [
-      { channel: 'linkedin' as const, lang: 'fr' as const },
-      { channel: 'linkedin' as const, lang: 'en' as const },
-      { channel: 'bluesky' as const, lang: 'fr' as const },
-    ]
-    expect(missingPosts(config, posts)).toEqual([{ channel: 'discord', lang: 'en' }])
-    expect(missingPosts(config, [...posts, { channel: 'discord', lang: 'en' }])).toEqual([])
+  it('lists the networks and languages the drafting writes that have no post', () => {
+    expect(missingPosts(config, all)).toEqual([])
+    expect(missingPosts(config, all.slice(0, -1))).toEqual([{ channel: 'discord', lang: 'en' }])
+  })
+
+  it('sees a network added without an account, and a language added to the topic', () => {
+    const later = parseTopicConfig({
+      ...config,
+      output_langs: ['fr', 'en', 'de'],
+      target_channels: ['facebook'],
+    })
+    const missing = missingPosts(later, all)
+    expect(missing).toContainEqual({ channel: 'facebook', lang: 'fr' })
+    expect(missing).toContainEqual({ channel: 'bluesky', lang: 'de' })
+    // The LinkedIn account publishes in French and English only: no German post.
+    expect(missing).not.toContainEqual({ channel: 'linkedin', lang: 'de' })
   })
 
   it('ignores the languages the topic does not write in', () => {
     const frOnly = parseTopicConfig({ ...config, output_langs: ['fr'] })
-    expect(missingPosts(frOnly, [{ channel: 'linkedin', lang: 'fr' }])).toEqual([])
+    expect(missingPosts(frOnly, all)).toEqual([])
   })
 })
 

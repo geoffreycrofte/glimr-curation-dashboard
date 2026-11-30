@@ -667,6 +667,46 @@ usePageDetail(() => detail.value?.item.title)
       -->
       <div v-if="canDraft" class="state-more">
         <p id="regenerate-hint" class="hint">{{ t('draft.regenerateHint') }}</p>
+        <!-- Networks or languages added since the drafting: only their posts are written. -->
+        <div
+          v-if="missing.length"
+          class="missing-posts"
+          role="group"
+          aria-labelledby="missing-posts-text"
+        >
+          <Icon name="sparkles" class="missing-icon" />
+          <p id="missing-posts-text">{{ t('missingPosts.text', { list: missingList }) }}</p>
+          <AlertDialogRoot>
+            <AlertDialogTrigger as-child>
+              <button
+                type="button"
+                class="button"
+                data-size="small"
+                :disabled="draftingMissing || detail.draft_status === 'pending'"
+              >
+                {{ t('missingPosts.action') }}
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogPortal>
+              <AlertDialogOverlay class="dialog-overlay" />
+              <AlertDialogContent class="dialog">
+                <AlertDialogTitle class="dialog-title">{{
+                  t('missingPosts.confirmTitle')
+                }}</AlertDialogTitle>
+                <AlertDialogDescription as="div" class="confirm-text">
+                  <p>{{ t('missingPosts.confirmOnly', { list: missingList }) }}</p>
+                  <p>{{ t('missingPosts.confirmCost') }}</p>
+                </AlertDialogDescription>
+                <div class="dialog-actions">
+                  <AlertDialogCancel class="button">{{ t('common.cancel') }}</AlertDialogCancel>
+                  <AlertDialogAction class="button" data-variant="primary" @click="draftMissing()">
+                    {{ t('missingPosts.action') }}
+                  </AlertDialogAction>
+                </div>
+              </AlertDialogContent>
+            </AlertDialogPortal>
+          </AlertDialogRoot>
+        </div>
         <details v-if="insufficient" class="source-text" open>
           <summary>{{ t('draft.sourceText.toggle') }}</summary>
           <form class="source-text-form" @submit.prevent="sendSourceText">
@@ -769,17 +809,6 @@ usePageDetail(() => detail.value?.item.title)
     <p v-else-if="!sorting && detail.draft_status !== 'pending'" class="hint empty-note">
       {{ t('draft.empty') }}
     </p>
-
-    <section v-if="missing.length" class="missing-posts" aria-labelledby="missing-posts-title">
-      <h2 id="missing-posts-title">{{ t('missingPosts.title') }}</h2>
-      <p>{{ t('missingPosts.text', { list: missingList }) }}</p>
-      <div>
-        <button type="button" class="button" :disabled="draftingMissing" @click="draftMissing()">
-          {{ t('missingPosts.action') }}
-        </button>
-      </div>
-      <p class="hint">{{ t('missingPosts.hint') }}</p>
-    </section>
 
     <section v-if="posts.length" class="block" aria-labelledby="posts">
       <h2 id="posts">{{ t('draft.posts') }}</h2>
@@ -1264,22 +1293,28 @@ usePageDetail(() => detail.value?.item.title)
 /* Networks of the topic without a post for this item: a notice with its action. */
 .missing-posts {
   display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-5);
-  padding: var(--space-4) var(--space-5);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--color-border-subtle);
-  border-inline-start: 6px solid var(--color-accent-fill);
-  border-radius: var(--radius-lg);
+  border-inline-start: 4px solid var(--color-accent-fill);
+  border-radius: var(--radius);
   background: var(--color-surface);
-}
-
-.missing-posts h2 {
-  margin: 0;
-  font-size: 1.125rem;
 }
 
 .missing-posts p {
   margin: 0;
+}
+
+.missing-posts .button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.missing-icon {
+  margin-top: 0.15em;
+  color: var(--color-accent-text);
 }
 
 .signature {
