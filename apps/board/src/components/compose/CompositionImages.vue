@@ -16,7 +16,7 @@ import {
   type ImageAspect,
   type ImageProvider,
 } from '@glimr/shared'
-import { computed, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ASPECT_KEYS } from '../../lib/image-aspects'
 import { useWorkspace } from '../../lib/workspace'
@@ -89,6 +89,26 @@ const estimate = computed(() =>
   }),
 )
 const generating = computed(() => props.imageStatus === 'pending')
+/**
+ * Once a generated image arrives, it comes into view: the waiting tile is replaced by the
+ * image at the end of the list, and the page would otherwise seem to jump to the upload
+ * field below. Focus stays where it is; only the view moves.
+ */
+let known = new Set(props.media.map((m) => m.id))
+watch(
+  () => props.media,
+  async (list) => {
+    const fresh = list.find((m) => !known.has(m.id) && m.origin === 'generated')
+    known = new Set(list.map((m) => m.id))
+    if (!fresh) return
+    await nextTick()
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    document
+      .querySelector(`[data-media="${fresh.id}"]`)
+      ?.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' })
+  },
+)
+
 /** The shape of the next image: the topic's, until the person picks another one. */
 const picked = ref<ImageAspect>()
 const shape = computed<ImageAspect>({
@@ -216,7 +236,7 @@ async function remove(media: CompositionMedia) {
     <p class="hint">{{ t('compose.images.hint', { max: MAX_COMPOSE_IMAGES }) }}</p>
 
     <ul v-if="media.length" class="list">
-      <li v-for="(image, index) in media" :key="image.id" class="image">
+      <li v-for="(image, index) in media" :key="image.id" class="image" :data-media="image.id">
         <!-- The preview repeats what the text alternatives below describe: decorative here. -->
         <img v-if="image.preview_url" :src="image.preview_url" alt="" class="preview" />
         <form class="alts" @submit.prevent="save(image)">
@@ -439,9 +459,8 @@ input[type='file']::file-selector-button:hover {
   width: 100%;
   max-height: 18rem;
   object-fit: contain;
-  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius);
-  background: var(--color-surface-2);
+  background: var(--color-ink);
 }
 
 .alts {
@@ -497,52 +516,81 @@ input[type='file']::file-selector-button:hover {
   width: min(100%, 18rem, calc(20rem * var(--w, 1) / var(--h, 1)));
   aspect-ratio: var(--w, 1) / var(--h, 1);
   overflow: hidden;
-  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius);
-  background: var(--color-surface-2);
+  background: var(--color-ink);
 }
 
-/* Two layers of the same dots: a faint grid, and a bright one shown only under a glow
-   that drifts across the tile and breathes. */
+/*
+ * Ink tile, three layers of the same dot grid: dim dots, a bright wave sweeping across
+ * diagonally, and a gold glow drifting through it, so the work in progress reads at a
+ * glance (decorative: the caption says it in words).
+ */
 .dots,
+.dots::before,
 .dots::after {
   position: absolute;
   inset: 0;
-  background-image: radial-gradient(circle, currentColor 1.4px, transparent 2px);
-  background-size: 12px 12px;
+  background-image: radial-gradient(circle, currentColor 1.6px, transparent 2.2px);
+  background-size: 14px 14px;
+  background-position: center;
 }
 
 .dots {
-  color: var(--color-border-subtle);
+  color: color-mix(in srgb, var(--color-on-ink) 22%, transparent);
+}
+
+.dots::before {
+  content: '';
+  color: var(--color-on-ink);
+  mask-image: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgb(0 0 0 / 0.9) 47%,
+    #000 50%,
+    rgb(0 0 0 / 0.9) 53%,
+    transparent 70%
+  );
+  mask-size: 300% 100%;
+  mask-repeat: no-repeat;
+  animation: dots-wave 2.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
 
 .dots::after {
   content: '';
   color: var(--color-accent-fill);
-  background-image: radial-gradient(circle, currentColor 2px, transparent 2.6px);
-  mask-image: radial-gradient(circle at center, #000 0, rgb(0 0 0 / 0.5) 22%, transparent 42%);
-  mask-size: 140% 140%;
+  background-image: radial-gradient(circle, currentColor 2.4px, transparent 3px);
+  mask-image: radial-gradient(circle at center, #000 0, rgb(0 0 0 / 0.6) 18%, transparent 38%);
+  mask-size: 130% 130%;
   mask-repeat: no-repeat;
   animation:
-    dots-drift 3.2s ease-in-out infinite alternate,
-    dots-breathe 1.6s ease-in-out infinite alternate;
+    dots-drift 3.6s ease-in-out infinite alternate,
+    dots-breathe 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes dots-wave {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0% 0;
+  }
 }
 
 @keyframes dots-drift {
   0% {
-    mask-position: 0% 10%;
+    mask-position: 0% 15%;
   }
   50% {
-    mask-position: 100% 40%;
+    mask-position: 100% 45%;
   }
   100% {
-    mask-position: 30% 100%;
+    mask-position: 35% 100%;
   }
 }
 
 @keyframes dots-breathe {
   from {
-    opacity: 0.45;
+    opacity: 0.55;
   }
   to {
     opacity: 1;
@@ -552,17 +600,23 @@ input[type='file']::file-selector-button:hover {
 .generating-caption {
   position: relative;
   margin: var(--space-2);
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--color-surface);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-on-ink) 25%, transparent);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-/* Reduced motion: the dots stay still, half lit. */
+/* Reduced motion: the dots stay still, the glow resting in the middle. */
 @media (prefers-reduced-motion: reduce) {
+  .dots::before {
+    display: none;
+  }
+
   .dots::after {
-    opacity: 0.6;
+    mask-position: center;
     animation: none;
   }
 }

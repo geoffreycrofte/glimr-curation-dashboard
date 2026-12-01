@@ -943,10 +943,11 @@ usePageDetail(() =>
 }
 
 /* The networks fit on one line: checkboxes side by side, the hint under them. */
+/* One network per line: easier to scan and to tick than a wrapped row. */
 .network-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-6);
+  display: grid;
+  justify-items: start;
+  gap: 0;
 }
 
 .network-choices .choice {
