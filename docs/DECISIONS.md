@@ -664,3 +664,7 @@ Garde-fou en dernier recours : un post plus long que 1,5 fois la limite de son r
 **Clé manquante** : toute erreur qui se règle par une clé (`missing_credential`, `invalid_credential`, `rate_limited`) affiche « Régler la clé X dans Connexions », un lien vers `/connections?key=X`. La carte du service s'y ouvre, vient au centre de l'écran et son premier champ prend le focus ; le bouton Retour du navigateur ramène à la page d'origine, à sa position. Pour les images, le manque est dit avant le clic quand l'offre ne fournit pas la clé (clés de l'utilisateur, sans clé Google).
 
 **Menu « … » d'un article de la veille** (à trier et validés, si le thème utilise Création) : « Créer depuis cet article » ouvre un brouillon de Création en mode liens avec la page comme source (le même départ que depuis une conversation) ; « Créer une série sur ce thème » ouvre le formulaire de série pré-rempli, sans rien lancer ni dépenser.
+
+## 2026-12-01 : migrations Vigie dans le dépôt
+
+Trois migrations du tableau de bord Vigie (schéma `vigie`, fonctions en lecture seule pour le rôle `vigie_reader`) avaient été appliquées directement en production le 2026-11-30. La CLI Supabase refusait alors toute nouvelle migration (« Remote migration versions not found in local migrations directory ») et le déploiement échouait depuis la PR #69. Elles sont ajoutées telles quelles, mêmes versions et même contenu (empreintes md5 vérifiées contre `supabase_migrations.schema_migrations`). Toute migration qui touche la base de Glimr, Vigie compris, passe désormais par ce dépôt.
