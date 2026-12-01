@@ -345,9 +345,15 @@ async function remove(media: CompositionMedia) {
         </template>
       </p>
     </div>
-    <p v-if="generating" role="status" class="visually-hidden">
-      {{ t('compose.images.generating') }}
-    </p>
+    <!-- While the image is made: a field of dots in its shape, lit by a slow moving glow. -->
+    <div
+      v-if="generating"
+      class="generating-tile"
+      :style="{ '--w': shape.split(':')[0], '--h': shape.split(':')[1] }"
+    >
+      <span class="dots" aria-hidden="true"></span>
+      <p role="status" class="generating-caption">{{ t('compose.images.generating') }}</p>
+    </div>
     <p
       v-if="(imageStatus === 'failed' && imageError && !staleKeyError) || generateError"
       class="notice notice-inline"
@@ -478,6 +484,87 @@ input[type='file']::file-selector-button:hover {
   display: grid;
   justify-items: start;
   gap: var(--space-2);
+}
+
+.generating-tile {
+  position: relative;
+  display: grid;
+  place-items: end start;
+  /* Never stretched by its row: the shape is the one chosen for the image. */
+  align-self: start;
+  justify-self: start;
+  /* At most 18rem wide and 20rem tall, whatever the shape. */
+  width: min(100%, 18rem, calc(20rem * var(--w, 1) / var(--h, 1)));
+  aspect-ratio: var(--w, 1) / var(--h, 1);
+  overflow: hidden;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius);
+  background: var(--color-surface-2);
+}
+
+/* Two layers of the same dots: a faint grid, and a bright one shown only under a glow
+   that drifts across the tile and breathes. */
+.dots,
+.dots::after {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, currentColor 1.4px, transparent 2px);
+  background-size: 12px 12px;
+}
+
+.dots {
+  color: var(--color-border-subtle);
+}
+
+.dots::after {
+  content: '';
+  color: var(--color-accent-fill);
+  background-image: radial-gradient(circle, currentColor 2px, transparent 2.6px);
+  mask-image: radial-gradient(circle at center, #000 0, rgb(0 0 0 / 0.5) 22%, transparent 42%);
+  mask-size: 140% 140%;
+  mask-repeat: no-repeat;
+  animation:
+    dots-drift 3.2s ease-in-out infinite alternate,
+    dots-breathe 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes dots-drift {
+  0% {
+    mask-position: 0% 10%;
+  }
+  50% {
+    mask-position: 100% 40%;
+  }
+  100% {
+    mask-position: 30% 100%;
+  }
+}
+
+@keyframes dots-breathe {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.generating-caption {
+  position: relative;
+  margin: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Reduced motion: the dots stay still, half lit. */
+@media (prefers-reduced-motion: reduce) {
+  .dots::after {
+    opacity: 0.6;
+    animation: none;
+  }
 }
 
 .generate-shape {
