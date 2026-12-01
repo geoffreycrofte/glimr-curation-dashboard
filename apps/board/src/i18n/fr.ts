@@ -1050,6 +1050,8 @@ export default {
     missing_credential: 'Clé {provider} manquante.',
     invalid_credential: 'Clé {provider} refusée par le service.',
     rate_limited: 'Limite de requêtes {provider} atteinte. Réessayez plus tard.',
+    rateLimitedGoogle:
+      'Google refuse la génération (quota atteint ou nul). Les modèles d’image de Gemini demandent un projet Google Cloud avec la facturation activée : vérifiez-la pour la clé utilisée, puis réessayez.',
     provider_response: 'Réponse inattendue de {provider}.',
     http: 'Le site a répondu par une erreur ({detail}).',
     timeout: 'Le site met trop de temps à répondre.',

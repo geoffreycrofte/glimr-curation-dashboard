@@ -1038,6 +1038,8 @@ export default {
     missing_credential: '{provider} key missing.',
     invalid_credential: '{provider} key rejected by the service.',
     rate_limited: '{provider} rate limit reached. Try again later.',
+    rateLimitedGoogle:
+      'Google refuses the generation (quota reached or zero). Gemini’s image models need a Google Cloud project with billing enabled: check it for the key in use, then try again.',
     provider_response: 'Unexpected answer from {provider}.',
     http: 'The site answered with an error ({detail}).',
     timeout: 'The site takes too long to answer.',

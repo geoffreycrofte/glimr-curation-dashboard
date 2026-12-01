@@ -71,11 +71,13 @@ const keyFix = computed(() =>
     : undefined,
 )
 /**
- * A key error from an earlier try, while that key is now set and accepted: no longer true,
- * so it is not shown (the next generation clears it in the database).
+ * "Key missing" from an earlier try, while that key is now set and accepted: no longer
+ * true, so it is not shown (the next generation clears it in the database). Any other
+ * error (quota, refused key) stays, even with a key in place.
  */
 const staleKeyError = computed(
   () =>
+    !!props.imageError?.startsWith('missing_credential:') &&
     !!keyFix.value &&
     !!credentials.value?.some((c) => c.provider === keyFix.value && c.status === 'ok'),
 )

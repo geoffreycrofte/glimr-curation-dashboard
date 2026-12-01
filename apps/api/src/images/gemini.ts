@@ -118,10 +118,16 @@ export const geminiImage: ImageGenerator = async (request) => {
   } catch {
     return { ok: false, error: errorCode('provider_error', 'google') }
   }
-  if (res.status === 401 || res.status === 403)
-    return { ok: false, error: errorCode('invalid_credential', 'google') }
-  if (res.status === 429) return { ok: false, error: errorCode('rate_limited', 'google') }
-  if (!res.ok) return { ok: false, error: errorCode('provider_error', 'google') }
+  if (!res.ok) {
+    // Google's own words, in the Worker logs (no key in them), to tell a quota of zero
+    // (project without billing) from a real rate limit.
+    const text = await res.text().catch(() => '')
+    console.log(JSON.stringify({ gemini_error: res.status, body: text.slice(0, 600) }))
+    if (res.status === 401 || res.status === 403)
+      return { ok: false, error: errorCode('invalid_credential', 'google') }
+    if (res.status === 429) return { ok: false, error: errorCode('rate_limited', 'google') }
+    return { ok: false, error: errorCode('provider_error', 'google') }
+  }
   const body = (await res.json().catch(() => null)) as InteractionResponse | null
   if (!body) return { ok: false, error: errorCode('provider_response', 'google') }
   const usage = readUsage(body)
