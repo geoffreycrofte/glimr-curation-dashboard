@@ -6,11 +6,68 @@
 /** Nano Banana 2.1: the cheapest image model that takes reference images. */
 export const IMAGE_MODEL = 'gemini-nano-banana-2.1'
 
-/** Square, portrait (feeds on phones) and landscape (link cards, LinkedIn, Facebook). */
-export const IMAGE_ASPECTS = ['1:1', '4:5', '16:9'] as const
+/**
+ * Image models a topic can use. Gemini is the default, and the only one Glimr provides on
+ * its offers; FLUX (Black Forest Labs) and OpenAI run with the workspace's own key only.
+ * Checked 2026-12-01: docs.bfl.ai (FLUX.1 Kontext [pro], POST /v1/flux-kontext-pro, marked
+ * legacy but documented), developers.openai.com (POST /v1/images/edits and generations).
+ */
+export const IMAGE_PROVIDERS = ['gemini', 'flux', 'openai'] as const
+export type ImageProvider = (typeof IMAGE_PROVIDERS)[number]
+
+/** The key each image model needs (Connections). */
+export const IMAGE_PROVIDER_KEY = { gemini: 'google', flux: 'bfl', openai: 'openai' } as const
+
+/** Glimr's key can be used (Essential, Pro): Gemini only; the others are the workspace's own. */
+export const PROVIDED_IMAGE_PROVIDERS: readonly ImageProvider[] = ['gemini']
+
+export const OPENAI_IMAGE_MODEL = 'gpt-image-2'
+export const FLUX_IMAGE_MODEL = 'flux-kontext-pro'
+
+/** Dollars per million tokens, OpenAI gpt-image-2 (Standard tier). */
+export const OPENAI_IMAGE_PRICING = { textInput: 5, imageInput: 8, imageOutput: 30 }
+
+/** BFL bills in credits: 1 credit = $0.01. */
+export const BFL_USD_PER_CREDIT = 0.01
+
+/**
+ * Shapes an image can take, each for its destinations: square (everywhere), portrait (phone
+ * feeds), vertical (stories), landscape (link cards) and photo. All three models take them
+ * (Gemini's list, FLUX from 21:9 to 9:21, OpenAI from 1:3 to 3:1).
+ */
+export const IMAGE_ASPECTS = ['1:1', '4:5', '9:16', '16:9', '3:2'] as const
 export type ImageAspect = (typeof IMAGE_ASPECTS)[number]
 
 export const IMAGE_STYLE_MAX = 2000
+
+/**
+ * Base styles a topic can pick in one click (settings of the person, like the per-network
+ * defaults): each is a short description given to the image model, before the person's own
+ * words, which can refine it (colours, what to avoid). `none`: the model chooses.
+ */
+export const IMAGE_STYLES = {
+  none: '',
+  flat: 'Flat vector illustration: simple shapes, a limited palette, clean edges, no gradients.',
+  comic: 'Comic book style: bold ink outlines, flat colours, expressive drawing.',
+  clay3d: 'Soft 3D render, clay-like materials, rounded shapes, gentle studio lighting.',
+  kawaii: 'Kawaii style: cute rounded characters, pastel colours, friendly expressions.',
+  photo:
+    'Professional photograph: natural light, realistic, shallow depth of field, editorial look.',
+  painting: 'Artistic painting: visible brush strokes, rich textures, expressive colours.',
+  watercolor: 'Watercolour illustration: soft washes, light paper texture, delicate edges.',
+  abstract:
+    'Abstract composition: shapes, lines and colours that evoke the idea, no literal objects.',
+  isometric: 'Isometric illustration: technical, clean, 30-degree perspective, tidy details.',
+  lineart: 'Line art: fine monochrome lines on a plain background, little or no fill.',
+  minimal: 'Minimalist: one central element, a lot of empty space, two or three colours.',
+} as const
+export type ImageStyle = keyof typeof IMAGE_STYLES
+export const IMAGE_STYLE_KEYS = Object.keys(IMAGE_STYLES) as ImageStyle[]
+
+/** The look given to the image model: the chosen base style, then the person's own words. */
+export function imageStyleText(style: ImageStyle, own: string): string {
+  return [IMAGE_STYLES[style], own.trim()].filter(Boolean).join('\n')
+}
 export const IMAGE_LABEL_MAX = 120
 
 /** Dollars per million tokens (Standard tier). An output image at 1K is 1,120 tokens ($0.0336). */
@@ -44,5 +101,10 @@ export function isReferencePath(topicId: string, path: string): boolean {
   )
 }
 
-/** Rough cost shown before generating: one 1K image, the prompt and the reference. */
-export const IMAGE_ESTIMATE_USD = 0.04
+/** Rough cost shown before generating: one ~1024 px image, the prompt and the reference. */
+export const IMAGE_ESTIMATE_USD: Record<ImageProvider, number> = {
+  gemini: 0.04,
+  flux: 0.04,
+  // gpt-image-2 at medium quality: $0.053 for 1024x1024 (OpenAI's guide), plus the inputs.
+  openai: 0.06,
+}

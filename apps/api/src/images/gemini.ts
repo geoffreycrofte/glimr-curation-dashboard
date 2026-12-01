@@ -5,7 +5,7 @@
  * `response_format` {type: image, aspect_ratio, image_size, mime_type} for an image only,
  * the image back in `steps[].content[]` (type image, base64 `data`, `mime_type`).
  */
-import { errorCode, type ImageAspect } from '@glimr/shared'
+import { errorCode, geminiImageCostUsd, type ImageAspect } from '@glimr/shared'
 import { USER_AGENT } from '../lib/fetch-text'
 
 export const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta'
@@ -25,9 +25,17 @@ export interface ImageUsage {
   other_output_tokens: number
 }
 
+/** What a generation cost, as logged in usage_log (provider, model, units, dollars). */
+export interface ImageBilling {
+  provider: string
+  model: string
+  units: Record<string, number>
+  cost_usd: number
+}
+
 export type ImageResult =
-  | { ok: true; bytes: Uint8Array; mime: string; usage: ImageUsage }
-  | { ok: false; error: string; usage?: ImageUsage }
+  | { ok: true; bytes: Uint8Array; mime: string; billing: ImageBilling }
+  | { ok: false; error: string; billing?: ImageBilling }
 
 export type ImageGenerator = (request: ImageRequest) => Promise<ImageResult>
 
@@ -38,7 +46,7 @@ export function toBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
-function fromBase64(data: string): Uint8Array {
+export function fromBase64(data: string): Uint8Array {
   const binary = atob(data)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
@@ -118,17 +126,34 @@ export const geminiImage: ImageGenerator = async (request) => {
   } catch {
     return { ok: false, error: errorCode('provider_error', 'google') }
   }
-  if (res.status === 401 || res.status === 403)
-    return { ok: false, error: errorCode('invalid_credential', 'google') }
-  if (res.status === 429) return { ok: false, error: errorCode('rate_limited', 'google') }
-  if (!res.ok) return { ok: false, error: errorCode('provider_error', 'google') }
+  if (!res.ok) {
+    // Google's own words, in the Worker logs (no key in them), to tell a quota of zero
+    // (project without billing) from a real rate limit.
+    const text = await res.text().catch(() => '')
+    console.log(JSON.stringify({ gemini_error: res.status, body: text.slice(0, 600) }))
+    if (res.status === 401 || res.status === 403)
+      return { ok: false, error: errorCode('invalid_credential', 'google') }
+    if (res.status === 429) return { ok: false, error: errorCode('rate_limited', 'google') }
+    return { ok: false, error: errorCode('provider_error', 'google') }
+  }
   const body = (await res.json().catch(() => null)) as InteractionResponse | null
   if (!body) return { ok: false, error: errorCode('provider_response', 'google') }
   const usage = readUsage(body)
+  const billing: ImageBilling = {
+    provider: 'google',
+    model: request.model,
+    units: { ...usage },
+    cost_usd: geminiImageCostUsd(request.model, usage),
+  }
   const image = readImage(body)
   // A finished answer without an image: the model declined (its safety rules).
-  if (!image?.data) return { ok: false, error: 'image_blocked', usage }
-  return { ok: true, bytes: fromBase64(image.data), mime: image.mime_type ?? 'image/jpeg', usage }
+  if (!image?.data) return { ok: false, error: 'image_blocked', billing }
+  return {
+    ok: true,
+    bytes: fromBase64(image.data),
+    mime: image.mime_type ?? 'image/jpeg',
+    billing,
+  }
 }
 
 /** Width and height of a JPEG or PNG, read from its header; null if neither. */

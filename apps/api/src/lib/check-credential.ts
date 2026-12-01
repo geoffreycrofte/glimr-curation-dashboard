@@ -116,6 +116,17 @@ export async function checkCredential(
         ? { status: 'invalid', detail: 'invalid_key' }
         : { status: 'unchecked', detail: 'provider_unreachable', meta: {} }
     }
+    if (provider === 'openai') {
+      // Free, read-only: the list of models (401 for a wrong key).
+      const res = await fetch('https://api.openai.com/v1/models', {
+        headers: { Authorization: `Bearer ${secret}`, 'User-Agent': USER_AGENT },
+        signal: AbortSignal.timeout(15_000),
+      }).catch(() => null)
+      if (res?.ok) return { status: 'ok', detail: null }
+      return res && [401, 403].includes(res.status)
+        ? { status: 'invalid', detail: 'invalid_key' }
+        : { status: 'unchecked', detail: 'provider_unreachable' }
+    }
     if (provider === 'google') {
       // Free, read-only: the list of models (Gemini API, x-goog-api-key).
       const res = await fetch(`${GEMINI_API}/models`, {

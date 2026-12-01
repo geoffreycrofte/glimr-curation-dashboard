@@ -3,11 +3,11 @@
  * image, a technical limit of the models). The look of the images is the person's own
  * setting (ai.image.style_prompt), passed as such.
  */
-export const IMAGE_PROMPT_VERSION = 'image-v1'
+export const IMAGE_PROMPT_VERSION = 'image-v2'
 
 export function imagePrompt(input: { post: string; style: string; hasReference: boolean }): string {
   const lines = [
-    'Create one image to go with the social media post below.',
+    'Create one image to go with the social media post below (its subject and its opening).',
     'Ground it in the post: show its subject. Do not add facts, brands, logos or real people the post does not name.',
     'Generated text in images is often misspelled: avoid lettering unless the image settings ask for it, and then keep it to a few words.',
   ]

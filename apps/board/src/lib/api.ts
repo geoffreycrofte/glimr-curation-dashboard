@@ -647,10 +647,11 @@ export const api = {
       `/topics/${topicId}/compositions/${id}/media/${mediaId}`,
       json('PATCH', patch),
     ),
-  generateCompositionImage: (topicId: string, id: string) =>
-    request<{ queued: boolean }>(`/topics/${topicId}/compositions/${id}/image`, {
-      method: 'POST',
-    }),
+  generateCompositionImage: (topicId: string, id: string, aspect?: string) =>
+    request<{ queued: boolean }>(
+      `/topics/${topicId}/compositions/${id}/image`,
+      json('POST', aspect ? { aspect } : {}),
+    ),
   describeCompositionMedia: (topicId: string, id: string, mediaId: string) =>
     request<{ queued: boolean }>(
       `/topics/${topicId}/compositions/${id}/media/${mediaId}/describe`,

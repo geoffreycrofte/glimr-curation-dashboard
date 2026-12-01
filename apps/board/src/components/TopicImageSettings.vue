@@ -5,19 +5,28 @@
  * added to a post that carries a generated image. Saved with the rest of the tab.
  */
 import { useQuery } from '@pinia/colada'
-import { IMAGE_ASPECTS, IMAGE_LABEL_MAX, IMAGE_STYLE_MAX, type TopicConfig } from '@glimr/shared'
+import {
+  IMAGE_ASPECTS,
+  IMAGE_LABEL_MAX,
+  IMAGE_PROVIDER_KEY,
+  IMAGE_PROVIDERS,
+  IMAGE_STYLE_KEYS,
+  IMAGE_STYLE_MAX,
+  type TopicConfig,
+} from '@glimr/shared'
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../lib/api'
 import { describeError } from '../lib/errors'
 import { ImageError, prepareImage } from '../lib/image'
 import { contentLangName } from '../lib/langs'
+import { ASPECT_KEYS } from '../lib/image-aspects'
+import KeyLink from './KeyLink.vue'
 
 const props = defineProps<{ topicId: string; langs: string[] }>()
 const image = defineModel<TopicConfig['image']>({ required: true })
 const { t } = useI18n()
 const id = useId()
-const ASPECT_NAMES = { '1:1': 'square', '4:5': 'portrait', '16:9': 'landscape' } as const
 
 const { data: preview } = useQuery({
   key: () => ['reference-image', image.value.reference_path ?? ''],
@@ -59,6 +68,44 @@ function setLabel(lang: string, value: string) {
   <div class="image-settings" role="group" :aria-labelledby="`${id}-title`">
     <h3 :id="`${id}-title`" class="settings-title">{{ t('imageSettings.title') }}</h3>
     <p class="hint">{{ t('imageSettings.hint') }}</p>
+
+    <fieldset class="choices" :aria-describedby="`${id}-provider-hint`">
+      <legend>{{ t('imageSettings.provider') }}</legend>
+      <div v-for="provider in IMAGE_PROVIDERS" :key="provider" class="form-check">
+        <input
+          :id="`${id}-provider-${provider}`"
+          v-model="image.provider"
+          type="radio"
+          :name="`${id}-provider`"
+          :value="provider"
+        />
+        <label :for="`${id}-provider-${provider}`">{{
+          t(`imageSettings.providers.${provider}`)
+        }}</label>
+      </div>
+      <p :id="`${id}-provider-hint`" class="hint">
+        {{ t('imageSettings.providerHint') }}
+        <KeyLink
+          v-if="image.provider !== 'gemini'"
+          :provider="IMAGE_PROVIDER_KEY[image.provider]"
+        />
+      </p>
+    </fieldset>
+
+    <div class="form-row">
+      <label :for="`${id}-preset`">{{ t('imageSettings.preset') }}</label>
+      <select
+        :id="`${id}-preset`"
+        v-model="image.style_preset"
+        class="field"
+        :aria-describedby="`${id}-preset-hint`"
+      >
+        <option v-for="style in IMAGE_STYLE_KEYS" :key="style" :value="style">
+          {{ t(`imageSettings.styles.${style}`) }}
+        </option>
+      </select>
+      <p :id="`${id}-preset-hint`" class="hint">{{ t('imageSettings.presetHint') }}</p>
+    </div>
 
     <div class="form-row">
       <label :for="`${id}-style`">{{ t('imageSettings.style') }}</label>
@@ -104,7 +151,7 @@ function setLabel(lang: string, value: string) {
       <p v-if="error" role="alert" class="error">{{ error }}</p>
     </div>
 
-    <fieldset class="aspects">
+    <fieldset class="choices stacked">
       <legend>{{ t('imageSettings.aspect') }}</legend>
       <div v-for="aspect in IMAGE_ASPECTS" :key="aspect" class="form-check">
         <input
@@ -115,7 +162,7 @@ function setLabel(lang: string, value: string) {
           :value="aspect"
         />
         <label :for="`${id}-aspect-${aspect}`">{{
-          t(`imageSettings.aspects.${ASPECT_NAMES[aspect]}`)
+          t(`imageSettings.aspects.${ASPECT_KEYS[aspect]}`)
         }}</label>
       </div>
     </fieldset>
@@ -178,7 +225,7 @@ function setLabel(lang: string, value: string) {
   gap: var(--space-2);
 }
 
-.aspects {
+.choices {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-5);
@@ -189,11 +236,21 @@ function setLabel(lang: string, value: string) {
   box-shadow: none;
 }
 
-.aspects legend {
+.choices legend {
   width: 100%;
   margin-bottom: var(--space-1);
   padding: 0;
   font-weight: 650;
+}
+
+.choices.stacked {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.choices .hint {
+  width: 100%;
+  margin: 0;
 }
 
 .field {

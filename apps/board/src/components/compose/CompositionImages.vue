@@ -6,9 +6,19 @@
  * marked until the person edits it.
  */
 import { useQuery, useQueryCache } from '@pinia/colada'
-import { IMAGE_ESTIMATE_USD, MAX_ALT_LENGTH, MAX_COMPOSE_IMAGES } from '@glimr/shared'
+import {
+  IMAGE_ESTIMATE_USD,
+  IMAGE_PROVIDER_KEY,
+  MAX_ALT_LENGTH,
+  MAX_COMPOSE_IMAGES,
+  IMAGE_ASPECTS,
+  PROVIDED_IMAGE_PROVIDERS,
+  type ImageAspect,
+  type ImageProvider,
+} from '@glimr/shared'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ASPECT_KEYS } from '../../lib/image-aspects'
 import { useWorkspace } from '../../lib/workspace'
 import { api, type CompositionMedia } from '../../lib/api'
 import { describeError } from '../../lib/errors'
@@ -29,6 +39,10 @@ const props = defineProps<{
   /** Where the generation of an image for this post stands. */
   imageStatus?: 'idle' | 'pending' | 'failed'
   imageError?: string | null
+  /** The topic's image model (Gemini by default). */
+  imageProvider?: ImageProvider
+  /** The topic's default shape; this image can take another one. */
+  imageAspect?: ImageAspect
 }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t, n } = useI18n()
@@ -42,28 +56,45 @@ const { data: plan } = useQuery({
   query: () => api.workspacePlan(workspaceId.value!),
   enabled: () => !!workspaceId.value,
 })
-// Own keys (no tokens from Glimr): without a Google key, say so before the click.
+// Without the key the topic's image model needs, say so before the click: Gemini can run
+// on Glimr's key (offers with AI from Glimr), FLUX and OpenAI only on the workspace's.
+const provider = computed<ImageProvider>(() => props.imageProvider ?? 'gemini')
+const keyName = computed(() => IMAGE_PROVIDER_KEY[provider.value])
+const providedByGlimr = computed(
+  () => PROVIDED_IMAGE_PROVIDERS.includes(provider.value) && plan.value?.monthly_tokens != null,
+)
 const { data: credentials } = useQuery({
   key: () => ['credentials', workspaceId.value ?? ''],
   query: () => api.credentials(workspaceId.value!),
   enabled: () => !!workspaceId.value,
 })
-const needsGoogleKey = computed(
+const needsKey = computed(
   () =>
     !!plan.value &&
-    plan.value.monthly_tokens === null &&
+    !providedByGlimr.value &&
     !!credentials.value &&
-    !credentials.value.some((c) => c.provider === 'google' && c.status !== 'invalid'),
+    !credentials.value.some((c) => c.provider === keyName.value && c.status !== 'invalid'),
 )
+// The plan's monthly images: only those Glimr pays for (Gemini on its key).
 const imagesLeft = computed(() =>
-  plan.value?.monthly_images == null
+  !providedByGlimr.value || plan.value?.monthly_images == null
     ? null
     : Math.max(0, plan.value.monthly_images - plan.value.month_images),
 )
 const estimate = computed(() =>
-  n(IMAGE_ESTIMATE_USD, { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }),
+  n(IMAGE_ESTIMATE_USD[provider.value], {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+  }),
 )
 const generating = computed(() => props.imageStatus === 'pending')
+/** The shape of the next image: the topic's, until the person picks another one. */
+const picked = ref<ImageAspect>()
+const shape = computed<ImageAspect>({
+  get: () => picked.value ?? props.imageAspect ?? '1:1',
+  set: (value) => (picked.value = value),
+})
 /** The image failed for want of a key (or a wrong one): the way to it. */
 const keyFix = computed(() =>
   props.imageStatus === 'failed' && props.imageError
@@ -71,11 +102,13 @@ const keyFix = computed(() =>
     : undefined,
 )
 /**
- * A key error from an earlier try, while that key is now set and accepted: no longer true,
- * so it is not shown (the next generation clears it in the database).
+ * "Key missing" from an earlier try, while that key is now set and accepted: no longer
+ * true, so it is not shown (the next generation clears it in the database). Any other
+ * error (quota, refused key) stays, even with a key in place.
  */
 const staleKeyError = computed(
   () =>
+    !!props.imageError?.startsWith('missing_credential:') &&
     !!keyFix.value &&
     !!credentials.value?.some((c) => c.provider === keyFix.value && c.status === 'ok'),
 )
@@ -83,7 +116,7 @@ const generateError = ref('')
 async function generate() {
   generateError.value = ''
   try {
-    await api.generateCompositionImage(props.topicId, props.compositionId)
+    await api.generateCompositionImage(props.topicId, props.compositionId, shape.value)
     emit('changed')
     void queryCache.invalidateQueries({ key: ['workspace-plan', workspaceId.value ?? ''] })
   } catch (err) {
@@ -279,19 +312,31 @@ async function remove(media: CompositionMedia) {
     </div>
     <!-- Or an image made by AI from the post and the topic's image settings. -->
     <div v-if="!readonly && media.length < MAX_COMPOSE_IMAGES" class="generate">
+      <div class="generate-shape">
+        <label :for="`${id}-shape`">{{ t('compose.images.shape') }}</label>
+        <select :id="`${id}-shape`" v-model="shape" class="field" :disabled="generating">
+          <option v-for="aspect in IMAGE_ASPECTS" :key="aspect" :value="aspect">
+            {{ t(`imageSettings.aspects.${ASPECT_KEYS[aspect]}`) }}
+          </option>
+        </select>
+      </div>
       <button
         type="button"
         class="button"
-        :disabled="generating || imagesLeft === 0 || needsGoogleKey"
+        :disabled="generating || imagesLeft === 0 || needsKey"
         :aria-describedby="`${id}-generate-hint`"
         @click="generate()"
       >
         <Icon name="sparkles" />
         {{ generating ? t('compose.images.generating') : t('compose.images.generate') }}
       </button>
-      <p v-if="needsGoogleKey" class="hint">
-        {{ t('compose.images.needsKey') }}
-        <KeyLink provider="google" />
+      <p v-if="needsKey" class="hint">
+        {{
+          t('compose.images.needsKey', {
+            provider: t(`connections.providers.${keyName}.name`),
+          })
+        }}
+        <KeyLink :provider="keyName" />
       </p>
       <p :id="`${id}-generate-hint`" class="hint">
         {{ t('compose.images.generateHint', { cost: estimate }) }}
@@ -433,6 +478,11 @@ input[type='file']::file-selector-button:hover {
   display: grid;
   justify-items: start;
   gap: var(--space-2);
+}
+
+.generate-shape {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .generate .button {

@@ -72,11 +72,25 @@ function fakeStore() {
   return { state, store }
 }
 
-const usage = { input_tokens: 600, image_output_tokens: 1120, other_output_tokens: 0 }
+const billing = {
+  provider: 'google',
+  model: 'gemini-nano-banana-2.1',
+  units: { input_tokens: 600, image_output_tokens: 1120, other_output_tokens: 0 },
+  cost_usd: 0.0345,
+}
 
 function deps(store: ImageStore, generate: ImageGenerator) {
   const describe = vi.fn(async () => 'described')
-  return { describe, deps: { store, generate, describe, newId: () => 'img' } }
+  const unused: ImageGenerator = async () => ({ ok: false, error: 'unexpected' })
+  return {
+    describe,
+    deps: {
+      store,
+      generators: { gemini: generate, flux: unused, openai: unused },
+      describe,
+      newId: () => 'img',
+    },
+  }
 }
 
 describe('generate an image', () => {
@@ -86,26 +100,25 @@ describe('generate an image', () => {
       ok: true,
       bytes: jpeg,
       mime: 'image/jpeg',
-      usage,
+      billing,
     }))
     const { deps: d, describe } = deps(store, generate)
     expect(await runGenerateImage(d, 'c1')).toBe('generated')
     const call = generate.mock.calls[0]![0]
     expect(call.prompt).toContain('Aquarelle, tons chauds.')
-    expect(call.prompt).toContain('La version 2 est sortie.')
+    expect(call.prompt).toContain('Version 2\n\nLa version 2 est sortie.')
     expect(call.reference?.mime).toBe('image/png')
     expect(state.uploaded).toEqual(['0b1e2c3d-4f5a-4b6c-8d7e-9f0a1b2c3d4e/c1/img.jpg'])
     expect(state.inserted[0]).toMatchObject({ width: 1376, height: 768, origin: 'generated' })
     expect(state.usage[0]).toMatchObject({ provider: 'google', operation: 'image_generation' })
-    // 600 input tokens at $1.50, 1,120 image tokens at $30 per million.
-    expect(state.usage[0]!.cost_usd).toBeCloseTo(0.0009 + 0.0336, 6)
+    expect(state.usage[0]!.cost_usd).toBe(0.0345)
     expect(state.status).toBe('idle')
     expect(describe).toHaveBeenCalledWith('m1')
   })
 
   it('says why when the model declines, and still logs what it cost', async () => {
     const { state, store } = fakeStore()
-    const { deps: d } = deps(store, async () => ({ ok: false, error: 'image_blocked', usage }))
+    const { deps: d } = deps(store, async () => ({ ok: false, error: 'image_blocked', billing }))
     expect(await runGenerateImage(d, 'c1')).toBe('image_blocked')
     expect(state.fields.image_error).toBe('image_blocked')
     expect(state.usage).toHaveLength(1)
@@ -119,7 +132,7 @@ describe('generate an image', () => {
       ok: true,
       bytes: big,
       mime: 'image/jpeg',
-      usage,
+      billing,
     }))
     expect(await runGenerateImage(d, 'c1')).toBe('image_too_large')
     expect(state.uploaded).toEqual([])
@@ -145,10 +158,53 @@ describe('generate an image', () => {
       ok: true,
       bytes: jpeg,
       mime: 'image/jpeg',
-      usage,
+      billing,
     }))
     expect(await runGenerateImage(d, 'c1')).toBe('too_many_images')
     expect(state.removed).toEqual(['0b1e2c3d-4f5a-4b6c-8d7e-9f0a1b2c3d4e/c1/img.jpg'])
+  })
+
+  it("uses the topic's model, with the workspace's own key only", async () => {
+    const { state, store } = fakeStore()
+    const keys: string[] = []
+    store.key = async (_w, provider) => {
+      keys.push(provider)
+      return undefined
+    }
+    store.missingKeyError = async () => 'token_quota_reached'
+    const flux = parseTopicConfig({ ...config, image: { ...config.image, provider: 'flux' } })
+    store.composition = async () => ({
+      ...composition(),
+      topic: { ...composition().topic, config: flux },
+    })
+    const generate = vi.fn<ImageGenerator>()
+    // No BFL key: said as such, never Glimr's quota (Glimr provides Gemini only).
+    expect(await runGenerateImage(deps(store, generate).deps, 'c1')).toBe('missing_credential:bfl')
+    expect(keys).toEqual(['bfl'])
+    expect(state.fields.image_error).toBe('missing_credential:bfl')
+  })
+
+  it('gives the base style then the own words, and the shape chosen for this image', async () => {
+    const { store } = fakeStore()
+    const styled = parseTopicConfig({
+      ...config,
+      image: { ...config.image, style_preset: 'flat', aspect: '1:1' },
+    })
+    store.composition = async () => ({
+      ...composition(),
+      topic: { ...composition().topic, config: styled },
+    })
+    const generate = vi.fn<ImageGenerator>(async () => ({
+      ok: true,
+      bytes: jpeg,
+      mime: 'image/jpeg',
+      billing,
+    }))
+    await runGenerateImage(deps(store, generate).deps, 'c1', '9:16')
+    const call = generate.mock.calls[0]![0]
+    expect(call.aspect).toBe('9:16')
+    expect(call.prompt).toContain('Flat vector illustration')
+    expect(call.prompt.indexOf('Flat vector')).toBeLessThan(call.prompt.indexOf('Aquarelle'))
   })
 
   it('does nothing when no generation was asked', async () => {
@@ -194,12 +250,22 @@ describe('image prompt', () => {
     )
   })
 
+  it('keeps the subject and the first paragraph of the post, not the whole post', () => {
+    const post = {
+      lang: 'fr' as const,
+      body: 'Idée centrale, en une phrase.\n\nDétails.\n\nAppel à l’action.',
+    }
+    expect(postText({ subject: 'Sujet', notes: '' }, [post], ['fr'])).toBe(
+      'Sujet\n\nIdée centrale, en une phrase.',
+    )
+  })
+
   it('goes with the first post written, in the order of the languages', () => {
     const posts = [
       { lang: 'en' as const, body: 'English' },
       { lang: 'fr' as const, body: 'Français' },
     ]
-    expect(postText({ subject: 'S', notes: '' }, posts, ['fr', 'en'])).toBe('Français')
+    expect(postText({ subject: 'S', notes: '' }, posts, ['fr', 'en'])).toBe('S\n\nFrançais')
     expect(postText({ subject: 'S', notes: 'N' }, [], ['fr'])).toBe('S\n\nN')
   })
 })

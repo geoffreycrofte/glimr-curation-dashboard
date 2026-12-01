@@ -55,6 +55,8 @@ export function describeError(value: string, t: Translate): DescribedError {
   }
   let key = `errors.${parsed.code}`
   if (parsed.code === 'provider_error' && provider) key = 'errors.providerErrorNamed'
+  // Gemini's image models answer 429 when the key's project has no quota for them.
+  if (parsed.code === 'rate_limited' && provider === 'google') key = 'errors.rateLimitedGoogle'
   if (parsed.code === 'channel_not_configured' && !parsed.detail) key = 'errors.noChannel'
   const text = t(key, params)
   if (parsed.code === 'account_disconnected') return { text, provider: 'zernio' }

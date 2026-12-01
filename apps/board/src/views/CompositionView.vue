@@ -570,6 +570,8 @@ usePageDetail(() =>
         :readonly="readonly"
         :image-status="composition.image_status"
         :image-error="composition.image_error"
+        :image-provider="topic?.config.image?.provider"
+        :image-aspect="topic?.config.image?.aspect"
         @changed="refetch()"
       />
     </div>
