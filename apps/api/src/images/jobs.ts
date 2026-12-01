@@ -69,17 +69,31 @@ function usageEntry(billing: ImageBilling): UsageEntry {
   }
 }
 
-/** The text the image goes with: the first post written, else the subject and the notes. */
+/** Characters of the post's opening given to the image model. */
+export const IMAGE_POST_CHARS = 600
+
+/**
+ * What the image shows: the subject and the opening of the first post written (its first
+ * paragraph), not the whole post, whose details, figures and call to action would pull the
+ * picture away from the central idea. Without a post: the subject and the notes.
+ */
 export function postText(
   composition: Pick<CompositionRow, 'subject' | 'notes'>,
   posts: { lang: Lang; body: string }[],
   langs: readonly Lang[],
 ): string {
+  const subject = composition.subject.trim()
   for (const lang of langs) {
     const post = posts.find((p) => p.lang === lang && p.body.trim())
-    if (post) return post.body
+    if (!post) continue
+    const opening = post.body
+      .trim()
+      .split(/\n\s*\n/)[0]!
+      .trim()
+      .slice(0, IMAGE_POST_CHARS)
+    return [subject, opening].filter(Boolean).join('\n\n')
   }
-  return [composition.subject, composition.notes].filter((s) => s.trim()).join('\n\n')
+  return [subject, composition.notes.trim()].filter(Boolean).join('\n\n')
 }
 
 export async function runGenerateImage(deps: ImageDeps, compositionId: string) {

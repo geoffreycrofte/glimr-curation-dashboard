@@ -106,7 +106,7 @@ describe('generate an image', () => {
     expect(await runGenerateImage(d, 'c1')).toBe('generated')
     const call = generate.mock.calls[0]![0]
     expect(call.prompt).toContain('Aquarelle, tons chauds.')
-    expect(call.prompt).toContain('La version 2 est sortie.')
+    expect(call.prompt).toContain('Version 2\n\nLa version 2 est sortie.')
     expect(call.reference?.mime).toBe('image/png')
     expect(state.uploaded).toEqual(['0b1e2c3d-4f5a-4b6c-8d7e-9f0a1b2c3d4e/c1/img.jpg'])
     expect(state.inserted[0]).toMatchObject({ width: 1376, height: 768, origin: 'generated' })
@@ -227,12 +227,22 @@ describe('image prompt', () => {
     )
   })
 
+  it('keeps the subject and the first paragraph of the post, not the whole post', () => {
+    const post = {
+      lang: 'fr' as const,
+      body: 'Idée centrale, en une phrase.\n\nDétails.\n\nAppel à l’action.',
+    }
+    expect(postText({ subject: 'Sujet', notes: '' }, [post], ['fr'])).toBe(
+      'Sujet\n\nIdée centrale, en une phrase.',
+    )
+  })
+
   it('goes with the first post written, in the order of the languages', () => {
     const posts = [
       { lang: 'en' as const, body: 'English' },
       { lang: 'fr' as const, body: 'Français' },
     ]
-    expect(postText({ subject: 'S', notes: '' }, posts, ['fr', 'en'])).toBe('Français')
+    expect(postText({ subject: 'S', notes: '' }, posts, ['fr', 'en'])).toBe('S\n\nFrançais')
     expect(postText({ subject: 'S', notes: 'N' }, [], ['fr'])).toBe('S\n\nN')
   })
 })
