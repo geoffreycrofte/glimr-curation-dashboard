@@ -701,7 +701,7 @@ export default {
     askOwner: 'Le propriétaire de l’espace peut changer d’offre.',
   },
   imageSettings: {
-    title: 'Images générées par IA',
+    title: 'Génération d’images',
     hint: 'Pour le bouton « Générer une image » de Création : l’image part du post et de ces réglages.',
     style: 'Style des images',
     stylePlaceholder:

@@ -696,7 +696,7 @@ export default {
     askOwner: 'The owner of the workspace can change the offer.',
   },
   imageSettings: {
-    title: 'AI-generated images',
+    title: 'Image generation',
     hint: 'For the “Generate an image” button of Création: the image starts from the post and these settings.',
     style: 'Image style',
     stylePlaceholder: 'For instance: flat illustration, warm tones, lots of space, never faces.',
