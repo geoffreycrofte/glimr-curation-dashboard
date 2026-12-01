@@ -253,7 +253,7 @@ export default {
       remove: 'Retirer',
       removeLabel: 'Retirer l’image {n}',
       generated: 'Générée par IA',
-      needsKey: 'Il faut une clé Google (Gemini) pour générer des images.',
+      needsKey: 'Il faut une clé {provider} pour générer des images avec ce modèle.',
       generate: 'Générer une image avec l’IA',
       generating: 'Génération de l’image…',
       generateHint:
@@ -711,6 +711,14 @@ export default {
     referenceHint:
       'Facultatif : votre logo, une mascotte ou une image dont le style vous plaît. Le modèle s’en inspire sans la copier.',
     referenceRemove: 'Retirer l’image de référence',
+    provider: 'Modèle d’image',
+    providers: {
+      gemini: 'Gemini Nano Banana 2.1 (Google), environ 0,04 $',
+      flux: 'FLUX Kontext pro (Black Forest Labs), environ 0,04 $',
+      openai: 'gpt-image-2 (OpenAI), environ 0,06 $',
+    },
+    providerHint:
+      'Gemini peut utiliser l’IA fournie par votre offre. FLUX et OpenAI utilisent toujours la clé de votre espace, à régler dans Connexions, et ne comptent pas dans les images de l’offre.',
     aspect: 'Format',
     aspects: {
       square: 'Carré',
@@ -893,6 +901,31 @@ export default {
         cost: 'Payant à l’image, environ 0,04 $. Glimr enregistre le coût réel de chaque image.',
         link: 'Guide officiel : obtenir une clé API Gemini',
       },
+      bfl: {
+        name: 'Black Forest Labs (FLUX)',
+        purpose:
+          'Modèle d’image FLUX Kontext pro, au choix dans les réglages d’image d’un thème, avec votre propre clé.',
+        steps: [
+          'Créez un compte sur le tableau de bord de Black Forest Labs.',
+          'Ajoutez des crédits (API, Credits) : ils sont prépayés par carte.',
+          'Dans API, Keys, cliquez sur « Add Key » et copiez la clé : elle ne s’affiche qu’une fois.',
+        ],
+        cost: 'Environ 0,04 $ par image, débité de vos crédits. Glimr enregistre le coût de chaque image. Black Forest Labs n’offre pas de vérification gratuite : la clé est testée à la première image.',
+        link: 'Ouvrir le tableau de bord Black Forest Labs',
+      },
+      openai: {
+        name: 'OpenAI',
+        purpose:
+          'Modèle d’image gpt-image-2, au choix dans les réglages d’image d’un thème, avec votre propre clé.',
+        steps: [
+          'Connectez-vous à la plateforme OpenAI et ajoutez du crédit à votre organisation.',
+          'Créez une clé API dans la page des clés.',
+          'OpenAI peut demander une vérification de l’organisation avant d’autoriser ses modèles d’image.',
+        ],
+        cost: 'Environ 0,06 $ par image en qualité moyenne. Glimr enregistre le coût réel de chaque image.',
+        link: 'Ouvrir la page des clés OpenAI',
+      },
+
       github: {
         name: 'GitHub',
         purpose:

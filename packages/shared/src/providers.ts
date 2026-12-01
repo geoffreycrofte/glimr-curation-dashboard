@@ -5,6 +5,8 @@ export const PROVIDERS = [
   'anthropic',
   'exa',
   'google',
+  'bfl',
+  'openai',
   'github',
   'zernio',
   'mastodon',
@@ -145,6 +147,9 @@ export const PROVIDER_INFO: Record<Provider, ProviderInfo> = {
   exa: { need: 'source', sourceType: 'exa', url: 'https://dashboard.exa.ai/api-keys' },
   // Checked 2026-11-29: Gemini API keys, created in Google AI Studio.
   google: { need: 'optional', url: 'https://aistudio.google.com/docs/api-key' },
+  // Checked 2026-12-01: Black Forest Labs dashboard (API, Keys) and OpenAI's API keys page.
+  bfl: { need: 'optional', url: 'https://dashboard.bfl.ai' },
+  openai: { need: 'optional', url: 'https://platform.openai.com/settings/organization/api-keys' },
   github: {
     need: 'optional',
     sourceType: 'github',

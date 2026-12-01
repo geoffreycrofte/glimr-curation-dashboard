@@ -5,15 +5,17 @@
  */
 import {
   errorCode,
-  geminiImageCostUsd,
   IMAGE_MODEL,
+  IMAGE_PROVIDER_KEY,
+  PROVIDED_IMAGE_PROVIDERS,
+  type ImageProvider,
   isReferencePath,
   type DraftChannel,
   type Lang,
 } from '@glimr/shared'
 import type { UsageEntry } from '../collect/types'
 import type { CompositionRow } from '../compose/jobs'
-import { imageSize, type ImageGenerator, type ImageUsage } from './gemini'
+import { imageSize, type ImageBilling, type ImageGenerator } from './gemini'
 import { IMAGE_PROMPT_VERSION, imagePrompt } from './prompt'
 
 /** The most the networks take: Bluesky's 2 MB (app.bsky.embed.images), also our bucket's limit. */
@@ -43,26 +45,27 @@ export interface ImageStore {
   /** Inserts the image, after the others; returns its id. */
   insertMedia(media: NewMedia): Promise<string>
   monthCostUsd(topicId: string): Promise<number>
-  key(workspaceId: string, provider: 'google'): Promise<string | undefined>
+  key(workspaceId: string, provider: 'google' | 'bfl' | 'openai'): Promise<string | undefined>
   missingKeyError?(workspaceId: string, provider: string): Promise<string>
   logUsage(composition: CompositionRow, entry: UsageEntry): Promise<void>
 }
 
 export interface ImageDeps {
   store: ImageStore
-  generate: ImageGenerator
+  /** One generator per image model; the topic chooses (Gemini by default). */
+  generators: Record<ImageProvider, ImageGenerator>
   /** Proposes the text alternative of the new image (the describe-media job). */
   describe(mediaId: string): Promise<unknown>
   newId(): string
 }
 
-function usageEntry(usage: ImageUsage): UsageEntry {
+function usageEntry(billing: ImageBilling): UsageEntry {
   return {
-    provider: 'google',
-    model: IMAGE_MODEL,
+    provider: billing.provider,
+    model: billing.model,
     operation: 'image_generation',
-    units: { ...usage, prompt_version: IMAGE_PROMPT_VERSION },
-    cost_usd: geminiImageCostUsd(IMAGE_MODEL, usage),
+    units: { ...billing.units, prompt_version: IMAGE_PROMPT_VERSION },
+    cost_usd: billing.cost_usd,
   }
 }
 
@@ -91,11 +94,15 @@ export async function runGenerateImage(deps: ImageDeps, compositionId: string) {
   const { config, monthly_budget_usd } = composition.topic
   if ((await store.monthCostUsd(composition.topic_id)) >= monthly_budget_usd)
     return fail('budget_exceeded')
-  const apiKey = await store.key(composition.workspace_id, 'google')
+  // Gemini may run on Glimr's key (Essential, Pro); FLUX and OpenAI on the workspace's only.
+  const provider = config.image.provider
+  const keyName = IMAGE_PROVIDER_KEY[provider]
+  const apiKey = await store.key(composition.workspace_id, keyName)
   if (!apiKey)
     return fail(
-      (await store.missingKeyError?.(composition.workspace_id, 'google')) ??
-        errorCode('missing_credential', 'google'),
+      (PROVIDED_IMAGE_PROVIDERS.includes(provider)
+        ? await store.missingKeyError?.(composition.workspace_id, keyName)
+        : undefined) ?? errorCode('missing_credential', keyName),
     )
 
   const text = postText(composition, await store.postBodies(compositionId), config.output_langs)
@@ -118,18 +125,19 @@ export async function runGenerateImage(deps: ImageDeps, compositionId: string) {
     }
   }
 
-  const result = await deps.generate({
+  const result = await deps.generators[provider]({
     apiKey,
+    // FLUX and OpenAI use their own model (flux.ts, openai.ts); Gemini's is set here.
     model: IMAGE_MODEL,
     aspect: settings.aspect,
     prompt: imagePrompt({ post: text, style: settings.style_prompt, hasReference: !!reference }),
     reference,
   })
-  if (result.usage) await store.logUsage(composition, usageEntry(result.usage))
+  if (result.billing) await store.logUsage(composition, usageEntry(result.billing))
   if (!result.ok) return fail(result.error)
   if (result.bytes.length > MAX_IMAGE_BYTES) return fail('image_too_large')
   const size = imageSize(result.bytes)
-  if (!size) return fail(errorCode('provider_response', 'google'))
+  if (!size) return fail(errorCode('provider_response', keyName))
   const mime = result.mime === 'image/png' ? 'image/png' : 'image/jpeg'
 
   const path = `${composition.topic_id}/${composition.id}/${deps.newId()}.${mime === 'image/png' ? 'png' : 'jpg'}`

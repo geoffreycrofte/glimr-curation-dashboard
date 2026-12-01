@@ -6,6 +6,30 @@
 /** Nano Banana 2.1: the cheapest image model that takes reference images. */
 export const IMAGE_MODEL = 'gemini-nano-banana-2.1'
 
+/**
+ * Image models a topic can use. Gemini is the default, and the only one Glimr provides on
+ * its offers; FLUX (Black Forest Labs) and OpenAI run with the workspace's own key only.
+ * Checked 2026-12-01: docs.bfl.ai (FLUX.1 Kontext [pro], POST /v1/flux-kontext-pro, marked
+ * legacy but documented), developers.openai.com (POST /v1/images/edits and generations).
+ */
+export const IMAGE_PROVIDERS = ['gemini', 'flux', 'openai'] as const
+export type ImageProvider = (typeof IMAGE_PROVIDERS)[number]
+
+/** The key each image model needs (Connections). */
+export const IMAGE_PROVIDER_KEY = { gemini: 'google', flux: 'bfl', openai: 'openai' } as const
+
+/** Glimr's key can be used (Essential, Pro): Gemini only; the others are the workspace's own. */
+export const PROVIDED_IMAGE_PROVIDERS: readonly ImageProvider[] = ['gemini']
+
+export const OPENAI_IMAGE_MODEL = 'gpt-image-2'
+export const FLUX_IMAGE_MODEL = 'flux-kontext-pro'
+
+/** Dollars per million tokens, OpenAI gpt-image-2 (Standard tier). */
+export const OPENAI_IMAGE_PRICING = { textInput: 5, imageInput: 8, imageOutput: 30 }
+
+/** BFL bills in credits: 1 credit = $0.01. */
+export const BFL_USD_PER_CREDIT = 0.01
+
 /** Square, portrait (feeds on phones) and landscape (link cards, LinkedIn, Facebook). */
 export const IMAGE_ASPECTS = ['1:1', '4:5', '16:9'] as const
 export type ImageAspect = (typeof IMAGE_ASPECTS)[number]
@@ -44,5 +68,10 @@ export function isReferencePath(topicId: string, path: string): boolean {
   )
 }
 
-/** Rough cost shown before generating: one 1K image, the prompt and the reference. */
-export const IMAGE_ESTIMATE_USD = 0.04
+/** Rough cost shown before generating: one ~1024 px image, the prompt and the reference. */
+export const IMAGE_ESTIMATE_USD: Record<ImageProvider, number> = {
+  gemini: 0.04,
+  flux: 0.04,
+  // gpt-image-2 at medium quality: $0.053 for 1024x1024 (OpenAI's guide), plus the inputs.
+  openai: 0.06,
+}

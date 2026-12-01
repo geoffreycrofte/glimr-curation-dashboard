@@ -6,7 +6,14 @@
  * marked until the person edits it.
  */
 import { useQuery, useQueryCache } from '@pinia/colada'
-import { IMAGE_ESTIMATE_USD, MAX_ALT_LENGTH, MAX_COMPOSE_IMAGES } from '@glimr/shared'
+import {
+  IMAGE_ESTIMATE_USD,
+  IMAGE_PROVIDER_KEY,
+  MAX_ALT_LENGTH,
+  MAX_COMPOSE_IMAGES,
+  PROVIDED_IMAGE_PROVIDERS,
+  type ImageProvider,
+} from '@glimr/shared'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useWorkspace } from '../../lib/workspace'
@@ -29,6 +36,8 @@ const props = defineProps<{
   /** Where the generation of an image for this post stands. */
   imageStatus?: 'idle' | 'pending' | 'failed'
   imageError?: string | null
+  /** The topic's image model (Gemini by default). */
+  imageProvider?: ImageProvider
 }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t, n } = useI18n()
@@ -42,26 +51,37 @@ const { data: plan } = useQuery({
   query: () => api.workspacePlan(workspaceId.value!),
   enabled: () => !!workspaceId.value,
 })
-// Own keys (no tokens from Glimr): without a Google key, say so before the click.
+// Without the key the topic's image model needs, say so before the click: Gemini can run
+// on Glimr's key (offers with AI from Glimr), FLUX and OpenAI only on the workspace's.
+const provider = computed<ImageProvider>(() => props.imageProvider ?? 'gemini')
+const keyName = computed(() => IMAGE_PROVIDER_KEY[provider.value])
+const providedByGlimr = computed(
+  () => PROVIDED_IMAGE_PROVIDERS.includes(provider.value) && plan.value?.monthly_tokens != null,
+)
 const { data: credentials } = useQuery({
   key: () => ['credentials', workspaceId.value ?? ''],
   query: () => api.credentials(workspaceId.value!),
   enabled: () => !!workspaceId.value,
 })
-const needsGoogleKey = computed(
+const needsKey = computed(
   () =>
     !!plan.value &&
-    plan.value.monthly_tokens === null &&
+    !providedByGlimr.value &&
     !!credentials.value &&
-    !credentials.value.some((c) => c.provider === 'google' && c.status !== 'invalid'),
+    !credentials.value.some((c) => c.provider === keyName.value && c.status !== 'invalid'),
 )
+// The plan's monthly images: only those Glimr pays for (Gemini on its key).
 const imagesLeft = computed(() =>
-  plan.value?.monthly_images == null
+  !providedByGlimr.value || plan.value?.monthly_images == null
     ? null
     : Math.max(0, plan.value.monthly_images - plan.value.month_images),
 )
 const estimate = computed(() =>
-  n(IMAGE_ESTIMATE_USD, { style: 'currency', currency: 'USD', minimumFractionDigits: 2 }),
+  n(IMAGE_ESTIMATE_USD[provider.value], {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+  }),
 )
 const generating = computed(() => props.imageStatus === 'pending')
 /** The image failed for want of a key (or a wrong one): the way to it. */
@@ -284,16 +304,20 @@ async function remove(media: CompositionMedia) {
       <button
         type="button"
         class="button"
-        :disabled="generating || imagesLeft === 0 || needsGoogleKey"
+        :disabled="generating || imagesLeft === 0 || needsKey"
         :aria-describedby="`${id}-generate-hint`"
         @click="generate()"
       >
         <Icon name="sparkles" />
         {{ generating ? t('compose.images.generating') : t('compose.images.generate') }}
       </button>
-      <p v-if="needsGoogleKey" class="hint">
-        {{ t('compose.images.needsKey') }}
-        <KeyLink provider="google" />
+      <p v-if="needsKey" class="hint">
+        {{
+          t('compose.images.needsKey', {
+            provider: t(`connections.providers.${keyName}.name`),
+          })
+        }}
+        <KeyLink :provider="keyName" />
       </p>
       <p :id="`${id}-generate-hint`" class="hint">
         {{ t('compose.images.generateHint', { cost: estimate }) }}
