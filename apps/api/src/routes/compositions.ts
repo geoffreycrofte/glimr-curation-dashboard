@@ -1,4 +1,5 @@
 import {
+  IMAGE_ASPECTS,
   accountFor,
   COMPOSE_MODES,
   composeSchedule,
@@ -28,6 +29,7 @@ import { parseJson } from '../lib/validation'
 const COMPOSITION_COLUMNS =
   'id, topic_id, subject, mode, notes, link, sources, channels, draft_status, draft_error, ' +
   'research_status, research_error, image_status, image_error, publish_at, status, created_at, updated_at'
+const imageBody = z.object({ aspect: z.enum(IMAGE_ASPECTS).optional() }).catch({})
 const MEDIA_COLUMNS =
   'id, composition_id, storage_path, mime, bytes, width, height, position, alt, alt_proposed, alt_status, alt_error, origin'
 const POST_COLUMNS =
@@ -243,6 +245,8 @@ export const compositions = new Hono<AppEnv>()
    */
   .post('/:topicId/compositions/:id/image', async (c) => {
     const id = c.req.param('id')
+    // The shape for this image (else the topic's own); an empty body is fine.
+    const { aspect } = imageBody.parse(await c.req.json().catch(() => ({})))
     const { data, error } = await c.var.db.rpc('request_composition_image', {
       p_composition_id: id,
     })
@@ -250,7 +254,12 @@ export const compositions = new Hono<AppEnv>()
     if (error) throw error
     if (data === 'full') throw new HTTPException(409, { message: 'too_many_images' })
     if (data === 'quota') throw new HTTPException(409, { message: 'image_quota_reached' })
-    if (data === 'queued') await c.env.JOBS.send({ type: 'generate-image', compositionId: id })
+    if (data === 'queued')
+      await c.env.JOBS.send({
+        type: 'generate-image',
+        compositionId: id,
+        ...(aspect ? { aspect } : {}),
+      })
     return c.json({ queued: data === 'queued' }, 202)
   })
 

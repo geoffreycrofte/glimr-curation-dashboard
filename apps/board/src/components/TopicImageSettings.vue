@@ -10,6 +10,7 @@ import {
   IMAGE_LABEL_MAX,
   IMAGE_PROVIDER_KEY,
   IMAGE_PROVIDERS,
+  IMAGE_STYLE_KEYS,
   IMAGE_STYLE_MAX,
   type TopicConfig,
 } from '@glimr/shared'
@@ -19,13 +20,13 @@ import { api } from '../lib/api'
 import { describeError } from '../lib/errors'
 import { ImageError, prepareImage } from '../lib/image'
 import { contentLangName } from '../lib/langs'
+import { ASPECT_KEYS } from '../lib/image-aspects'
 import KeyLink from './KeyLink.vue'
 
 const props = defineProps<{ topicId: string; langs: string[] }>()
 const image = defineModel<TopicConfig['image']>({ required: true })
 const { t } = useI18n()
 const id = useId()
-const ASPECT_NAMES = { '1:1': 'square', '4:5': 'portrait', '16:9': 'landscape' } as const
 
 const { data: preview } = useQuery({
   key: () => ['reference-image', image.value.reference_path ?? ''],
@@ -92,6 +93,21 @@ function setLabel(lang: string, value: string) {
     </fieldset>
 
     <div class="form-row">
+      <label :for="`${id}-preset`">{{ t('imageSettings.preset') }}</label>
+      <select
+        :id="`${id}-preset`"
+        v-model="image.style_preset"
+        class="field"
+        :aria-describedby="`${id}-preset-hint`"
+      >
+        <option v-for="style in IMAGE_STYLE_KEYS" :key="style" :value="style">
+          {{ t(`imageSettings.styles.${style}`) }}
+        </option>
+      </select>
+      <p :id="`${id}-preset-hint`" class="hint">{{ t('imageSettings.presetHint') }}</p>
+    </div>
+
+    <div class="form-row">
       <label :for="`${id}-style`">{{ t('imageSettings.style') }}</label>
       <textarea
         :id="`${id}-style`"
@@ -135,7 +151,7 @@ function setLabel(lang: string, value: string) {
       <p v-if="error" role="alert" class="error">{{ error }}</p>
     </div>
 
-    <fieldset class="choices">
+    <fieldset class="choices stacked">
       <legend>{{ t('imageSettings.aspect') }}</legend>
       <div v-for="aspect in IMAGE_ASPECTS" :key="aspect" class="form-check">
         <input
@@ -146,7 +162,7 @@ function setLabel(lang: string, value: string) {
           :value="aspect"
         />
         <label :for="`${id}-aspect-${aspect}`">{{
-          t(`imageSettings.aspects.${ASPECT_NAMES[aspect]}`)
+          t(`imageSettings.aspects.${ASPECT_KEYS[aspect]}`)
         }}</label>
       </div>
     </fieldset>
@@ -225,6 +241,11 @@ function setLabel(lang: string, value: string) {
   margin-bottom: var(--space-1);
   padding: 0;
   font-weight: 650;
+}
+
+.choices.stacked {
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .choices .hint {

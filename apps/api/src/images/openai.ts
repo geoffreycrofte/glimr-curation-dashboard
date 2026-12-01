@@ -21,7 +21,9 @@ export const OPENAI_API = 'https://api.openai.com/v1'
 export const OPENAI_SIZES: Record<ImageAspect, string> = {
   '1:1': '1024x1024',
   '4:5': '1024x1280',
+  '9:16': '864x1536',
   '16:9': '1536x864',
+  '3:2': '1536x1024',
 }
 
 interface OpenAIUsage {

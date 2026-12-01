@@ -11,11 +11,14 @@ import {
   IMAGE_PROVIDER_KEY,
   MAX_ALT_LENGTH,
   MAX_COMPOSE_IMAGES,
+  IMAGE_ASPECTS,
   PROVIDED_IMAGE_PROVIDERS,
+  type ImageAspect,
   type ImageProvider,
 } from '@glimr/shared'
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ASPECT_KEYS } from '../../lib/image-aspects'
 import { useWorkspace } from '../../lib/workspace'
 import { api, type CompositionMedia } from '../../lib/api'
 import { describeError } from '../../lib/errors'
@@ -38,6 +41,8 @@ const props = defineProps<{
   imageError?: string | null
   /** The topic's image model (Gemini by default). */
   imageProvider?: ImageProvider
+  /** The topic's default shape; this image can take another one. */
+  imageAspect?: ImageAspect
 }>()
 const emit = defineEmits<{ changed: [] }>()
 const { t, n } = useI18n()
@@ -84,6 +89,12 @@ const estimate = computed(() =>
   }),
 )
 const generating = computed(() => props.imageStatus === 'pending')
+/** The shape of the next image: the topic's, until the person picks another one. */
+const picked = ref<ImageAspect>()
+const shape = computed<ImageAspect>({
+  get: () => picked.value ?? props.imageAspect ?? '1:1',
+  set: (value) => (picked.value = value),
+})
 /** The image failed for want of a key (or a wrong one): the way to it. */
 const keyFix = computed(() =>
   props.imageStatus === 'failed' && props.imageError
@@ -105,7 +116,7 @@ const generateError = ref('')
 async function generate() {
   generateError.value = ''
   try {
-    await api.generateCompositionImage(props.topicId, props.compositionId)
+    await api.generateCompositionImage(props.topicId, props.compositionId, shape.value)
     emit('changed')
     void queryCache.invalidateQueries({ key: ['workspace-plan', workspaceId.value ?? ''] })
   } catch (err) {
@@ -301,6 +312,14 @@ async function remove(media: CompositionMedia) {
     </div>
     <!-- Or an image made by AI from the post and the topic's image settings. -->
     <div v-if="!readonly && media.length < MAX_COMPOSE_IMAGES" class="generate">
+      <div class="generate-shape">
+        <label :for="`${id}-shape`">{{ t('compose.images.shape') }}</label>
+        <select :id="`${id}-shape`" v-model="shape" class="field" :disabled="generating">
+          <option v-for="aspect in IMAGE_ASPECTS" :key="aspect" :value="aspect">
+            {{ t(`imageSettings.aspects.${ASPECT_KEYS[aspect]}`) }}
+          </option>
+        </select>
+      </div>
       <button
         type="button"
         class="button"
@@ -459,6 +478,11 @@ input[type='file']::file-selector-button:hover {
   display: grid;
   justify-items: start;
   gap: var(--space-2);
+}
+
+.generate-shape {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .generate .button {

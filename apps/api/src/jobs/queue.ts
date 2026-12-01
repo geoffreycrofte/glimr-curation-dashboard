@@ -10,7 +10,7 @@ import { supabaseEngagementStore } from '../engagement/store'
 import { runBillingRequest } from '../billing/billing'
 import { runReplyDraft } from '../engagement/reply'
 import { triageConversations } from '../engagement/triage'
-import type { Lang } from '@glimr/shared'
+import type { ImageAspect, Lang } from '@glimr/shared'
 import { sendDigests } from '../newsletter/digest'
 import { sendCampaign } from '../newsletter/send'
 import { refreshNewsletterAccount, supabaseDigestStore } from '../newsletter/store'
@@ -78,7 +78,7 @@ export type JobMessage =
   | { type: 'compose-research'; compositionId: string }
   | { type: 'compose-draft'; compositionId: string }
   | { type: 'describe-media'; mediaId: string }
-  | { type: 'generate-image'; compositionId: string }
+  | { type: 'generate-image'; compositionId: string; aspect?: ImageAspect }
   /** Voice rules proposed from past posts (Settings, voice). */
   | { type: 'analyze-voice'; analysisId: string }
   /** Recurring questions of the conversations, as ideas for Création. */
@@ -211,6 +211,7 @@ export async function runJob(message: JobMessage, env: Env): Promise<void> {
           newId: () => crypto.randomUUID(),
         },
         message.compositionId,
+        message.aspect,
       )
       console.log(JSON.stringify({ job: 'generate-image', result }))
       return

@@ -6,7 +6,10 @@
 import {
   errorCode,
   IMAGE_MODEL,
+  IMAGE_ASPECTS,
   IMAGE_PROVIDER_KEY,
+  imageStyleText,
+  type ImageAspect,
   PROVIDED_IMAGE_PROVIDERS,
   type ImageProvider,
   isReferencePath,
@@ -96,7 +99,14 @@ export function postText(
   return [subject, composition.notes.trim()].filter(Boolean).join('\n\n')
 }
 
-export async function runGenerateImage(deps: ImageDeps, compositionId: string) {
+/**
+ * `aspect`: the shape chosen for this image in Création; else the topic's own.
+ */
+export async function runGenerateImage(
+  deps: ImageDeps,
+  compositionId: string,
+  aspect?: ImageAspect,
+) {
   const { store } = deps
   if ((await store.imageStatus(compositionId)) !== 'pending') return 'skipped'
   const fail = async (error: string) => {
@@ -143,8 +153,12 @@ export async function runGenerateImage(deps: ImageDeps, compositionId: string) {
     apiKey,
     // FLUX and OpenAI use their own model (flux.ts, openai.ts); Gemini's is set here.
     model: IMAGE_MODEL,
-    aspect: settings.aspect,
-    prompt: imagePrompt({ post: text, style: settings.style_prompt, hasReference: !!reference }),
+    aspect: aspect && IMAGE_ASPECTS.includes(aspect) ? aspect : settings.aspect,
+    prompt: imagePrompt({
+      post: text,
+      style: imageStyleText(settings.style_preset, settings.style_prompt),
+      hasReference: !!reference,
+    }),
     reference,
   })
   if (result.billing) await store.logUsage(composition, usageEntry(result.billing))

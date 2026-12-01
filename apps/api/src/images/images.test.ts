@@ -184,6 +184,29 @@ describe('generate an image', () => {
     expect(state.fields.image_error).toBe('missing_credential:bfl')
   })
 
+  it('gives the base style then the own words, and the shape chosen for this image', async () => {
+    const { store } = fakeStore()
+    const styled = parseTopicConfig({
+      ...config,
+      image: { ...config.image, style_preset: 'flat', aspect: '1:1' },
+    })
+    store.composition = async () => ({
+      ...composition(),
+      topic: { ...composition().topic, config: styled },
+    })
+    const generate = vi.fn<ImageGenerator>(async () => ({
+      ok: true,
+      bytes: jpeg,
+      mime: 'image/jpeg',
+      billing,
+    }))
+    await runGenerateImage(deps(store, generate).deps, 'c1', '9:16')
+    const call = generate.mock.calls[0]![0]
+    expect(call.aspect).toBe('9:16')
+    expect(call.prompt).toContain('Flat vector illustration')
+    expect(call.prompt.indexOf('Flat vector')).toBeLessThan(call.prompt.indexOf('Aquarelle'))
+  })
+
   it('does nothing when no generation was asked', async () => {
     const { state, store } = fakeStore()
     state.status = 'idle'
