@@ -17,6 +17,8 @@ Décidée le 2026-11-16, arbitrée le 2026-11-17 : **tout d'un coup**, sans ver
 6. **Différenciateurs (M)** : voix de l'auteur en réglages, séries de posts, idées tirées de la veille et des conversations, contrôle d'accessibilité des posts. _Fait._
 7. **Ensuite** : élargir les réseaux de Création.
 
+- **Pages de newsletter** (2026-12-05) à vérifier en production : le nouveau routage du Worker (board, liens profonds, `/assets`), une première inscription Brevo (modèle de double confirmation, redirection après confirmation) et SendFox (format `lists[]`), puis la configuration Cloudflare for SaaS des domaines Pro (`docs/deploy.md`).
+
 ## Idées
 
 - **Offres et page de tarifs** (modèle du 2026-11-17, remplace celui du 2026-11-12 ; résumé aussi dans `docs/CONTEXT.md`, section 12) :
@@ -32,4 +34,3 @@ Décidée le 2026-11-16, arbitrée le 2026-11-17 : **tout d'un coup**, sans ver
 
 - **Zernio en mode plateforme** pour un produit SaaS : une clé Glimr, un profil Zernio par espace, boutons « Connecter » dans les réglages, facturation au compte connecté (voir zernio.com/use-cases/saas-platforms).
 - **Fiche source partagée** : les résumés d'une source réutilisés d'un thème à l'autre.
-- **Inscription à la newsletter** depuis une page publique de Glimr (double confirmation chez le service d'envoi).
