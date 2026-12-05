@@ -85,7 +85,7 @@ insert into private.platform_admins (user_id)
 
 ### Deploy
 
-The `Deploy` workflow (GitHub Actions) runs the migrations, builds the board and deploys the Cloudflare Worker on each push to `main`, without running CI again: protect `main` (pull request and the `check` and `migrations` checks required, branch up to date before merging, no direct push), or unchecked code gets deployed. It needs a `production` environment with these secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; and these variables: `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. Set your own domain in `apps/api/wrangler.jsonc`.
+The `Deploy` workflow (GitHub Actions) runs the migrations, builds the board and deploys the Cloudflare Worker on each push to `main`, without running CI again: protect `main` (pull request and the `check` and `migrations` checks required, branch up to date before merging, no direct push), or unchecked code gets deployed. It needs a `production` environment with these secrets: `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; and these variables: `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. Set your own domain in `apps/api/wrangler.jsonc`, and in the Open Graph tags of `apps/board/index.html`.
 
 ## How it is built
 

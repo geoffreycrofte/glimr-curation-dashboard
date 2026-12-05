@@ -1,0 +1,92 @@
+<!doctype html>
+<!--
+  Open Graph image of Glimr (1200 x 630), shown when a link to glimr.cc is shared.
+  Regenerate after a change (fonts from apps/board/node_modules, run pnpm install first):
+    node scripts/og-image.cjs
+  It writes apps/board/public/og-image.jpg.
+-->
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: 'Bricolage';
+        src: url('../../apps/board/node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2')
+          format('woff2');
+        font-weight: 200 800;
+      }
+      @font-face {
+        font-family: 'Jakarta';
+        src: url('../../apps/board/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2')
+          format('woff2');
+        font-weight: 200 800;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      .card {
+        position: relative;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #fbecd3;
+        color: #141414;
+        display: grid;
+        grid-template-columns: 1fr 440px;
+        align-items: center;
+      }
+      .text {
+        padding: 0 0 0 72px;
+        display: grid;
+        gap: 28px;
+      }
+      .logo {
+        height: 64px;
+        width: auto;
+      }
+      h1 {
+        margin: 0;
+        font-family: 'Bricolage';
+        font-weight: 800;
+        font-size: 76px;
+        line-height: 0.98;
+        letter-spacing: -0.035em;
+      }
+      p {
+        margin: 0;
+        font-family: 'Jakarta';
+        font-size: 27px;
+        line-height: 1.35;
+        font-weight: 500;
+        color: #4a4033;
+        max-width: 580px;
+      }
+      .art {
+        height: 630px;
+        display: flex;
+        justify-content: center;
+        align-items: end;
+      }
+      .art img {
+        height: 580px;
+        width: auto;
+        display: block;
+        margin-bottom: 18px;
+        filter: drop-shadow(0 18px 22px rgb(80 50 10 / 0.18));
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <div class="text">
+        <img class="logo" src="logo/glimr-logo.svg" alt="" />
+        <h1>Lavez la veille,<br />gardez les pépites.</h1>
+        <p>Veille, conversations et posts pour faire connaître votre produit ou votre expertise.</p>
+      </div>
+      <div class="art">
+        <img src="../../apps/board/src/assets/landing/prospector-pan-cut-1000.webp" alt="" />
+      </div>
+    </div>
+  </body>
+</html>

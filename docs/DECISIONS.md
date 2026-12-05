@@ -692,3 +692,11 @@ Une loupe à côté de « Ajouter un lien » ouvre un panneau latéral de recher
 La CI tournait deux fois par lot : sur la pull request, puis sur `main` après la fusion, et `Deploy` attendait cette seconde passe. Elle n'apportait rien quand la branche était déjà à jour avec `main`, et retardait chaque déploiement d'une CI complète (dont le job `migrations`, qui démarre une base locale).
 
 Désormais la CI ne tourne que sur les pull requests, et `Deploy` part à chaque push sur `main`. Cela tient à la protection de `main`, à régler dans GitHub et à garder : pull request obligatoire, pas de push direct (administrateurs compris), checks `check` et `migrations` obligatoires, branche à jour avant la fusion. Le commit fusionné contient alors exactement le code vérifié. Contrepartie : quand une PR est fusionnée, les autres PR ouvertes doivent être mises à jour (« Update branch »), ce qui relance leur CI. Remplace l'entrée du 2026-11-08 pour le déclenchement ; la conséquence sur les migrations reste vraie. Écartée : la file de fusion (merge queue) de GitHub, trop lourde pour un seul mainteneur.
+
+## 2026-12-05 : Open Graph et image de partage
+
+Un lien vers glimr.cc partagé sur un réseau ou une messagerie affiche une carte : titre et description de l'accueil, image de 1200 × 630 (logo, accroche « Lavez la veille, gardez les pépites. », l'orpailleur du héros détouré sur le fond sable). Balises `og:*` et `twitter:*` dans `apps/board/index.html`, avec dimensions et texte alternatif de l'image ; `og:locale` en français, l'anglais en alternative.
+
+Les mêmes balises valent pour toutes les pages : le board est une application sans rendu serveur et les robots des réseaux n'exécutent pas le JavaScript. Des cartes propres à chaque page publique (Tarifs, Comment ça marche) demanderaient de réécrire le HTML dans le Worker (`HTMLRewriter`) : écarté pour l'instant.
+
+L'image est composée en HTML avec les vraies polices et illustrations (`docs/brand/og-image.html`) et rendue par `node scripts/og-image.cjs` dans `apps/board/public/og-image.jpg` (JPEG, 85 Ko) : elle se refait en une commande si l'accroche ou le logo changent. Les adresses sont absolues (`https://glimr.cc`), comme l'exigent les réseaux ; un auto-hébergement les remplace (README).
