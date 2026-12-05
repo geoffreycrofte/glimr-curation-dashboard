@@ -1124,6 +1124,14 @@ export default {
       'Adresse invalide : des mots en minuscules séparés par des tirets, 3 caractères au moins.',
     doi_template_missing:
       'Choisissez l’e-mail de confirmation Brevo de la page publique (Réglages, Page publique).',
+    plan_custom_domain: 'Votre propre domaine vient avec l’offre Pro.',
+    domain_invalid:
+      'Domaine invalide : un sous-domaine comme news.votresite.com, en minuscules, hors glimr.cc.',
+    domain_taken: 'Ce domaine est déjà utilisé par une autre page.',
+    domain_unavailable:
+      'Les domaines personnalisés ne sont pas encore ouverts sur Glimr. Votre domaine est enregistré : il sera créé dès leur ouverture.',
+    domain_failed:
+      'Cloudflare n’a pas pu valider ce domaine ou émettre son certificat. Vérifiez les enregistrements, puis relancez la vérification.',
     unexpected: 'Erreur inattendue.',
     feed_exists: 'Ce flux est déjà une source de ce thème.',
     not_a_member: 'Cette personne n’est pas membre de l’espace de travail.',
@@ -1326,6 +1334,11 @@ export default {
         name: 'Stripe',
         purpose:
           'Paiement des abonnements. Clé secrète (sk_…), ou une clé restreinte avec Checkout, Billing portal, Customers et Subscriptions.',
+      },
+      cloudflare: {
+        name: 'Cloudflare',
+        purpose:
+          'Domaines personnalisés des pages de newsletter (offre Pro), avec Cloudflare for SaaS sur la zone glimr.cc. Jeton avec les droits Zone : Read et SSL and Certificates : Edit sur glimr.cc.',
       },
       stripe_webhook: {
         name: 'Stripe, webhook',
@@ -2510,6 +2523,34 @@ export default {
       mentionOn:
         'La mention « Proposé avec soin par Glimr.cc » s’affiche en bas de la page. Elle disparaît avec l’offre Pro.',
       mentionOff: 'Votre offre retire la mention Glimr du bas de la page.',
+      domain: 'Votre propre domaine',
+      domainIntro:
+        'Votre page à votre adresse, par exemple news.votresite.com : ajoutez chez votre hébergeur de noms de domaine un enregistrement CNAME vers {target}. Glimr s’occupe du certificat HTTPS.',
+      domainLabel: 'Domaine',
+      domainHint:
+        'Un sous-domaine (news.votresite.com) : la racine d’un domaine ne peut pas pointer vers Glimr. La page répond à la racine de ce domaine, dans chaque langue.',
+      domainAdd: 'Ajouter le domaine',
+      domainChange: 'Changer de domaine',
+      domainSaved: 'Domaine enregistré. Ajoutez maintenant les enregistrements ci-dessous.',
+      domainChecking: 'Vérification lancée.',
+      domainRemoved: 'Domaine retiré.',
+      domainStatus: {
+        pending: 'En attente des enregistrements',
+        active: 'En ligne',
+        failed: 'Échec de la vérification',
+        removing: 'Retrait en cours',
+      },
+      domainCheckedAt: 'Vérifié le {date}',
+      domainRecords: 'À ajouter chez votre hébergeur de noms de domaine :',
+      domainRecordsCaption: 'Enregistrements DNS à ajouter',
+      recordType: 'Type',
+      recordName: 'Nom',
+      recordValue: 'Valeur',
+      domainDelay:
+        'La prise en compte peut prendre de quelques minutes à quelques heures. Glimr vérifie toutes les heures ; vous pouvez aussi relancer la vérification.',
+      domainCheck: 'Vérifier maintenant',
+      domainRemove: 'Retirer le domaine',
+      domainLocked: 'Votre propre domaine vient avec l’offre Pro.',
     },
     criteria: 'Critères de pertinence',
     criteriaHint:

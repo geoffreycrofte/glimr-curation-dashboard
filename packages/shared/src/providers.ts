@@ -103,6 +103,7 @@ export const PLATFORM_PROVIDERS = [
   'resend',
   'stripe',
   'stripe_webhook',
+  'cloudflare',
 ] as const
 export type PlatformProvider = (typeof PLATFORM_PROVIDERS)[number]
 
@@ -237,6 +238,11 @@ export const ERROR_CODES = [
   'page_slug_taken', // another newsletter page already has this address
   'page_slug_invalid', // not lowercase words joined by hyphens, too short, or reserved
   'doi_template_missing', // Brevo: no confirmation template chosen for the page sign-ups
+  'plan_custom_domain', // custom domains come with the Pro offer
+  'domain_invalid', // not a subdomain such as news.example.com, or one of Glimr's names
+  'domain_taken', // another page already uses this domain
+  'domain_unavailable', // Glimr's Cloudflare key is not set yet (admin space)
+  'domain_failed', // Cloudflare could not validate the domain or issue its certificate
   'unexpected',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]

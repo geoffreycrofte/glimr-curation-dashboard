@@ -1112,6 +1112,14 @@ export default {
       'Invalid address: lowercase words separated by hyphens, at least 3 characters.',
     doi_template_missing:
       'Choose the Brevo confirmation email of the public page (Settings, Public page).',
+    plan_custom_domain: 'Your own domain comes with the Pro plan.',
+    domain_invalid:
+      'Invalid domain: a subdomain such as news.yoursite.com, in lowercase, outside glimr.cc.',
+    domain_taken: 'Another page already uses this domain.',
+    domain_unavailable:
+      'Custom domains are not open on Glimr yet. Your domain is saved: it will be created as soon as they open.',
+    domain_failed:
+      'Cloudflare could not validate this domain or issue its certificate. Check the records, then run the check again.',
     unexpected: 'Unexpected error.',
     feed_exists: 'This feed is already a source of this topic.',
     not_a_member: 'This person is not a member of the workspace.',
@@ -1308,6 +1316,11 @@ export default {
         name: 'Stripe',
         purpose:
           'Subscription payments. Secret key (sk_…), or a restricted key with Checkout, Billing portal, Customers and Subscriptions.',
+      },
+      cloudflare: {
+        name: 'Cloudflare',
+        purpose:
+          'Custom domains of the newsletter pages (Pro plan), with Cloudflare for SaaS on the glimr.cc zone. A token with Zone: Read and SSL and Certificates: Edit on glimr.cc.',
       },
       stripe_webhook: {
         name: 'Stripe, webhook',
@@ -2470,6 +2483,34 @@ export default {
       mentionOn:
         'The line “Brought to you with care by Glimr.cc” shows at the bottom of the page. It goes away with the Pro plan.',
       mentionOff: 'Your plan removes the Glimr line from the bottom of the page.',
+      domain: 'Your own domain',
+      domainIntro:
+        'Your page at your own address, such as news.yoursite.com: add a CNAME record to {target} at your DNS host. Glimr takes care of the HTTPS certificate.',
+      domainLabel: 'Domain',
+      domainHint:
+        'A subdomain (news.yoursite.com): the root of a domain cannot point to Glimr. The page answers at the root of this domain, in each language.',
+      domainAdd: 'Add the domain',
+      domainChange: 'Change the domain',
+      domainSaved: 'Domain saved. Now add the records below.',
+      domainChecking: 'Check started.',
+      domainRemoved: 'Domain removed.',
+      domainStatus: {
+        pending: 'Waiting for the records',
+        active: 'Online',
+        failed: 'Check failed',
+        removing: 'Being removed',
+      },
+      domainCheckedAt: 'Checked on {date}',
+      domainRecords: 'Add at your DNS host:',
+      domainRecordsCaption: 'DNS records to add',
+      recordType: 'Type',
+      recordName: 'Name',
+      recordValue: 'Value',
+      domainDelay:
+        'It can take a few minutes to a few hours. Glimr checks every hour; you can also run the check again.',
+      domainCheck: 'Check now',
+      domainRemove: 'Remove the domain',
+      domainLocked: 'Your own domain comes with the Pro plan.',
     },
     criteria: 'Relevance criteria',
     criteriaHint:

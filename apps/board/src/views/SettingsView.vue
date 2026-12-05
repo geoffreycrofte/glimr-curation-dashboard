@@ -11,6 +11,7 @@ import DiffusionSettings from '../components/DiffusionSettings.vue'
 import FeedSettings from '../components/FeedSettings.vue'
 import NewsletterSettings from '../components/NewsletterSettings.vue'
 import NewsletterPageSettings from '../components/NewsletterPageSettings.vue'
+import PageDomainSettings from '../components/PageDomainSettings.vue'
 import ProductSettings from '../components/ProductSettings.vue'
 import TopicGeneralSettings from '../components/TopicGeneralSettings.vue'
 import TopicKindsSettings from '../components/TopicKindsSettings.vue'
@@ -380,7 +381,10 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
       <NewsletterSettings :topic-id="topicId" :config="topic.config" />
     </TabsContent>
     <TabsContent value="page" class="subpanel">
-      <NewsletterPageSettings :key="topic.id" :topic="topic" />
+      <div class="section-stack">
+        <NewsletterPageSettings :key="topic.id" :topic="topic" />
+        <PageDomainSettings :key="`domain-${topic.id}`" :topic="topic" />
+      </div>
     </TabsContent>
     <TabsContent value="feed" class="subpanel">
       <FeedSettings :topic-id="topicId" :config="topic.config" :feed-key="topic.feed_key" />

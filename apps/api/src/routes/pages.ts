@@ -220,3 +220,21 @@ export const pages = new Hono<{ Bindings: Env }>().on(
     return servePage(c, slug, `${origin}/n/${slug}`, rest)
   },
 )
+
+/**
+ * Requests on a person's own domain (Pro, Cloudflare for SaaS): the page whose active
+ * domain it is, at the root of that domain (news.example.com/fr, /fr/issues/…).
+ */
+export const customDomainPages = new Hono<{ Bindings: Env }>().on(
+  ['GET', 'HEAD', 'POST'],
+  '*',
+  async (c) => {
+    const url = new URL(c.req.url)
+    const { data: slug, error } = await anonDb(c.env).rpc('page_slug_for_host', {
+      p_host: url.hostname,
+    })
+    if (error) throw error
+    if (typeof slug !== 'string') return notFound()
+    return servePage(c, slug, url.origin, url.pathname)
+  },
+)

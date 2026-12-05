@@ -12,19 +12,16 @@
   // The *.workers.dev address stays on, as a fallback.
   "workers_dev": true,
 
-  // The board (apps/board) is served as static assets by this same Worker.
-  // Only /api/*, the public feeds (/feeds/*), the newsletter pages (/n/*) and the MCP server (/mcp and its OAuth
-  // metadata) reach the Worker code; everything else is the SPA.
+  // The board (apps/board) is served as static assets by this same Worker. The Worker runs
+  // first for every path but the hashed build files (/assets/*): it routes /api/*, the
+  // public feeds (/feeds/*), the newsletter pages (/n/*) and the MCP server, sends the
+  // requests of custom domains (Cloudflare for SaaS) to their newsletter page, and hands
+  // everything else to the assets (env.ASSETS, single-page app fallback included).
   "assets": {
     "directory": "../board/dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": [
-      "/api/*",
-      "/feeds/*",
-      "/n/*",
-      "/mcp",
-      "/.well-known/oauth-protected-resource*",
-    ],
+    "run_worker_first": ["/*", "!/assets/*"],
   },
 
   "vars": {

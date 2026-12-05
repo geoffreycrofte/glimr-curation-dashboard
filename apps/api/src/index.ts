@@ -4,7 +4,8 @@ import { consumeJobs, type JobMessage } from './jobs/queue'
 import { runScheduled } from './jobs/scheduled'
 import { handleMcp, isMcpRequest, type ApiCall } from './mcp/server'
 import { feeds } from './routes/feeds'
-import { pages } from './routes/pages'
+import { customDomainPages, pages } from './routes/pages'
+import { isGlimrHost } from '@glimr/shared'
 
 /**
  * MCP tools go through the board API, as the user: the same routes, checks and RLS.
@@ -29,14 +30,19 @@ function apiAs(token: string, env: Env, ctx: ExecutionContext): ApiCall {
 
 export default {
   fetch(request, env, ctx) {
-    const { pathname } = new URL(request.url)
+    const { hostname, pathname } = new URL(request.url)
+    // A person's own domain (Pro): only their newsletter page lives there.
+    if (!isGlimrHost(hostname)) return customDomainPages.fetch(request, env, ctx)
     // Public feeds live outside /api: no sign-in.
     if (pathname.startsWith('/feeds/')) return feeds.fetch(request, env, ctx)
     // Public newsletter pages, rendered here: link previews need real HTML.
     if (pathname.startsWith('/n/')) return pages.fetch(request, env, ctx)
     // MCP server for Claude, signed in with OAuth (Supabase Auth).
     if (isMcpRequest(pathname)) return handleMcp(request, env, (token) => apiAs(token, env, ctx))
-    return app.fetch(request, env, ctx)
+    if (pathname === '/api' || pathname.startsWith('/api/')) return app.fetch(request, env, ctx)
+    // Everything else is the board (static files, single-page app fallback). The Worker
+    // runs first for every path so that custom domains never get the board.
+    return env.ASSETS.fetch(request)
   },
   scheduled(controller, env, ctx) {
     ctx.waitUntil(runScheduled(controller, env))

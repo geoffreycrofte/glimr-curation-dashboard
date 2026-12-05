@@ -21,6 +21,7 @@ import type {
   Plan,
   PlanLimits,
   WorkspacePlan,
+  PageDomain,
   PublicPlan,
   BillingInterval,
   SearchScope,
@@ -787,6 +788,13 @@ export const api = {
   /** New list of kinds; removed kinds are replaced on items and sources (null: no kind). */
   setKinds: (topicId: string, kinds: TopicKind[], replacements: Record<string, string | null>) =>
     request<TopicConfig>(`/topics/${topicId}/kinds`, json('PUT', { kinds, replacements })),
+  pageDomain: (topicId: string) => request<PageDomain | null>(`/topics/${topicId}/page-domain`),
+  setPageDomain: (topicId: string, hostname: string) =>
+    request<{ hostname: string }>(`/topics/${topicId}/page-domain`, json('PUT', { hostname })),
+  checkPageDomain: (topicId: string) =>
+    request<null>(`/topics/${topicId}/page-domain/check`, { method: 'POST' }),
+  removePageDomain: (topicId: string) =>
+    request<null>(`/topics/${topicId}/page-domain`, { method: 'DELETE' }),
   setPageSlug: (topicId: string, slug: string | null) =>
     request<{ page_slug: string | null }>(`/topics/${topicId}/page-slug`, json('PUT', { slug })),
   updateConfig: (topicId: string, patch: Partial<TopicConfig>) =>

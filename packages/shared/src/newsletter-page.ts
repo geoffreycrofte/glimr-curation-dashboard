@@ -498,3 +498,60 @@ ${signupBlock(input, 'signup-title')}`
     path: `/${input.lang}/issues/${input.issue.id}`,
   })
 }
+
+// ---------------------------------------------------------------------------
+// Custom domains (Pro): the page at news.example.com, through Cloudflare for SaaS.
+// ---------------------------------------------------------------------------
+
+/** Glimr's own zone, where custom hostnames are created. */
+export const GLIMR_ZONE = 'glimr.cc'
+/** What a person points their domain at (CNAME), a proxied name of Glimr's zone. */
+export const CUSTOM_DOMAIN_TARGET = 'pages.glimr.cc'
+
+/**
+ * A hostname a person may use: lowercase labels, at least a subdomain (news.example.com:
+ * the root of a domain cannot point to Glimr with a CNAME), never Glimr's own names.
+ */
+export function isCustomHostname(value: string): boolean {
+  const host = value.trim().toLowerCase().replace(/\.$/, '')
+  if (host.length > 253 || host !== value) return false
+  const labels = host.split('.')
+  if (labels.length < 3) return false
+  if (!labels.every((l) => /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(l))) return false
+  if (!/[a-z]/.test(labels.at(-1)!)) return false
+  return host !== GLIMR_ZONE && !host.endsWith(`.${GLIMR_ZONE}`)
+}
+
+/** Hostnames that serve Glimr itself (the board, its API): never a custom domain. */
+export function isGlimrHost(host: string): boolean {
+  const name = host.toLowerCase().split(':')[0]!
+  return (
+    name === GLIMR_ZONE ||
+    name.endsWith(`.${GLIMR_ZONE}`) ||
+    name.endsWith('.workers.dev') ||
+    name === 'localhost' ||
+    /^[\d.]+$/.test(name) ||
+    name.startsWith('[')
+  )
+}
+
+export const PAGE_DOMAIN_STATUSES = ['pending', 'active', 'failed', 'removing'] as const
+export type PageDomainStatus = (typeof PAGE_DOMAIN_STATUSES)[number]
+
+/** A record the person adds at their DNS host. */
+export interface DnsRecord {
+  type: 'CNAME' | 'TXT'
+  name: string
+  value: string
+}
+
+/** Custom domain of a newsletter page, as the board shows it. */
+export interface PageDomain {
+  topic_id: string
+  hostname: string
+  status: PageDomainStatus
+  /** Records to add: the CNAME to Glimr, and the TXT that proves the domain is theirs. */
+  records: DnsRecord[]
+  error: string | null
+  checked_at: string | null
+}

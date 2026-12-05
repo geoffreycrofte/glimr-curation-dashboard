@@ -746,6 +746,7 @@ async function shoot(page, name, path, opts = {}) {
     ['settings-voice', '/t/t1/settings?tab=voice'],
     ['settings-newsletter', '/t/t1/settings?tab=newsletter'],
     ['settings-page', '/t/t1/settings?tab=page'],
+    ['settings-page-pro', '/t/t1/settings?tab=page', { team: true }],
     ['settings-feed', '/t/t1/settings?tab=feed'],
     ['settings-conversations', '/t/t1/settings?tab=conversations'],
     ['settings-compose', '/t/t1/settings?tab=compose'],
@@ -918,6 +919,21 @@ async function shoot(page, name, path, opts = {}) {
           body = [{ user_id: 'u1', email: 'g@example.org', role: 'owner', is_me: true }]
         if (p === '/api/workspaces/w1/invitations')
           body = [{ id: 'i1', email: 'camille@example.org', created_at: h(-2), error: null }]
+        if (p === '/api/topics/t1/page-domain')
+          body = {
+            hostname: 'news.example.org',
+            status: 'pending',
+            records: [
+              { type: 'CNAME', name: 'news.example.org', value: 'pages.glimr.cc' },
+              {
+                type: 'TXT',
+                name: '_cf-custom-hostname.news.example.org',
+                value: '5cc07c04-ea62-4a5a-95f0-419334a875a4',
+              },
+            ],
+            error: null,
+            checked_at: h(-1),
+          }
       }
       if (body === undefined)
         body = p.includes('newsletter') ? { next_at: null, previews: [], issues: [] } : []

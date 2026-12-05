@@ -157,3 +157,18 @@ describe('helpers', () => {
     expect(linkLabel('https://www.example.org/a')).toBe('example.org')
   })
 })
+
+describe('custom hostnames', () => {
+  it('takes a subdomain, never a bare domain nor Glimr’s names', async () => {
+    const { isCustomHostname, isGlimrHost } = await import('./newsletter-page')
+    expect(isCustomHostname('news.example.com')).toBe(true)
+    expect(isCustomHostname('example.com')).toBe(false)
+    expect(isCustomHostname('News.example.com')).toBe(false)
+    expect(isCustomHostname('x.glimr.cc')).toBe(false)
+    expect(isCustomHostname('a..b.com')).toBe(false)
+    expect(isGlimrHost('glimr.cc')).toBe(true)
+    expect(isGlimrHost('glimr.someone.workers.dev')).toBe(true)
+    expect(isGlimrHost('localhost:8787')).toBe(true)
+    expect(isGlimrHost('news.example.com')).toBe(false)
+  })
+})
