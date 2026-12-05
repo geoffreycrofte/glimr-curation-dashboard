@@ -1,11 +1,11 @@
 name: Deploy
 
-# Runs after CI succeeds on main, so a commit that fails its checks is never deployed.
-# Can still be run by hand (Actions, Deploy, Run workflow).
+# Runs on every push to main, without running CI again: main is protected (CI required on
+# the pull request, branch up to date before the merge, no direct push), so the merged
+# commit holds exactly the code CI checked. Without that protection, this would deploy
+# unchecked code: see docs/deploy.md. Can still be run by hand (Actions, Deploy, Run workflow).
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
   workflow_dispatch:
 
@@ -13,7 +13,6 @@ concurrency: deploy
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     environment: production
     env:
@@ -27,9 +26,6 @@ jobs:
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          # The commit CI checked, not whatever main points to when this run starts.
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

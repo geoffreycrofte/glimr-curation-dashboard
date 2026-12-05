@@ -1,8 +1,9 @@
 name: CI
 
+# Pull requests only: main is protected (checks required, branch up to date before the
+# merge, no direct push), so what lands on main is what CI checked. Deploy does not run
+# it again.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 jobs:

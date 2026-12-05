@@ -43,7 +43,15 @@ pnpm db:reset      # rejoue toutes les migrations et le seed
 
 ## Déploiement
 
-Workflow `Deploy` (GitHub Actions), lancé automatiquement après chaque CI réussie sur `main`, ou à la main (onglet Actions, puis « Run workflow ») : migrations (`supabase db push`), build du board, files de tâches (créées au premier passage), `wrangler deploy`, puis secrets du Worker.
+Workflow `Deploy` (GitHub Actions), lancé automatiquement à chaque fusion dans `main`, ou à la main (onglet Actions, puis « Run workflow ») : migrations (`supabase db push`), build du board, files de tâches (créées au premier passage), `wrangler deploy`, puis secrets du Worker.
+
+La CI ne tourne que sur les pull requests : `Deploy` ne la relance pas. Ce qui le permet, c'est la protection de `main` (Settings, Branches, règle sur `main`), à garder telle quelle :
+
+- pull request obligatoire avant la fusion, sans push direct, administrateurs compris ;
+- checks `check` et `migrations` obligatoires ;
+- branche à jour avant la fusion (« Require branches to be up to date before merging ») : le commit fusionné contient alors exactement le code vérifié.
+
+Sans cette protection, un commit non vérifié partirait en production.
 À configurer une fois, dans GitHub (Settings, Environments, `production`) :
 
 - Secrets : `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_SECRET_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
