@@ -19,6 +19,10 @@ import empty_pan_1000 from '../assets/landing/empty-pan-1000.webp'
 import empty_pan_560 from '../assets/landing/empty-pan-560.webp'
 import empty_pan_cut1000 from '../assets/landing/empty-pan-cut-1000.webp'
 import empty_pan_cut560 from '../assets/landing/empty-pan-cut-560.webp'
+import find_jars_1000 from '../assets/landing/find-jars-1000.webp'
+import find_jars_560 from '../assets/landing/find-jars-560.webp'
+import find_jars_cut1000 from '../assets/landing/find-jars-cut-1000.webp'
+import find_jars_cut560 from '../assets/landing/find-jars-cut-560.webp'
 import keep_jar_1000 from '../assets/landing/keep-jar-1000.webp'
 import keep_jar_560 from '../assets/landing/keep-jar-560.webp'
 import keep_jar_cut1000 from '../assets/landing/keep-jar-cut-1000.webp'
@@ -79,6 +83,10 @@ export const ILLUSTRATIONS = {
   keep: {
     scene: pair(keep_jar_560, keep_jar_1000, 1000),
     cut: pair(keep_jar_cut560, keep_jar_cut1000, 1425),
+  },
+  find: {
+    scene: pair(find_jars_560, find_jars_1000, 1000),
+    cut: pair(find_jars_cut560, find_jars_cut1000, 1345),
   },
   draft: {
     scene: pair(draft_cushion_560, draft_cushion_1000, 1000),

@@ -1785,6 +1785,7 @@ export default {
       find: {
         title: 'Find again',
         text: 'An item you shared three months ago? Search for it by keywords, typos included, or describe it in your own words: “a GitHub tool that took screenshots”. The AI finds it among your items.',
+        alt: 'The prospector looks over his jars with a magnifying glass: one nugget shines brighter than the others.',
       },
     },
     tools: {

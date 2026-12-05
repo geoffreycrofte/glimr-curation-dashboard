@@ -29,7 +29,6 @@ const WATCH_STEPS = [
   { key: 'keep', who: 'you' },
   { key: 'draft', who: 'glimr' },
   { key: 'share', who: 'glimr' },
-  // No illustration: the search is a use of what was kept, not a stage of the river.
   { key: 'find', who: 'glimr' },
 ] as const
 const LISTEN_STEPS = ['spot', 'score', 'draft', 'reply'] as const
@@ -84,13 +83,7 @@ const replaces = (need: CompetitorNeed) => {
         <p class="replaces">{{ replaces('watch') }}</p>
       </div>
       <ol class="steps">
-        <li
-          v-for="(step, index) in WATCH_STEPS"
-          :key="step.key"
-          class="step"
-          :class="{ 'step-plain': !(step.key in ILLUSTRATIONS) }"
-          :data-who="step.who"
-        >
+        <li v-for="(step, index) in WATCH_STEPS" :key="step.key" class="step" :data-who="step.who">
           <span class="marker" aria-hidden="true">{{ index + 1 }}</span>
           <div class="step-copy">
             <h3 class="step-title">{{ t(`landing.steps.${step.key}.title`) }}</h3>
@@ -100,7 +93,6 @@ const replaces = (need: CompetitorNeed) => {
             <p class="body">{{ t(`landing.steps.${step.key}.text`) }}</p>
           </div>
           <LandingFigure
-            v-if="step.key !== 'find'"
             class="step-figure"
             :class="{ drift: step.key === 'share' }"
             :image="ILLUSTRATIONS[step.key]"

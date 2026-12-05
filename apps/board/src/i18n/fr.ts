@@ -1812,6 +1812,7 @@ export default {
       find: {
         title: 'Retrouver',
         text: 'Un article partagé il y a trois mois ? Cherchez-le par mots clés, fautes de frappe comprises, ou décrivez-le avec vos mots : « un outil GitHub qui faisait des captures d’écran ». L’IA le retrouve parmi vos articles.',
+        alt: 'L’orpailleur examine ses bocaux à la loupe : une pépite brille plus que les autres.',
       },
     },
     tools: {
