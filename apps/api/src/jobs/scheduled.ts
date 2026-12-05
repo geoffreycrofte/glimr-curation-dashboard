@@ -1,3 +1,4 @@
+import { purgePageSignups } from '../newsletter/signup'
 import { INACTIVITY_HOUR_UTC, runInactivity } from '../accounts/inactivity'
 import { adapters } from '../collect/adapters'
 import { sendStreakWarnings } from '../streak/warnings'
@@ -38,6 +39,9 @@ export async function runScheduled(controller: ScheduledController, env: Env): P
       const { error: billingError } = await db.rpc('sync_billing_pauses_for_jobs')
       if (billingError)
         console.warn(JSON.stringify({ job: 'billing', error: billingError.message }))
+      await purgePageSignups(db).catch((e: Error) =>
+        console.warn(JSON.stringify({ job: 'page-signups-purge', error: e.message })),
+      )
       const reports = await collect({ store: supabaseCollectStore(db), adapters })
       console.log(JSON.stringify({ job: 'collect', reports }))
       const triaged = await triage({ store: supabaseTriageStore(db), model: claudeTriageModel })

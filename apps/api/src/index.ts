@@ -4,6 +4,7 @@ import { consumeJobs, type JobMessage } from './jobs/queue'
 import { runScheduled } from './jobs/scheduled'
 import { handleMcp, isMcpRequest, type ApiCall } from './mcp/server'
 import { feeds } from './routes/feeds'
+import { pages } from './routes/pages'
 
 /**
  * MCP tools go through the board API, as the user: the same routes, checks and RLS.
@@ -31,6 +32,8 @@ export default {
     const { pathname } = new URL(request.url)
     // Public feeds live outside /api: no sign-in.
     if (pathname.startsWith('/feeds/')) return feeds.fetch(request, env, ctx)
+    // Public newsletter pages, rendered here: link previews need real HTML.
+    if (pathname.startsWith('/n/')) return pages.fetch(request, env, ctx)
     // MCP server for Claude, signed in with OAuth (Supabase Auth).
     if (isMcpRequest(pathname)) return handleMcp(request, env, (token) => apiAs(token, env, ctx))
     return app.fetch(request, env, ctx)

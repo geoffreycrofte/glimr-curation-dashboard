@@ -29,8 +29,13 @@ async function rejection(res: Response): Promise<'invalid_key' | 'ip_not_authori
   return /\bIP\b/i.test(body.message ?? '') ? 'ip_not_authorized' : 'invalid_key'
 }
 
+export interface BrevoTemplate {
+  id: number
+  name: string
+}
+
 export type BrevoAccount =
-  | { ok: true; lists: BrevoList[]; senders: BrevoSender[] }
+  | { ok: true; lists: BrevoList[]; senders: BrevoSender[]; templates: BrevoTemplate[] }
   | { ok: false; detail: 'invalid_key' | 'ip_not_authorized' | 'provider_unreachable' }
 
 /** Contact lists and senders of the account; also proves that the key works. */
@@ -65,7 +70,24 @@ export async function readBrevoAccount(apiKey: string): Promise<BrevoAccount> {
       ? [{ id: s.id, name: s.name ?? s.email, email: s.email, active: s.active !== false }]
       : [],
   )
-  return { ok: true, lists, senders }
+  return { ok: true, lists, senders, templates: await readBrevoTemplates(apiKey) }
+}
+
+/**
+ * Active email templates, to choose the confirmation email of the page sign-ups (checked
+ * 2026-12-05: GET /smtp/templates, at most 1000 a page). Brevo only says whether a template
+ * is a valid double opt-in one template by template: the person picks it, Brevo refuses a
+ * wrong one at the first sign-up. Optional: an empty list when Brevo does not answer.
+ */
+async function readBrevoTemplates(apiKey: string): Promise<BrevoTemplate[]> {
+  const res = await call(apiKey, '/smtp/templates?templateStatus=true&limit=1000')
+  if (!res?.ok) return []
+  const body = (await res.json().catch(() => ({}))) as {
+    templates?: { id?: number; name?: string }[]
+  }
+  return (body.templates ?? []).flatMap((t) =>
+    typeof t.id === 'number' ? [{ id: t.id, name: t.name ?? `#${t.id}` }] : [],
+  )
 }
 
 /** Creates the campaign, then sends it now. A created campaign is reported even on failure. */

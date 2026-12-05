@@ -120,6 +120,7 @@ export async function refreshNewsletterAccount(
   const result = brevo ?? (await readSendfoxAccount(key))
   // Brevo only: the senders to choose from.
   const senders: BrevoSender[] | undefined = brevo?.ok ? brevo.senders : undefined
+  const templates = brevo?.ok ? brevo.templates : undefined
   const now = new Date().toISOString()
   const update = result.ok
     ? {
@@ -129,6 +130,7 @@ export async function refreshNewsletterAccount(
         meta: {
           lists: result.lists,
           ...(senders ? { senders } : {}),
+          ...(templates ? { templates } : {}),
           refreshed_at: now,
         } satisfies CredentialMeta,
       }

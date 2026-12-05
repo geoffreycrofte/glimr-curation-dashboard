@@ -551,6 +551,9 @@ export default {
     accounts: '{n} LinkedIn or Facebook account | {n} LinkedIn or Facebook accounts',
     members: 'Just you in the workspace | {n} people in the workspace',
     images: '{n} AI-generated image per month | {n} AI-generated images per month',
+    page: 'Newsletter public page, with its archive',
+    pageBranding: 'Newsletter page in your colors',
+    customDomain: 'Newsletter page in your colors, on your own domain, no Glimr line',
     everything: 'News watch, conversations, Création, calendar, newsletter and feeds',
     ask: 'Ask for access',
     fromProfile: 'Choose in my profile',
@@ -1104,6 +1107,11 @@ export default {
       'This page declares no RSS or Atom feed. Look for the feed address on the site and paste it directly.',
     declared_feed_invalid: 'The page declares a feed, but it is not RSS or Atom.',
     invalid_config: 'Invalid source configuration.',
+    page_slug_taken: 'Another page already has this address. Choose another one.',
+    page_slug_invalid:
+      'Invalid address: lowercase words separated by hyphens, at least 3 characters.',
+    doi_template_missing:
+      'Choose the Brevo confirmation email of the public page (Settings, Public page).',
     unexpected: 'Unexpected error.',
     feed_exists: 'This feed is already a source of this topic.',
     not_a_member: 'This person is not a member of the workspace.',
@@ -2411,10 +2419,57 @@ export default {
       voice: 'Voice and drafting',
       publishing: 'Publishing',
       newsletter: 'Newsletter',
+      page: 'Public page',
       feed: 'Public feeds',
       conversations: 'Conversations',
       compose: 'Create',
       budget: 'Budget',
+    },
+    page: {
+      title: 'Newsletter public page',
+      intro:
+        'A page to share with your audience: the newsletter’s name and description, a sign-up form and the past issues. One page per language, online once a list is chosen for that language.',
+      enabled: 'Put the page online',
+      slug: 'Page address',
+      slugHint:
+        'Lowercase words separated by hyphens, at least 3 characters. The address is unique on Glimr: if it changes, the old one stops working.',
+      langs: 'Languages',
+      noList: 'No list',
+      chooseList: 'Choose the list (Newsletter tab)',
+      online: 'Online',
+      offline: 'Offline',
+      open: 'Open the page in {lang}',
+      copy: 'Copy the address',
+      copied: 'Address copied.',
+      signup: 'Sign-ups',
+      noKey: 'Add the key of your newsletter service to show the form:',
+      doiTemplate: 'Confirmation email (Brevo)',
+      noTemplate: 'None: no form',
+      doiTemplateHint:
+        "Brevo sends this template to confirm the address before adding it to the list (double opt-in). Create a confirmation template in Brevo that contains the link {'{'}{'{'} params.DOIurl {'}'}{'}'}, then refresh the lists from the Connections page.",
+      sendfoxHint:
+        'SendFox adds the address straight to the list of the language, with no confirmation email.',
+      privacy: 'Privacy policy',
+      privacyHint:
+        'Linked under the form. You are responsible for your subscriber list: say how you use their addresses.',
+      protection:
+        'The form is protected against robots (trap field, minimum delay, limited number of sign-ups).',
+      description: 'Newsletter description ({lang})',
+      descriptionHint:
+        'Shown under the name, and used when the page is shared on social networks. The name comes from the Newsletter tab.',
+      look: 'Look',
+      lookHint:
+        'The logo and accent color come from the newsletter’s look. Add a cover image and your links here.',
+      cover: 'Cover image',
+      coverHint: 'A wide https image at the top of the page. It is decorative: avoid text in it.',
+      links: 'Your links (website, networks)',
+      linksHint: 'One https address per line, {max} at most. Known networks are named.',
+      brandingLocked:
+        'On your plan, the page keeps Glimr’s neutral look. Logo, color, cover and your links come with the Essential plan.',
+      seeOffers: 'See the plans',
+      mentionOn:
+        'The line “Brought to you with care by Glimr.cc” shows at the bottom of the page. It goes away with the Pro plan.',
+      mentionOff: 'Your plan removes the Glimr line from the bottom of the page.',
     },
     criteria: 'Relevance criteria',
     criteriaHint:

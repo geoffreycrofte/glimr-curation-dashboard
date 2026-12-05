@@ -20,6 +20,7 @@ import {
   SOURCE_TEXT_MIN,
   type ItemTopicStatus,
   communityOf,
+  isPageSlug,
   type ConversationMeta,
 } from '@glimr/shared'
 import { Hono } from 'hono'
@@ -200,7 +201,7 @@ export const topics = new Hono<AppEnv>()
   .get('/:topicId', async (c) => {
     const { data, error } = await c.var.db
       .from('topics')
-      .select(`${TOPIC_COLUMNS}, config, feed_key`)
+      .select(`${TOPIC_COLUMNS}, config, feed_key, page_slug`)
       .eq('id', c.req.param('topicId'))
       .maybeSingle()
     if (error) throw error
@@ -294,6 +295,23 @@ export const topics = new Hono<AppEnv>()
         Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0),
       ).getUTCDate(),
     })
+  })
+
+  /** Address of the newsletter's public page (/n/<slug>), unique across Glimr; null removes it. */
+  .put('/:topicId/page-slug', async (c) => {
+    const { slug } = await parseJson(z.object({ slug: z.string().trim().nullable() }), c.req.raw)
+    if (slug !== null && !isPageSlug(slug))
+      throw new HTTPException(400, { message: 'page_slug_invalid' })
+    const { data, error } = await c.var.db
+      .from('topics')
+      .update({ page_slug: slug })
+      .eq('id', c.req.param('topicId'))
+      .select('page_slug')
+      .maybeSingle()
+    if (error?.code === '23505') throw new HTTPException(409, { message: 'page_slug_taken' })
+    if (error) throw error
+    if (!data) throw new HTTPException(404, { message: 'Topic not found' })
+    return c.json(data)
   })
 
   .patch('/:topicId/config', async (c) => {

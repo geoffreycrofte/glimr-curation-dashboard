@@ -10,6 +10,14 @@ const config = {
   output_langs: ['fr', 'en'],
   modules: { curation: true, engagement: true, compose: true },
   compose: { mode: 'notes', posts_per_day: 1, slots: ['12:00'] },
+  page: {
+    enabled: true,
+    description: { fr: 'Chaque vendredi, le meilleur de l’accessibilité numérique.', en: '' },
+    cover_url: '',
+    links: ['https://www.linkedin.com/in/someone'],
+    privacy_url: '',
+    brevo_doi_template_id: null,
+  },
   engagement: { ...raw.engagement, weekly_replies: 3 },
   channels: [
     { channel: 'linkedin', account_id: 'li', langs: ['fr', 'en'] },
@@ -282,7 +290,7 @@ const routes = {
     is_platform_admin: true,
   },
   '/api/topics': [topic, { ...topic, id: 't2', slug: 'glimr', name_fr: 'Glimr', name_en: 'Glimr' }],
-  '/api/topics/t1': { ...topic, config, feed_key: 'k' },
+  '/api/topics/t1': { ...topic, config, feed_key: 'k', page_slug: 'veille-a11y' },
   '/api/topics/t1/queue': queue,
   '/api/topics/t2': {
     ...topic,
@@ -737,6 +745,7 @@ async function shoot(page, name, path, opts = {}) {
     ['settings-product', '/t/t1/settings?tab=product'],
     ['settings-voice', '/t/t1/settings?tab=voice'],
     ['settings-newsletter', '/t/t1/settings?tab=newsletter'],
+    ['settings-page', '/t/t1/settings?tab=page'],
     ['settings-feed', '/t/t1/settings?tab=feed'],
     ['settings-conversations', '/t/t1/settings?tab=conversations'],
     ['settings-compose', '/t/t1/settings?tab=compose'],

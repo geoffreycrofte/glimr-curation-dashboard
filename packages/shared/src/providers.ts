@@ -59,6 +59,8 @@ export interface ZernioAccount {
 }
 
 export interface CredentialMeta {
+  /** brevo: active email templates, to pick the confirmation (double opt-in) one. */
+  templates?: { id: number; name: string }[]
   /** zernio: accounts listed when the key was checked or refreshed. */
   accounts?: ZernioAccount[]
   /** mastodon: instance base URL (https://mastodon.social). */
@@ -232,6 +234,9 @@ export const ERROR_CODES = [
   'image_blocked', // the image model refused the request (its safety rules)
   'image_too_large', // the generated image is over the 2 MB the networks take
   'image_running', // an image is already being generated for this post
+  'page_slug_taken', // another newsletter page already has this address
+  'page_slug_invalid', // not lowercase words joined by hyphens, too short, or reserved
+  'doi_template_missing', // Brevo: no confirmation template chosen for the page sign-ups
   'unexpected',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]

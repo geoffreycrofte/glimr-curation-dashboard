@@ -10,6 +10,7 @@ import BudgetSection from '../components/BudgetSection.vue'
 import DiffusionSettings from '../components/DiffusionSettings.vue'
 import FeedSettings from '../components/FeedSettings.vue'
 import NewsletterSettings from '../components/NewsletterSettings.vue'
+import NewsletterPageSettings from '../components/NewsletterPageSettings.vue'
 import ProductSettings from '../components/ProductSettings.vue'
 import TopicGeneralSettings from '../components/TopicGeneralSettings.vue'
 import TopicKindsSettings from '../components/TopicKindsSettings.vue'
@@ -47,6 +48,7 @@ const ALL_TABS = [
   'voice',
   'publishing',
   'newsletter',
+  'page',
   'feed',
   'conversations',
   'compose',
@@ -54,7 +56,7 @@ const ALL_TABS = [
 ] as const
 type Tab = (typeof ALL_TABS)[number]
 /** Tabs used by one tool only: hidden while that tool is off. */
-const CURATION_ONLY: readonly Tab[] = ['triage', 'newsletter', 'feed']
+const CURATION_ONLY: readonly Tab[] = ['triage', 'newsletter', 'page', 'feed']
 /** Writing and publishing posts: the news watch and Création both do. */
 const POSTS_ONLY: readonly Tab[] = ['voice', 'publishing']
 const ENGAGEMENT_ONLY: readonly Tab[] = ['conversations']
@@ -376,6 +378,9 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
     </TabsContent>
     <TabsContent value="newsletter" class="subpanel">
       <NewsletterSettings :topic-id="topicId" :config="topic.config" />
+    </TabsContent>
+    <TabsContent value="page" class="subpanel">
+      <NewsletterPageSettings :key="topic.id" :topic="topic" />
     </TabsContent>
     <TabsContent value="feed" class="subpanel">
       <FeedSettings :topic-id="topicId" :config="topic.config" :feed-key="topic.feed_key" />

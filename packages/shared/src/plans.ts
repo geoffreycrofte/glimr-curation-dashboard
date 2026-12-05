@@ -78,3 +78,30 @@ export function trialDaysLeft(trialEndsAt: string | null, now = new Date()): num
   if (!trialEndsAt) return 0
   return Math.max(0, Math.ceil((Date.parse(trialEndsAt) - now.getTime()) / 86_400_000))
 }
+
+/**
+ * What each offer unlocks on the newsletter's public page (decided 2026-12-05):
+ * - page_branding: logo, accent color, cover image and links (else Glimr's neutral look);
+ * - custom_domain: the page on the person's own domain;
+ * - glimr_mention: the "Brought to you with care by Glimr.cc" line at the bottom.
+ * Custom (Enterprise) gets everything. During a trial, the offer chosen for the trial counts.
+ */
+export interface PlanFeatures {
+  page_branding: boolean
+  custom_domain: boolean
+  glimr_mention: boolean
+}
+
+export const PLAN_FEATURES: Record<Plan, PlanFeatures> = {
+  own_keys: { page_branding: false, custom_domain: false, glimr_mention: true },
+  essential: { page_branding: true, custom_domain: false, glimr_mention: true },
+  pro: { page_branding: true, custom_domain: true, glimr_mention: false },
+  custom: { page_branding: true, custom_domain: true, glimr_mention: false },
+}
+
+/** Features of a plan key read from the database; an unknown key gets the smallest offer's. */
+export function planFeatures(plan: string | null | undefined): PlanFeatures {
+  return (PLANS as readonly string[]).includes(plan ?? '')
+    ? PLAN_FEATURES[plan as Plan]
+    : PLAN_FEATURES.own_keys
+}

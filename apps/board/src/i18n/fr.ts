@@ -552,6 +552,9 @@ export default {
     accounts: '{n} compte LinkedIn ou Facebook | {n} comptes LinkedIn ou Facebook',
     members: 'Seul dans l’espace | {n} personnes dans l’espace',
     images: '{n} image générée par IA par mois | {n} images générées par IA par mois',
+    page: 'Page publique de la newsletter, avec ses archives',
+    pageBranding: 'Page de newsletter à vos couleurs',
+    customDomain: 'Page de newsletter à vos couleurs, sur votre domaine, sans mention Glimr',
     everything: 'Veille, conversations, Création, calendrier, newsletter et flux',
     ask: 'Demander un accès',
     fromProfile: 'Choisir dans mon profil',
@@ -1116,6 +1119,11 @@ export default {
       'Aucun flux RSS ou Atom n’est déclaré sur cette page. Cherchez l’adresse du flux sur le site et collez-la directement.',
     declared_feed_invalid: 'La page déclare un flux, mais il n’est pas au format RSS ou Atom.',
     invalid_config: 'Configuration de la source invalide.',
+    page_slug_taken: 'Cette adresse est déjà prise par une autre page. Choisissez-en une autre.',
+    page_slug_invalid:
+      'Adresse invalide : des mots en minuscules séparés par des tirets, 3 caractères au moins.',
+    doi_template_missing:
+      'Choisissez l’e-mail de confirmation Brevo de la page publique (Réglages, Page publique).',
     unexpected: 'Erreur inattendue.',
     feed_exists: 'Ce flux est déjà une source de ce thème.',
     not_a_member: 'Cette personne n’est pas membre de l’espace de travail.',
@@ -2450,10 +2458,58 @@ export default {
       voice: 'Voix et rédaction',
       publishing: 'Publication',
       newsletter: 'Newsletter',
+      page: 'Page publique',
       feed: 'Flux publics',
       conversations: 'Conversations',
       compose: 'Création',
       budget: 'Budget',
+    },
+    page: {
+      title: 'Page publique de la newsletter',
+      intro:
+        'Une page à partager avec vos abonnés : le nom et la présentation de la newsletter, un formulaire d’inscription et les envois précédents. Une page par langue, en ligne dès qu’une liste est choisie pour cette langue.',
+      enabled: 'Mettre la page en ligne',
+      slug: 'Adresse de la page',
+      slugHint:
+        'Des mots en minuscules séparés par des tirets, 3 caractères au moins. L’adresse est unique sur Glimr : si elle change, l’ancienne ne fonctionne plus.',
+      langs: 'Langues',
+      noList: 'Pas de liste',
+      chooseList: 'Choisir la liste (onglet Newsletter)',
+      online: 'En ligne',
+      offline: 'Hors ligne',
+      open: 'Ouvrir la page en {lang}',
+      copy: 'Copier l’adresse',
+      copied: 'Adresse copiée.',
+      signup: 'Inscriptions',
+      noKey: 'Ajoutez la clé de votre service de newsletter pour afficher le formulaire :',
+      doiTemplate: 'E-mail de confirmation (Brevo)',
+      noTemplate: 'Aucun : pas de formulaire',
+      doiTemplateHint:
+        "Brevo envoie ce modèle pour confirmer l’adresse avant de l’ajouter à la liste (double opt-in). Créez dans Brevo un modèle de confirmation qui contient le lien {'{'}{'{'} params.DOIurl {'}'}{'}'}, puis actualisez les listes depuis la page Connexions.",
+      sendfoxHint:
+        'SendFox ajoute l’adresse directement à la liste de la langue, sans e-mail de confirmation.',
+      privacy: 'Politique de confidentialité',
+      privacyHint:
+        'Lien affiché sous le formulaire. Vous êtes responsable de la liste de vos abonnés : indiquez comment vous utilisez leurs adresses.',
+      protection:
+        'Le formulaire est protégé contre les robots (champ piège, délai minimal, nombre d’inscriptions limité).',
+      description: 'Présentation de la newsletter ({lang})',
+      descriptionHint:
+        'Affichée sous le nom, et reprise quand la page est partagée sur les réseaux. Le nom vient de l’onglet Newsletter.',
+      look: 'Apparence',
+      lookHint:
+        'Le logo et la couleur d’accent viennent de l’apparence de la newsletter. Ajoutez ici une image de couverture et vos liens.',
+      cover: 'Image de couverture',
+      coverHint:
+        'Une image large en https, en haut de la page. Elle est décorative : évitez d’y mettre du texte.',
+      links: 'Vos liens (site, réseaux)',
+      linksHint: 'Une adresse en https par ligne, {max} au plus. Les réseaux connus sont nommés.',
+      brandingLocked:
+        'Sur votre offre, la page garde l’apparence neutre de Glimr. Le logo, la couleur, la couverture et vos liens viennent avec l’offre Essentielle.',
+      seeOffers: 'Voir les offres',
+      mentionOn:
+        'La mention « Proposé avec soin par Glimr.cc » s’affiche en bas de la page. Elle disparaît avec l’offre Pro.',
+      mentionOff: 'Votre offre retire la mention Glimr du bas de la page.',
     },
     criteria: 'Critères de pertinence',
     criteriaHint:

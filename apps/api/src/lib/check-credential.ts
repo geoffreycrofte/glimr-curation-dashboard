@@ -63,6 +63,7 @@ export async function checkCredential(
           meta: {
             lists: result.lists,
             senders: result.senders,
+            templates: result.templates,
             refreshed_at: new Date().toISOString(),
           },
         }

@@ -85,8 +85,15 @@ export interface AiSearchResult {
   items: (Omit<SearchIndexItem, 'summaries'> & { reason: string })[]
 }
 
-/** feed_key: random part of the public feed addresses; null when the feeds are off. */
-export type TopicWithConfig = Topic & { config: TopicConfig; feed_key: string | null }
+/**
+ * feed_key: random part of the public feed addresses; null when the feeds are off.
+ * page_slug: address of the newsletter's public page (/n/<slug>); null until chosen.
+ */
+export type TopicWithConfig = Topic & {
+  config: TopicConfig
+  feed_key: string | null
+  page_slug: string | null
+}
 
 export type AddRssResult =
   | { status: 'created'; source: Source }
@@ -780,6 +787,8 @@ export const api = {
   /** New list of kinds; removed kinds are replaced on items and sources (null: no kind). */
   setKinds: (topicId: string, kinds: TopicKind[], replacements: Record<string, string | null>) =>
     request<TopicConfig>(`/topics/${topicId}/kinds`, json('PUT', { kinds, replacements })),
+  setPageSlug: (topicId: string, slug: string | null) =>
+    request<{ page_slug: string | null }>(`/topics/${topicId}/page-slug`, json('PUT', { slug })),
   updateConfig: (topicId: string, patch: Partial<TopicConfig>) =>
     request<TopicConfig>(`/topics/${topicId}/config`, json('PATCH', patch)),
 
