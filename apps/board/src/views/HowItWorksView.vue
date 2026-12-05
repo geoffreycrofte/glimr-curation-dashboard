@@ -29,6 +29,7 @@ const WATCH_STEPS = [
   { key: 'keep', who: 'you' },
   { key: 'draft', who: 'glimr' },
   { key: 'share', who: 'glimr' },
+  { key: 'find', who: 'glimr' },
 ] as const
 const LISTEN_STEPS = ['spot', 'score', 'draft', 'reply'] as const
 const CREATE_STEPS = ['start', 'write', 'series', 'images', 'publish'] as const

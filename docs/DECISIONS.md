@@ -679,7 +679,9 @@ Vérifié le 2026-12-01 : docs.bfl.ai (POST `/v1/flux-kontext-pro`, en-tête `x-
 
 ## 2026-12-05 : recherche dans la veille
 
-Une loupe à côté de « Ajouter un lien » ouvre un panneau latéral de recherche, en deux modes, dans les publiés (par défaut), les validés et publiés, ou tous les articles.
+Une loupe à côté de « Ajouter un lien » ouvre un panneau latéral de recherche, en deux modes, dans tous les articles (par défaut depuis le 2026-12-05 au soir, pour retrouver aussi ce qui a été écarté), les publiés, ou les validés et publiés. Chaque résultat porte l'état de l'article, comme les onglets du board : à trier, validé, programmé (validé avec un post en attente de son créneau), publié, rejeté ou archivé.
+
+**Pages publiques** : la recherche est la 6ᵉ étape de la veille sur Comment ça marche (« Retrouver », Glimr s'en charge), illustrée comme les autres d'après `docs/brand/illustrations-brief.md` : l'orpailleur examine ses bocaux à la loupe. Même traitement que les autres scènes : détourage avec rembg (`isnet-general-use`), fond de la scène uni à `--color-paper` avec le sable et les ombres gardés, carré de 1 000 px.
 
 **Mots clés** (par défaut) : la recherche tourne dans le board, à chaque frappe, sur un index léger du périmètre (titre, adresse, type, début des résumés ; 2 000 articles au plus, `GET /topics/:id/search-index`). Chaque mot compte seul (OU) ; les articles qui contiennent tous les mots tels quels passent en premier (ET) ; un mot à une ou deux fautes près trouve encore (distance d'édition avec transpositions : aucune faute sous 4 lettres, 1 jusqu'à 6, 2 au-delà) ; une expression entre guillemets droits est cherchée telle quelle. Accents et casse ignorés. Le titre pèse plus que l'adresse, l'adresse plus que le résumé. Code dans `packages/shared/src/search.ts`. Écartée : la recherche plein texte de Postgres, qui ne tolère pas les fautes sans `pg_trgm` et demanderait un aller-retour par frappe.
 

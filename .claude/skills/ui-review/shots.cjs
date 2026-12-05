@@ -588,7 +588,8 @@ const routes = {
 const searchIndex = [
   ...titles.map(([title, kind], i) => ({
     item_id: `i${i}`,
-    status: i < 4 ? 'published' : 'validated',
+    status: ['published', 'published', 'validated', 'rejected', 'new', 'validated'][i],
+    scheduled: i === 2,
     kind,
     title,
     canonical_url: `https://example.org/${i}`,
@@ -603,6 +604,7 @@ const searchIndex = [
   {
     item_id: 'i9',
     status: 'published',
+    scheduled: false,
     kind: 'tool',
     title: 'shot-scraper : des captures d’écran de pages web en ligne de commande',
     canonical_url: 'https://github.com/simonw/shot-scraper',
@@ -675,6 +677,8 @@ async function shoot(page, name, path, opts = {}) {
       await page.locator('.search-drawer input[type="search"]').fill(opts.search.keywords)
     }
     await page.waitForTimeout(600)
+    if (opts.search.scrollDrawer)
+      await page.locator('.search-drawer').evaluate((el) => el.scrollTo(0, el.scrollHeight / 2))
   }
   if (opts.scroll) await page.evaluate((y) => scrollTo(0, y), opts.scroll)
   await page.screenshot({ path: `${out}/${name}.png`, fullPage: !opts.viewport })
@@ -696,6 +700,12 @@ async function shoot(page, name, path, opts = {}) {
       'curation-search-typo',
       '/t/t1/curation',
       { viewport: true, search: { keywords: 'acessibility' } },
+    ],
+    // Every state of an item, on one page of results.
+    [
+      'curation-search-states',
+      '/t/t1/curation',
+      { viewport: true, search: { keywords: 'résumé', scrollDrawer: true } },
     ],
     [
       'curation-search-ai',

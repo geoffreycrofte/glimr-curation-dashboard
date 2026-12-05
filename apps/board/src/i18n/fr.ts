@@ -1809,6 +1809,11 @@ export default {
         text: 'Les posts partent sur LinkedIn, Facebook, Bluesky, W, Mastodon, Discord et Telegram aux créneaux que vous avez choisis. Le planning de la semaine montre ce qui est programmé et les créneaux encore libres.',
         alt: 'Des avions en papier, chacun chargé d’une pépite, s’envolent d’un wagonnet plein d’or.',
       },
+      find: {
+        title: 'Retrouver',
+        text: 'Un article partagé il y a trois mois ? Cherchez-le par mots clés, fautes de frappe comprises, ou décrivez-le avec vos mots : « un outil GitHub qui faisait des captures d’écran ». L’IA le retrouve parmi vos articles.',
+        alt: 'L’orpailleur examine ses bocaux à la loupe : une pépite brille plus que les autres.',
+      },
     },
     tools: {
       title: 'Trois outils pour faire connaître votre sujet',
@@ -1816,7 +1821,7 @@ export default {
         'Chacun remplace un outil que vous payez à part. Ensemble, ils se nourrissent : votre veille et vos conversations donnent les idées de vos posts.',
       watch: {
         title: 'Devenez la référence de votre domaine',
-        text: 'Glimr suit l’actualité de votre sujet et prépare résumés, posts et newsletter. En partageant ce qui compte, vous montrez l’expertise qui entoure votre produit, sans parler de vous.',
+        text: 'Glimr suit l’actualité de votre sujet et prépare résumés, posts et newsletter. En partageant ce qui compte, vous montrez l’expertise qui entoure votre produit, sans parler de vous. Tout ce que vous avez gardé se retrouve en un instant, par mots clés ou en le décrivant à l’IA.',
         alt: 'L’orpailleur dépose une pépite dans un bocal déjà bien rempli.',
       },
       listen: {
@@ -1921,6 +1926,15 @@ export default {
     emptyScope: 'Aucun article dans cette sélection.',
     truncated: 'Seuls les {max} articles les plus récents ont été lus.',
     levels: { all: 'Tous les mots', some: 'Une partie des mots', fuzzy: 'Mot approchant' },
+    state: 'État :',
+    states: {
+      new: 'À trier',
+      validated: 'Validé',
+      scheduled: 'Programmé',
+      published: 'Publié',
+      rejected: 'Rejeté',
+      archived: 'Archivé',
+    },
     reason: 'Pourquoi : {reason}',
   },
   addItem: {

@@ -23,7 +23,6 @@ import {
   AI_SEARCH_QUERY_MAX,
   createKeywordIndex,
   SEARCH_SCOPES,
-  type MatchLevel,
   type Provider,
   type SearchScope,
 } from '@glimr/shared'
@@ -60,7 +59,7 @@ const remembered = memories.get(props.topicId)
 
 const open = ref(false)
 const mode = ref<Mode>(remembered?.mode ?? 'keywords')
-const scope = ref<SearchScope>(remembered?.scope ?? 'published')
+const scope = ref<SearchScope>(remembered?.scope ?? 'all')
 const keywords = ref(remembered?.keywords ?? '')
 const description = ref(remembered?.description ?? '')
 watch([mode, scope, keywords, description], () =>
@@ -137,12 +136,6 @@ function excerpt(summaries: { lang: string; summary: string }[]): string {
   return summary.length > 200 ? `${summary.slice(0, 200).trimEnd()}…` : summary
 }
 
-const LEVEL_TONE: Record<MatchLevel, string | undefined> = {
-  all: 'success',
-  some: undefined,
-  fuzzy: undefined,
-}
-
 // ---------------------------------------------------------------------------
 // AI: asked, then polled until the job has answered.
 // ---------------------------------------------------------------------------
@@ -210,9 +203,17 @@ function focusField(event: Event) {
 }
 
 const date = (value: string | null) => (value ? d(new Date(value), { dateStyle: 'medium' }) : '')
-const statusLabel = (status: string) => {
-  const label = t(`statusOne.${status}`)
-  return label.charAt(0).toUpperCase() + label.slice(1)
+/** The state of an item found, as the board's tabs name it: scheduled is a validated item with a slot. */
+type State = 'new' | 'validated' | 'scheduled' | 'published' | 'rejected' | 'archived'
+const stateOf = (hit: { status: string; scheduled: boolean }): State =>
+  hit.status === 'validated' && hit.scheduled ? 'scheduled' : (hit.status as State)
+const STATE_STYLE: Record<State, { tone?: string; icon: string }> = {
+  new: { icon: 'inbox' },
+  validated: { icon: 'check' },
+  scheduled: { tone: 'accent', icon: 'clock' },
+  published: { tone: 'success', icon: 'circle-check' },
+  rejected: { tone: 'danger', icon: 'x' },
+  archived: { icon: 'minus' },
 }
 </script>
 
@@ -298,16 +299,18 @@ const statusLabel = (status: string) => {
                       {{ hit.title }}
                     </RouterLink>
                     <ul class="badges">
-                      <li class="badge" data-dot :data-tone="LEVEL_TONE[hit.level]">
-                        {{ t(`search.levels.${hit.level}`) }}
+                      <li class="badge state" :data-tone="STATE_STYLE[stateOf(hit)].tone">
+                        <Icon :name="STATE_STYLE[stateOf(hit)].icon" />
+                        <span class="visually-hidden">{{ t('search.state') }}</span>
+                        {{ t(`search.states.${stateOf(hit)}`) }}
                       </li>
-                      <li class="badge">{{ statusLabel(hit.status) }}</li>
                       <li v-if="hit.kind" class="badge" data-tone="accent">
                         {{ kindLabel(hit.kind) }}
                       </li>
                     </ul>
+                    <!-- How it matched: quiet text, the state is the only coloured badge. -->
                     <p class="result-meta">
-                      {{ hostOf(hit.canonical_url)
+                      {{ t(`search.levels.${hit.level}`) }} · {{ hostOf(hit.canonical_url)
                       }}<template v-if="hit.date"> · {{ date(hit.date) }}</template>
                     </p>
                     <p v-if="hit.summaries.length" class="result-text">
@@ -386,7 +389,11 @@ const statusLabel = (status: string) => {
                       {{ hit.title }}
                     </RouterLink>
                     <ul class="badges">
-                      <li class="badge">{{ statusLabel(hit.status) }}</li>
+                      <li class="badge state" :data-tone="STATE_STYLE[stateOf(hit)].tone">
+                        <Icon :name="STATE_STYLE[stateOf(hit)].icon" />
+                        <span class="visually-hidden">{{ t('search.state') }}</span>
+                        {{ t(`search.states.${stateOf(hit)}`) }}
+                      </li>
                       <li v-if="hit.kind" class="badge" data-tone="accent">
                         {{ kindLabel(hit.kind) }}
                       </li>
@@ -499,6 +506,11 @@ const statusLabel = (status: string) => {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.state :deep(svg) {
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .result-meta,
