@@ -3,14 +3,15 @@ import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import type { AppEnv } from '../env'
+import { scheduledItemIds } from '../lib/scheduled'
 import { parseJson } from '../lib/validation'
 import { loadSearchItems } from '../search/items'
 
-const scopeQuery = z.object({ scope: z.enum(SEARCH_SCOPES).default('published') })
+const scopeQuery = z.object({ scope: z.enum(SEARCH_SCOPES).default('all') })
 
 const newSearch = z.object({
   query: z.string().trim().min(3).max(AI_SEARCH_QUERY_MAX),
-  scope: z.enum(SEARCH_SCOPES).default('published'),
+  scope: z.enum(SEARCH_SCOPES).default('all'),
   ui_lang: z.enum(['fr', 'en']).default('fr'),
 })
 
@@ -29,13 +30,13 @@ export const search = new Hono<AppEnv>()
   .get('/:topicId/search-index', async (c) => {
     const query = scopeQuery.safeParse(c.req.query())
     if (!query.success) throw new HTTPException(400, { message: z.prettifyError(query.error) })
-    const items = await loadSearchItems(
-      c.var.db,
-      c.req.param('topicId'),
-      query.data.scope,
-      SEARCH_MAX_ITEMS,
-    )
-    return c.json(items)
+    const topicId = c.req.param('topicId')
+    const [items, scheduled] = await Promise.all([
+      loadSearchItems(c.var.db, topicId, query.data.scope, SEARCH_MAX_ITEMS),
+      scheduledItemIds(c.var.db, topicId),
+    ])
+    const isScheduled = new Set(scheduled)
+    return c.json(items.map((item) => ({ ...item, scheduled: isScheduled.has(item.item_id) })))
   })
 
   .post('/:topicId/item-searches', async (c) => {
@@ -96,6 +97,7 @@ export const search = new Hono<AppEnv>()
       >()
     if (rowsError) throw rowsError
     const byId = new Map(rows.map((row) => [row.item_id, row]))
+    const scheduled = new Set(await scheduledItemIds(c.var.db, topicId))
     // In the order of the search; an item removed since is left out.
     const items = found.flatMap(({ item_id, reason }) => {
       const row = byId.get(item_id)
@@ -105,6 +107,7 @@ export const search = new Hono<AppEnv>()
           item_id,
           reason,
           status: row.status,
+          scheduled: scheduled.has(item_id),
           kind: row.kind,
           title: row.item.title,
           canonical_url: row.item.canonical_url,

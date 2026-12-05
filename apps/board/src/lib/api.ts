@@ -68,6 +68,8 @@ type ItemRow = Omit<BoardItem, ItemFields> & { item: Pick<BoardItem, ItemFields>
 export interface SearchIndexItem {
   item_id: string
   status: ItemTopicStatus
+  /** Validated with a post waiting for its slot: "Scheduled" on the board. */
+  scheduled: boolean
   kind: ItemKind | null
   title: string
   canonical_url: string

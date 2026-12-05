@@ -303,6 +303,13 @@
   grid-column: 3;
 }
 
+/* A step without illustration: its text takes the figure's column too. */
+.marketing .step.step-plain .step-copy {
+  grid-row: 1;
+  grid-column: 2 / -1;
+  max-width: 44rem;
+}
+
 @supports (animation-timeline: view()) {
   .marketing .step::after {
     animation: pour linear both;

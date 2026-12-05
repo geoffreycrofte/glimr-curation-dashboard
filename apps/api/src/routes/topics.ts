@@ -31,6 +31,7 @@ import { checkKind, kindKey } from '../lib/kinds'
 import { rewriteRequestSchema } from '../rewrite/prompt'
 import { REPLY_MAX_CHARS } from '../engagement/reply'
 import { parseJson } from '../lib/validation'
+import { scheduledItemIds } from '../lib/scheduled'
 
 const TOPIC_COLUMNS = 'id, workspace_id, slug, name_fr, name_en, active, monthly_budget_usd'
 
@@ -144,16 +145,6 @@ const manualItemBody = z.object({
 })
 
 /** Items of the topic with at least one post waiting for its slot (RLS applies). */
-async function scheduledItemIds(db: AppEnv['Variables']['db'], topicId: string) {
-  const { data, error } = await db
-    .from('posts')
-    .select('item_id')
-    .eq('topic_id', topicId)
-    .eq('status', 'scheduled')
-  if (error) throw error
-  return [...new Set(data.map((p: { item_id: string }) => p.item_id))]
-}
-
 export const topics = new Hono<AppEnv>()
   .get('/', async (c) => {
     const { data, error } = await c.var.db.from('topics').select(TOPIC_COLUMNS).order('created_at')

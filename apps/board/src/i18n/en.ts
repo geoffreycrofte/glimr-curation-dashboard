@@ -1782,6 +1782,10 @@ export default {
         text: 'Posts go out on LinkedIn, Facebook, Bluesky, W, Mastodon, Discord and Telegram at the slots you chose. The week planning shows what is scheduled and which slots are still free.',
         alt: 'Paper planes, each carrying a nugget, fly out of a mine cart full of gold.',
       },
+      find: {
+        title: 'Find again',
+        text: 'An item you shared three months ago? Search for it by keywords, typos included, or describe it in your own words: “a GitHub tool that took screenshots”. The AI finds it among your items.',
+      },
     },
     tools: {
       title: 'Three tools to make your subject known',
@@ -1789,7 +1793,7 @@ export default {
         'Each one replaces a tool you pay for separately. Together, they feed each other: your watch and your conversations give the ideas for your posts.',
       watch: {
         title: 'Become the reference in your field',
-        text: 'Glimr follows the news of your subject and prepares summaries, posts and newsletter. By sharing what matters, you show the expertise around your product, without talking about yourself.',
+        text: 'Glimr follows the news of your subject and prepares summaries, posts and newsletter. By sharing what matters, you show the expertise around your product, without talking about yourself. Everything you kept can be found again in an instant, by keywords or by describing it to the AI.',
         alt: 'The prospector drops a nugget into an already well-filled jar.',
       },
       listen: {
@@ -1893,6 +1897,15 @@ export default {
     emptyScope: 'No item in this selection.',
     truncated: 'Only the {max} most recent items were read.',
     levels: { all: 'Every word', some: 'Some of the words', fuzzy: 'Close word' },
+    state: 'State:',
+    states: {
+      new: 'To sort',
+      validated: 'Validated',
+      scheduled: 'Scheduled',
+      published: 'Published',
+      rejected: 'Rejected',
+      archived: 'Archived',
+    },
     reason: 'Why: {reason}',
   },
   addItem: {
