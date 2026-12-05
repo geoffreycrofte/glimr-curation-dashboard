@@ -584,6 +584,56 @@ const routes = {
     },
   ],
 }
+// Search of the news watch: the index of a scope and an AI search already answered.
+const searchIndex = [
+  ...titles.map(([title, kind], i) => ({
+    item_id: `i${i}`,
+    status: i < 4 ? 'published' : 'validated',
+    kind,
+    title,
+    canonical_url: `https://example.org/${i}`,
+    date: h(-30 - i * 24),
+    summaries: [
+      {
+        lang: 'fr',
+        summary: `Résumé de « ${title} » : ce que l’article apporte et à qui il s’adresse.`,
+      },
+    ],
+  })),
+  {
+    item_id: 'i9',
+    status: 'published',
+    kind: 'tool',
+    title: 'shot-scraper : des captures d’écran de pages web en ligne de commande',
+    canonical_url: 'https://github.com/simonw/shot-scraper',
+    date: h(-24 * 40),
+    summaries: [
+      {
+        lang: 'fr',
+        summary:
+          'Outil open source sur GitHub qui automatise les captures d’écran de pages, utile pour documenter un audit.',
+      },
+    ],
+  },
+]
+const aiSearch = {
+  id: 's1',
+  status: 'done',
+  error: null,
+  result: { searched: 7, truncated: false },
+  items: [
+    {
+      ...searchIndex[6],
+      summaries: undefined,
+      reason: 'Outil hébergé sur GitHub qui fait des captures d’écran de pages web.',
+    },
+    {
+      ...searchIndex[2],
+      summaries: undefined,
+      reason: 'Outil de test qui documente les problèmes, sans capture d’écran.',
+    },
+  ],
+}
 async function shoot(page, name, path, opts = {}) {
   // A page left open: the clock moves on by this many minutes after loading.
   if (opts.laterMinutes) await page.clock.install()
@@ -613,6 +663,19 @@ async function shoot(page, name, path, opts = {}) {
     await page.waitForTimeout(600)
     await field.evaluate((el) => el.closest('form, section')?.scrollIntoView())
   }
+  // Opens the search drawer, types keywords or asks the AI.
+  if (opts.search) {
+    await page.locator('button.search-trigger').click()
+    await page.waitForTimeout(300)
+    if (opts.search.ai) {
+      await page.getByRole('tab', { name: 'Recherche IA' }).click()
+      await page.locator('.search-drawer textarea').fill(opts.search.ai)
+      await page.getByRole('button', { name: 'Chercher' }).click()
+    } else if (opts.search.keywords) {
+      await page.locator('.search-drawer input[type="search"]').fill(opts.search.keywords)
+    }
+    await page.waitForTimeout(600)
+  }
   if (opts.scroll) await page.evaluate((y) => scrollTo(0, y), opts.scroll)
   await page.screenshot({ path: `${out}/${name}.png`, fullPage: !opts.viewport })
 }
@@ -624,6 +687,24 @@ async function shoot(page, name, path, opts = {}) {
     ['curation', '/t/t1/curation'],
     ['curation-validated', '/t/t1/curation?status=validated'],
     ['curation-scheduled', '/t/t1/curation?status=scheduled'],
+    [
+      'curation-search',
+      '/t/t1/curation',
+      { viewport: true, search: { keywords: 'outil captures' } },
+    ],
+    [
+      'curation-search-typo',
+      '/t/t1/curation',
+      { viewport: true, search: { keywords: 'acessibility' } },
+    ],
+    [
+      'curation-search-ai',
+      '/t/t1/curation',
+      {
+        viewport: true,
+        search: { ai: 'un outil GitHub qui permettait de faire des captures d’écran' },
+      },
+    ],
     ['item', '/t/t1/items/i1'],
     ['item-new', '/t/t1/items/i0'],
     ['engagement', '/t/t1/engagement'],
@@ -768,6 +849,9 @@ async function shoot(page, name, path, opts = {}) {
                 ? [{ ...conv(2), status: 'published', replied_at: h(-26) }]
                 : []
       }
+      if (p === '/api/topics/t1/search-index') body = searchIndex
+      if (p === '/api/topics/t1/item-searches') body = { id: 's1', status: 'pending' }
+      if (p === '/api/topics/t1/item-searches/s1') body = aiSearch
       if (p === '/api/topics/t1/conversations/replies-week') body = { hackernews: 3, bluesky: 1 }
       if (p === '/api/topics/t1/counts')
         body =

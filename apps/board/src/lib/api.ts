@@ -23,6 +23,7 @@ import type {
   WorkspacePlan,
   PublicPlan,
   BillingInterval,
+  SearchScope,
 } from '@glimr/shared'
 import { supabase } from './supabase'
 
@@ -62,6 +63,25 @@ type ItemFields =
   'canonical_url' | 'title' | 'source_lang' | 'origin' | 'published_at' | 'discovered_at'
 /** Shape returned by GET /topics/:id/items (item fields nested under `item`). */
 type ItemRow = Omit<BoardItem, ItemFields> & { item: Pick<BoardItem, ItemFields> }
+
+/** An item as the search reads it: GET /topics/:id/search-index. */
+export interface SearchIndexItem {
+  item_id: string
+  status: ItemTopicStatus
+  kind: ItemKind | null
+  title: string
+  canonical_url: string
+  date: string | null
+  summaries: { lang: string; summary: string }[]
+}
+
+export interface AiSearchResult {
+  id: string
+  status: 'pending' | 'done' | 'failed'
+  error: string | null
+  result: { searched: number; truncated: boolean } | null
+  items: (Omit<SearchIndexItem, 'summaries'> & { reason: string })[]
+}
 
 /** feed_key: random part of the public feed addresses; null when the feeds are off. */
 export type TopicWithConfig = Topic & { config: TopicConfig; feed_key: string | null }
@@ -588,6 +608,16 @@ export const api = {
       result: { style_rules: string; post_rules: string } | null
       error: string | null
     }>(`/topics/${topicId}/voice-analyses/${id}`),
+  /** What the keyword search reads of the items of a scope (searched in the board). */
+  searchIndex: (topicId: string, scope: SearchScope) =>
+    request<SearchIndexItem[]>(`/topics/${topicId}/search-index?scope=${scope}`),
+  aiSearch: (topicId: string, input: { query: string; scope: SearchScope; ui_lang: 'fr' | 'en' }) =>
+    request<{ id: string; status: string }>(
+      `/topics/${topicId}/item-searches`,
+      json('POST', input),
+    ),
+  aiSearchResult: (topicId: string, id: string) =>
+    request<AiSearchResult>(`/topics/${topicId}/item-searches/${id}`),
   zernioPlatform: (workspaceId: string) =>
     request<ZernioPlatformLink>(`/workspaces/${workspaceId}/zernio-platform`),
   connectZernioPlatform: (workspaceId: string, platform: 'linkedin' | 'facebook') =>
