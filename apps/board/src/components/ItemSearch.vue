@@ -218,7 +218,7 @@ const statusLabel = (status: string) => {
 
 <template>
   <DialogRoot v-model:open="open">
-    <DialogTrigger class="icon-button search-trigger" :aria-label="t('search.open')">
+    <DialogTrigger class="button search-trigger" :aria-label="t('search.open')">
       <Icon name="search" />
     </DialogTrigger>
     <DialogPortal>
@@ -408,9 +408,11 @@ const statusLabel = (status: string) => {
 </template>
 
 <style scoped>
-/* By the "Add a link" button, at the end of the page head. */
+/* By the "Add a link" button, at the end of the page head: the same button, round. */
 .search-trigger {
+  width: 2.75rem;
   margin-inline-start: auto;
+  padding: 0;
 }
 
 .search-head {
