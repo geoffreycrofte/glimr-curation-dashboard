@@ -1739,13 +1739,13 @@ export default {
     },
   },
   landing: {
-    title: 'Glimr: wash the news, keep the nuggets',
+    title: 'Glimr: make your subject shine',
     how: 'How it works',
     pricing: 'Pricing',
     login: 'Sign in',
     hero: {
-      title: 'Wash the news, keep the nuggets.',
-      lead: 'Glimr makes your product or your expertise known. It pans the news of your subject, spots the conversations where you can help and prepares your posts, in your languages. You keep the nuggets.',
+      title: 'Make your subject shine.',
+      lead: 'Glimr makes your product or your expertise known. It sorts the news of your subject, spots the conversations where you can help and prepares your posts, in your languages. Glimr sifts the sand, you keep the gold.',
       invite: 'Invitation only for now.',
       alt: 'A smiling prospector holds his pan: in the wet sand, a big nugget shines.',
     },

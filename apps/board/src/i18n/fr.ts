@@ -1766,13 +1766,13 @@ export default {
     },
   },
   landing: {
-    title: 'Glimr : la veille lavée, les pépites gardées',
+    title: 'Glimr : faites briller votre sujet',
     how: 'Comment ça marche',
     pricing: 'Tarifs',
     login: 'Se connecter',
     hero: {
-      title: 'Lavez la veille, gardez les pépites.',
-      lead: 'Glimr fait connaître votre produit ou votre expertise. Il lave la veille de votre sujet, repère les conversations où vous pouvez aider et prépare vos posts, dans vos langues. Vous gardez les pépites.',
+      title: 'Faites briller votre sujet.',
+      lead: 'Glimr fait connaître votre produit ou votre expertise. Il trie la veille de votre sujet, repère les conversations où vous pouvez aider et prépare vos posts, dans vos langues. Le sable pour Glimr, les pépites pour vous.',
       invite: 'Sur invitation pour l’instant.',
       alt: 'Un orpailleur souriant tient sa batée : au milieu du sable mouillé, une grosse pépite brille.',
     },
