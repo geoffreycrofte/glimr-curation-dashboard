@@ -16,6 +16,7 @@ import { newsletter } from './routes/newsletter'
 import { onboarding } from './routes/onboarding'
 import { compositions } from './routes/compositions'
 import { voice } from './routes/voice'
+import { search } from './routes/search'
 import { series } from './routes/series'
 import { zernioPlatform } from './routes/zernio-platform'
 import { topics } from './routes/topics'
@@ -75,6 +76,7 @@ app.route('/topics', diffusion)
 app.route('/topics', newsletter)
 app.route('/topics', compositions)
 app.route('/topics', voice)
+app.route('/topics', search)
 app.route('/topics', series)
 app.route('/topics/:topicId/sources', sources)
 app.route('/workspaces/:workspaceId/credentials', credentials)

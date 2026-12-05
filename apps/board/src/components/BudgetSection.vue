@@ -64,6 +64,7 @@ const operations = [
   'compose_search',
   'series_plan',
   'voice',
+  'item_search',
 ]
 const label = (operation: string) =>
   t(`settings.operations.${operations.includes(operation) ? operation : 'other'}`)

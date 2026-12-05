@@ -37,6 +37,7 @@ import {
   IconSparkles,
   IconTrash,
   IconWriting,
+  IconX,
 } from '@tabler/icons-vue'
 import {
   isNetworkLogo,
@@ -73,6 +74,7 @@ const ICONS = {
   refresh: IconRefresh,
   rss: IconRss,
   search: IconSearch,
+  x: IconX,
   send: IconSend,
   settings: IconSettings,
   sparkles: IconSparkles,

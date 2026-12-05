@@ -6,6 +6,7 @@ import { useQuery } from '@pinia/colada'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AddItemForm from '../components/AddItemForm.vue'
+import ItemSearch from '../components/ItemSearch.vue'
 import ItemList from '../components/ItemList.vue'
 import ScheduledPanel from '../components/ScheduledPanel.vue'
 import { api } from '../lib/api'
@@ -71,7 +72,10 @@ const curationOff = computed(() => topic.value?.config.modules.curation === fals
   <!-- Heading and the page's own action on one row; the form opens under them. -->
   <div class="page-head">
     <h1 tabindex="-1">{{ t('board.heading', { topic: topicName }) }}</h1>
-    <AddItemForm v-if="!curationOff" :topic-id="topicId" />
+    <template v-if="!curationOff">
+      <ItemSearch :topic-id="topicId" />
+      <AddItemForm :topic-id="topicId" />
+    </template>
   </div>
   <p v-if="curationOff" class="notice" role="note">
     {{ t('modules.curationOff') }}

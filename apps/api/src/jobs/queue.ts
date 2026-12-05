@@ -32,6 +32,7 @@ import { notifyAccessRequest } from '../access/notify'
 import { runInvitation } from '../team/invite'
 import { runOnboarding } from '../onboarding/assistant'
 import { runVoiceAnalysis } from '../voice/analyze'
+import { runAiSearch } from '../search/ai-search'
 import { runQuestionIdeas } from '../engagement/questions'
 import { runSeriesPlan } from '../series/plan'
 import { runZernioPlatform } from '../publish/platform'
@@ -81,6 +82,8 @@ export type JobMessage =
   | { type: 'generate-image'; compositionId: string; aspect?: ImageAspect }
   /** Voice rules proposed from past posts (Settings, voice). */
   | { type: 'analyze-voice'; analysisId: string }
+  /** Search of the news watch in natural language (table item_searches). */
+  | { type: 'ai-search'; searchId: string }
   /** Recurring questions of the conversations, as ideas for Création. */
   | { type: 'question-ideas'; topicId: string }
   /** Plan of a series of posts (Création). */
@@ -234,6 +237,11 @@ export async function runJob(message: JobMessage, env: Env): Promise<void> {
     case 'analyze-voice': {
       const result = await runVoiceAnalysis(db, message.analysisId, claudeComposeModel)
       console.log(JSON.stringify({ job: 'analyze-voice', result }))
+      return
+    }
+    case 'ai-search': {
+      const result = await runAiSearch(db, message.searchId, claudeComposeModel)
+      console.log(JSON.stringify({ job: 'ai-search', result }))
       return
     }
     case 'onboarding': {
