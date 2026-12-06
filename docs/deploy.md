@@ -72,4 +72,16 @@ Le Worker répond sur `https://glimr.cc` (`routes` de `apps/api/wrangler.jsonc`)
 5. **Supabase Auth** : URL du site `https://glimr.cc` ; URLs de redirection `https://glimr.cc/**` (garder l'ancienne adresse le temps de la bascule).
 6. **Services externes** : webhook Stripe sur `https://glimr.cc/api/stripe/webhook` ; domaine d'envoi `glimr.cc` vérifié dans Resend (enregistrements DNS à ajouter dans la zone) et expéditeur réglé dans l'admin ; connecteur MCP dans Claude sur `https://glimr.cc/mcp`.
 
+### Pages de newsletter sur un domaine personnalisé (Pro)
+
+Cloudflare for SaaS sur la zone `glimr.cc`. À faire une fois, dans l'ordre :
+
+1. **Cible des CNAME** : dans la zone, un enregistrement DNS `pages` proxifié (AAAA `100::`).
+2. **Cloudflare for SaaS** : SSL/TLS, Custom Hostnames, « Enable » (un moyen de paiement peut être demandé), puis régler `pages.glimr.cc` comme Fallback Origin et attendre qu'il soit « Active ». Sans cela, la route de l'étape suivante est refusée sans message.
+3. **Route du Worker** : dans la zone `glimr.cc` (pas dans la page du Worker, qui refuse ce motif), Workers Routes, Add route, route `*/*` vers le Worker `glimr`. Elle envoie au Worker les requêtes des domaines des utilisateurs ; `*.glimr.cc/*` ne suffit pas, il ne couvre que les sous-domaines de glimr.cc. À vérifier au déploiement suivant : `wrangler deploy` ne doit pas la supprimer (sinon, l'ajouter aux `routes` de `wrangler.jsonc`) ; ce point n'est pas encore vérifié. Supprimer une éventuelle route `*.glimr.cc/*`, que `*/*` couvre.
+4. **Jeton** : créer un jeton avec « Zone : Read » et « SSL and Certificates : Edit » sur `glimr.cc`, puis le saisir dans l'espace d'admin (Clés de Glimr, Cloudflare) : la vérification retrouve la zone et garde son identifiant.
+5. **Tester** avec un sous-domaine à soi sur un espace Pro : les enregistrements s'affichent dans l'onglet Page publique, le domaine passe « En ligne » une fois le certificat émis.
+
+Sans jeton, les domaines saisis restent enregistrés avec l'erreur « pas encore ouverts » et sont créés à la vérification suivante.
+
 Le Worker s'appelle `glimr` depuis le 2026-11-22 (ancien nom `pann`) : le premier déploiement crée un nouveau Worker et ses files `glimr-jobs`. **Supprimer ensuite le Worker `pann`** (Workers et Pages, `pann`, Paramètres, Supprimer) : tant qu'il existe, ses tâches planifiées tournent en double (collecte, publication).

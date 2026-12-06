@@ -552,6 +552,9 @@ export default {
     accounts: '{n} compte LinkedIn ou Facebook | {n} comptes LinkedIn ou Facebook',
     members: 'Seul dans l’espace | {n} personnes dans l’espace',
     images: '{n} image générée par IA par mois | {n} images générées par IA par mois',
+    page: 'Page publique de la newsletter, avec ses archives',
+    pageBranding: 'Page de newsletter à vos couleurs',
+    customDomain: 'Page de newsletter à vos couleurs, sur votre domaine, sans mention Glimr',
     everything: 'Veille, conversations, Création, calendrier, newsletter et flux',
     ask: 'Demander un accès',
     fromProfile: 'Choisir dans mon profil',
@@ -1116,6 +1119,19 @@ export default {
       'Aucun flux RSS ou Atom n’est déclaré sur cette page. Cherchez l’adresse du flux sur le site et collez-la directement.',
     declared_feed_invalid: 'La page déclare un flux, mais il n’est pas au format RSS ou Atom.',
     invalid_config: 'Configuration de la source invalide.',
+    page_slug_taken: 'Cette adresse est déjà prise par une autre page. Choisissez-en une autre.',
+    page_slug_invalid:
+      'Adresse invalide : des mots en minuscules séparés par des tirets, 3 caractères au moins.',
+    doi_template_missing:
+      'Choisissez l’e-mail de confirmation Brevo de la page publique (Réglages, Page publique).',
+    plan_custom_domain: 'Votre propre domaine vient avec l’offre Pro.',
+    domain_invalid:
+      'Domaine invalide : un sous-domaine comme news.votresite.com, en minuscules, hors glimr.cc.',
+    domain_taken: 'Ce domaine est déjà utilisé par une autre page.',
+    domain_unavailable:
+      'Les domaines personnalisés ne sont pas encore ouverts sur Glimr. Votre domaine est enregistré : il sera créé dès leur ouverture.',
+    domain_failed:
+      'Cloudflare n’a pas pu valider ce domaine ou émettre son certificat. Vérifiez les enregistrements, puis relancez la vérification.',
     unexpected: 'Erreur inattendue.',
     feed_exists: 'Ce flux est déjà une source de ce thème.',
     not_a_member: 'Cette personne n’est pas membre de l’espace de travail.',
@@ -1318,6 +1334,11 @@ export default {
         name: 'Stripe',
         purpose:
           'Paiement des abonnements. Clé secrète (sk_…), ou une clé restreinte avec Checkout, Billing portal, Customers et Subscriptions.',
+      },
+      cloudflare: {
+        name: 'Cloudflare',
+        purpose:
+          'Domaines personnalisés des pages de newsletter (offre Pro), avec Cloudflare for SaaS sur la zone glimr.cc. Jeton avec les droits Zone : Read et SSL and Certificates : Edit sur glimr.cc.',
       },
       stripe_webhook: {
         name: 'Stripe, webhook',
@@ -2450,10 +2471,86 @@ export default {
       voice: 'Voix et rédaction',
       publishing: 'Publication',
       newsletter: 'Newsletter',
+      page: 'Page publique',
       feed: 'Flux publics',
       conversations: 'Conversations',
       compose: 'Création',
       budget: 'Budget',
+    },
+    page: {
+      title: 'Page publique de la newsletter',
+      intro:
+        'Une page à partager avec vos abonnés : le nom et la présentation de la newsletter, un formulaire d’inscription et les envois précédents. Une page par langue, en ligne dès qu’une liste est choisie pour cette langue.',
+      enabled: 'Mettre la page en ligne',
+      slug: 'Adresse de la page',
+      slugHint:
+        'Des mots en minuscules séparés par des tirets, 3 caractères au moins. L’adresse est unique sur Glimr : si elle change, l’ancienne ne fonctionne plus.',
+      langs: 'Langues',
+      noList: 'Pas de liste',
+      chooseList: 'Choisir la liste (onglet Newsletter)',
+      online: 'En ligne',
+      offline: 'Hors ligne',
+      open: 'Ouvrir la page en {lang}',
+      copy: 'Copier l’adresse',
+      copied: 'Adresse copiée.',
+      signup: 'Inscriptions',
+      noKey: 'Ajoutez la clé de votre service de newsletter pour afficher le formulaire :',
+      doiTemplate: 'E-mail de confirmation (Brevo)',
+      noTemplate: 'Aucun : pas de formulaire',
+      doiTemplateHint:
+        "Brevo envoie ce modèle pour confirmer l’adresse avant de l’ajouter à la liste (double opt-in). Créez dans Brevo un modèle de confirmation qui contient le lien {'{'}{'{'} params.DOIurl {'}'}{'}'}, puis actualisez les listes depuis la page Connexions.",
+      sendfoxHint:
+        'SendFox ajoute l’adresse directement à la liste de la langue, sans e-mail de confirmation.',
+      privacy: 'Politique de confidentialité',
+      privacyHint:
+        'Lien affiché sous le formulaire. Vous êtes responsable de la liste de vos abonnés : indiquez comment vous utilisez leurs adresses.',
+      protection:
+        'Le formulaire est protégé contre les robots (champ piège, délai minimal, nombre d’inscriptions limité).',
+      description: 'Présentation de la newsletter ({lang})',
+      descriptionHint:
+        'Affichée sous le nom, et reprise quand la page est partagée sur les réseaux. Le nom vient de l’onglet Newsletter.',
+      look: 'Apparence',
+      lookHint:
+        'Le logo et la couleur d’accent viennent de l’apparence de la newsletter. Ajoutez ici une image de couverture et vos liens.',
+      cover: 'Image de couverture',
+      coverHint:
+        'Une image large en https, en haut de la page. Elle est décorative : évitez d’y mettre du texte.',
+      links: 'Vos liens (site, réseaux)',
+      linksHint: 'Une adresse en https par ligne, {max} au plus. Les réseaux connus sont nommés.',
+      brandingLocked:
+        'Sur votre offre, la page garde l’apparence neutre de Glimr. Le logo, la couleur, la couverture et vos liens viennent avec l’offre Essentielle.',
+      seeOffers: 'Voir les offres',
+      mentionOn:
+        'La mention « Proposé avec soin par Glimr.cc » s’affiche en bas de la page. Elle disparaît avec l’offre Pro.',
+      mentionOff: 'Votre offre retire la mention Glimr du bas de la page.',
+      domain: 'Votre propre domaine',
+      domainIntro:
+        'Votre page à votre adresse, par exemple news.votresite.com : ajoutez chez votre hébergeur de noms de domaine un enregistrement CNAME vers {target}. Glimr s’occupe du certificat HTTPS.',
+      domainLabel: 'Domaine',
+      domainHint:
+        'Un sous-domaine (news.votresite.com) : la racine d’un domaine ne peut pas pointer vers Glimr. La page répond à la racine de ce domaine, dans chaque langue.',
+      domainAdd: 'Ajouter le domaine',
+      domainChange: 'Changer de domaine',
+      domainSaved: 'Domaine enregistré. Ajoutez maintenant les enregistrements ci-dessous.',
+      domainChecking: 'Vérification lancée.',
+      domainRemoved: 'Domaine retiré.',
+      domainStatus: {
+        pending: 'En attente des enregistrements',
+        active: 'En ligne',
+        failed: 'Échec de la vérification',
+        removing: 'Retrait en cours',
+      },
+      domainCheckedAt: 'Vérifié le {date}',
+      domainRecords: 'À ajouter chez votre hébergeur de noms de domaine :',
+      domainRecordsCaption: 'Enregistrements DNS à ajouter',
+      recordType: 'Type',
+      recordName: 'Nom',
+      recordValue: 'Valeur',
+      domainDelay:
+        'La prise en compte peut prendre de quelques minutes à quelques heures. Glimr vérifie toutes les heures ; vous pouvez aussi relancer la vérification.',
+      domainCheck: 'Vérifier maintenant',
+      domainRemove: 'Retirer le domaine',
+      domainLocked: 'Votre propre domaine vient avec l’offre Pro.',
     },
     criteria: 'Critères de pertinence',
     criteriaHint:

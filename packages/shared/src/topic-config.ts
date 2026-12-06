@@ -23,6 +23,9 @@ import {
 import { NEWSLETTER_PROVIDERS } from './providers'
 import { domainSchema } from './source-config'
 
+/** Links to the author's other places on a newsletter page, at most. */
+export const PAGE_MAX_LINKS = 6
+
 /** Interval bounds, in hours: 1 hour to 90 days. */
 export const MIN_INTERVAL_HOURS = 1
 export const MAX_INTERVAL_HOURS = 2160
@@ -330,6 +333,33 @@ export const topicConfigSchema = z.object({
         .default({}),
       /** Items grouped under the content kinds of the topic, in their order. */
       group_by_kind: z.boolean().default(false),
+    })
+    .prefault({}),
+  /**
+   * Public page of the newsletter (/n/<topics.page_slug>/<lang>): what it is, a sign-up
+   * form and the past issues. One page per output language, shown once that language
+   * has its list. Logo and accent color come from the newsletter look; they, the cover
+   * and the links only show on offers with page branding (PLAN_FEATURES).
+   */
+  page: z
+    .object({
+      enabled: z.boolean().default(false),
+      /** What the newsletter brings, in each language (under its name). */
+      description: localizedText(600),
+      /** Wide https image at the top of the page; decorative (alt=""). */
+      cover_url: z.union([z.url({ protocol: /^https$/ }), z.literal('')]).default(''),
+      /** The author's other places (site, networks), shown as links at the bottom. */
+      links: z
+        .array(z.url({ protocol: /^https$/ }))
+        .max(PAGE_MAX_LINKS)
+        .default([]),
+      /** The author's privacy policy, linked from the consent sentence of the form. */
+      privacy_url: z.union([z.url({ protocol: /^https?$/ }), z.literal('')]).default(''),
+      /**
+       * Brevo: template of the confirmation email (double opt-in). Without one, Brevo
+       * sign-ups are refused: Brevo needs it to confirm the address.
+       */
+      brevo_doi_template_id: z.number().int().positive().nullable().default(null),
     })
     .prefault({}),
   /**

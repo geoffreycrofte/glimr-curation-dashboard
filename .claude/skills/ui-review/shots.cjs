@@ -10,6 +10,14 @@ const config = {
   output_langs: ['fr', 'en'],
   modules: { curation: true, engagement: true, compose: true },
   compose: { mode: 'notes', posts_per_day: 1, slots: ['12:00'] },
+  page: {
+    enabled: true,
+    description: { fr: 'Chaque vendredi, le meilleur de l’accessibilité numérique.', en: '' },
+    cover_url: '',
+    links: ['https://www.linkedin.com/in/someone'],
+    privacy_url: '',
+    brevo_doi_template_id: null,
+  },
   engagement: { ...raw.engagement, weekly_replies: 3 },
   channels: [
     { channel: 'linkedin', account_id: 'li', langs: ['fr', 'en'] },
@@ -282,7 +290,7 @@ const routes = {
     is_platform_admin: true,
   },
   '/api/topics': [topic, { ...topic, id: 't2', slug: 'glimr', name_fr: 'Glimr', name_en: 'Glimr' }],
-  '/api/topics/t1': { ...topic, config, feed_key: 'k' },
+  '/api/topics/t1': { ...topic, config, feed_key: 'k', page_slug: 'veille-a11y' },
   '/api/topics/t1/queue': queue,
   '/api/topics/t2': {
     ...topic,
@@ -737,6 +745,8 @@ async function shoot(page, name, path, opts = {}) {
     ['settings-product', '/t/t1/settings?tab=product'],
     ['settings-voice', '/t/t1/settings?tab=voice'],
     ['settings-newsletter', '/t/t1/settings?tab=newsletter'],
+    ['settings-page', '/t/t1/settings?tab=page'],
+    ['settings-page-pro', '/t/t1/settings?tab=page', { team: true }],
     ['settings-feed', '/t/t1/settings?tab=feed'],
     ['settings-conversations', '/t/t1/settings?tab=conversations'],
     ['settings-compose', '/t/t1/settings?tab=compose'],
@@ -909,6 +919,21 @@ async function shoot(page, name, path, opts = {}) {
           body = [{ user_id: 'u1', email: 'g@example.org', role: 'owner', is_me: true }]
         if (p === '/api/workspaces/w1/invitations')
           body = [{ id: 'i1', email: 'camille@example.org', created_at: h(-2), error: null }]
+        if (p === '/api/topics/t1/page-domain')
+          body = {
+            hostname: 'news.example.org',
+            status: 'pending',
+            records: [
+              { type: 'CNAME', name: 'news.example.org', value: 'pages.glimr.cc' },
+              {
+                type: 'TXT',
+                name: '_cf-custom-hostname.news.example.org',
+                value: '5cc07c04-ea62-4a5a-95f0-419334a875a4',
+              },
+            ],
+            error: null,
+            checked_at: h(-1),
+          }
       }
       if (body === undefined)
         body = p.includes('newsletter') ? { next_at: null, previews: [], issues: [] } : []

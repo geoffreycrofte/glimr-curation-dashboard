@@ -20,6 +20,8 @@ import {
   SOURCE_TEXT_MIN,
   type ItemTopicStatus,
   communityOf,
+  isPageSlug,
+  isCustomHostname,
   type ConversationMeta,
 } from '@glimr/shared'
 import { Hono } from 'hono'
@@ -200,7 +202,7 @@ export const topics = new Hono<AppEnv>()
   .get('/:topicId', async (c) => {
     const { data, error } = await c.var.db
       .from('topics')
-      .select(`${TOPIC_COLUMNS}, config, feed_key`)
+      .select(`${TOPIC_COLUMNS}, config, feed_key, page_slug`)
       .eq('id', c.req.param('topicId'))
       .maybeSingle()
     if (error) throw error
@@ -294,6 +296,76 @@ export const topics = new Hono<AppEnv>()
         Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0),
       ).getUTCDate(),
     })
+  })
+
+  /** Address of the newsletter's public page (/n/<slug>), unique across Glimr; null removes it. */
+  .put('/:topicId/page-slug', async (c) => {
+    const { slug } = await parseJson(z.object({ slug: z.string().trim().nullable() }), c.req.raw)
+    if (slug !== null && !isPageSlug(slug))
+      throw new HTTPException(400, { message: 'page_slug_invalid' })
+    const { data, error } = await c.var.db
+      .from('topics')
+      .update({ page_slug: slug })
+      .eq('id', c.req.param('topicId'))
+      .select('page_slug')
+      .maybeSingle()
+    if (error?.code === '23505') throw new HTTPException(409, { message: 'page_slug_taken' })
+    if (error) throw error
+    if (!data) throw new HTTPException(404, { message: 'Topic not found' })
+    return c.json(data)
+  })
+
+  /** Custom domain of the newsletter page (Pro): its state and the DNS records to add. */
+  .get('/:topicId/page-domain', async (c) => {
+    const { data, error } = await c.var.db
+      .from('page_domains')
+      .select('topic_id, hostname, status, records, error, checked_at')
+      .eq('topic_id', c.req.param('topicId'))
+      .maybeSingle()
+    if (error) throw error
+    return c.json(data)
+  })
+
+  /** Sets the domain (a new one replaces the old), then the job creates it at Cloudflare. */
+  .put('/:topicId/page-domain', async (c) => {
+    const { hostname } = await parseJson(z.object({ hostname: z.string().trim() }), c.req.raw)
+    const host = hostname.toLowerCase().replace(/\.$/, '')
+    if (!isCustomHostname(host)) throw new HTTPException(400, { message: 'domain_invalid' })
+    const topicId = c.req.param('topicId')
+    const { data: deleteId, error } = await c.var.db.rpc('set_page_domain', {
+      p_topic_id: topicId,
+      p_hostname: host,
+    })
+    if (error?.code === '23505') throw new HTTPException(409, { message: 'domain_taken' })
+    if (error?.message === 'plan_custom_domain')
+      throw new HTTPException(403, { message: 'plan_custom_domain' })
+    if (error?.code === 'P0002') throw new HTTPException(404, { message: 'Topic not found' })
+    if (error) throw error
+    await c.env.JOBS.send({ type: 'page-domain', topicId, deleteId: deleteId as string | null })
+    return c.json({ hostname: host }, 202)
+  })
+
+  /** Checks the records and the certificate again, now. */
+  .post('/:topicId/page-domain/check', async (c) => {
+    const topicId = c.req.param('topicId')
+    const { data, error } = await c.var.db
+      .from('page_domains')
+      .select('topic_id')
+      .eq('topic_id', topicId)
+      .maybeSingle()
+    if (error) throw error
+    if (!data) throw new HTTPException(404, { message: 'No domain' })
+    await c.env.JOBS.send({ type: 'page-domain', topicId })
+    return c.body(null, 202)
+  })
+
+  .delete('/:topicId/page-domain', async (c) => {
+    const topicId = c.req.param('topicId')
+    const { error } = await c.var.db.rpc('remove_page_domain', { p_topic_id: topicId })
+    if (error?.code === 'P0002') throw new HTTPException(404, { message: 'Topic not found' })
+    if (error) throw error
+    await c.env.JOBS.send({ type: 'page-domain', topicId })
+    return c.body(null, 202)
   })
 
   .patch('/:topicId/config', async (c) => {

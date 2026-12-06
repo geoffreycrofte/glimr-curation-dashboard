@@ -290,11 +290,13 @@ describe('Brevo API', () => {
     respond(
       [200, { lists: [{ id: 10, name: 'Lettre FR', totalSubscribers: 120 }], count: 1 }],
       [200, { senders: [{ id: 3, name: 'Geoffrey', email: 'g@e.org', active: true }] }],
+      [200, { count: 1, templates: [{ id: 7, name: 'Confirmation' }] }],
     )
     expect(await readBrevoAccount('k')).toEqual({
       ok: true,
       lists: [{ id: 10, name: 'Lettre FR', subscribers: 120 }],
       senders: [{ id: 3, name: 'Geoffrey', email: 'g@e.org', active: true }],
+      templates: [{ id: 7, name: 'Confirmation' }],
     })
     respond([
       401,

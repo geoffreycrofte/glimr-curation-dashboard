@@ -33,6 +33,8 @@ import { runInvitation } from '../team/invite'
 import { runOnboarding } from '../onboarding/assistant'
 import { runVoiceAnalysis } from '../voice/analyze'
 import { runAiSearch } from '../search/ai-search'
+import { runPageSignup } from '../newsletter/signup'
+import { runPageDomain } from '../newsletter/domains'
 import { runQuestionIdeas } from '../engagement/questions'
 import { runSeriesPlan } from '../series/plan'
 import { runZernioPlatform } from '../publish/platform'
@@ -82,6 +84,10 @@ export type JobMessage =
   | { type: 'generate-image'; compositionId: string; aspect?: ImageAspect }
   /** Voice rules proposed from past posts (Settings, voice). */
   | { type: 'analyze-voice'; analysisId: string }
+  /** Sign-up from a newsletter's public page (table page_signups); pageRoot: its address. */
+  | { type: 'page-signup'; signupId: string; pageRoot: string }
+  /** Custom domain of a newsletter page (Cloudflare); deleteId: an old hostname to remove. */
+  | { type: 'page-domain'; topicId: string; deleteId?: string | null }
   /** Search of the news watch in natural language (table item_searches). */
   | { type: 'ai-search'; searchId: string }
   /** Recurring questions of the conversations, as ideas for Création. */
@@ -237,6 +243,16 @@ export async function runJob(message: JobMessage, env: Env): Promise<void> {
     case 'analyze-voice': {
       const result = await runVoiceAnalysis(db, message.analysisId, claudeComposeModel)
       console.log(JSON.stringify({ job: 'analyze-voice', result }))
+      return
+    }
+    case 'page-signup': {
+      const result = await runPageSignup(db, message.signupId, message.pageRoot)
+      console.log(JSON.stringify({ job: 'page-signup', result }))
+      return
+    }
+    case 'page-domain': {
+      const result = await runPageDomain(db, message.topicId, message.deleteId)
+      console.log(JSON.stringify({ job: 'page-domain', result }))
       return
     }
     case 'ai-search': {

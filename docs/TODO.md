@@ -17,6 +17,8 @@ Décidée le 2026-11-16, arbitrée le 2026-11-17 : **tout d'un coup**, sans ver
 6. **Différenciateurs (M)** : voix de l'auteur en réglages, séries de posts, idées tirées de la veille et des conversations, contrôle d'accessibilité des posts. _Fait._
 7. **Ensuite** : élargir les réseaux de Création.
 
+- **Pages de newsletter** (2026-12-05) à vérifier en production : le nouveau routage du Worker (board, liens profonds, `/assets`), une première inscription Brevo (modèle de double confirmation, redirection après confirmation) et SendFox (format `lists[]`), puis la configuration Cloudflare for SaaS des domaines Pro (`docs/deploy.md`).
+
 ## Idées
 
 - **Offres et page de tarifs** (modèle du 2026-11-17, remplace celui du 2026-11-12 ; résumé aussi dans `docs/CONTEXT.md`, section 12) :
@@ -25,11 +27,10 @@ Décidée le 2026-11-16, arbitrée le 2026-11-17 : **tout d'un coup**, sans ver
   3. **Offre supérieure** : le même service, plus cher, avec des quotas plus élevés.
   4. **Enterprise** : sur mesure, négociée directement avec Geoffrey.
   - **Analyse de la concurrence faite** (2026-11-21) : `docs/studies/tarifs-concurrence.md`. Reste à fixer les prix et les quotas ; thèmes par offre proposés par Geoffrey : 2, 3 et 5, sur mesure au-delà. Page de tarifs : comparaison « sans Glimr / avec Glimr » à la façon d'Odoo, concurrents nommés en exemple, « tarifs relevés en 2026 » en petit.
-  - **Fait (2026-11-21 et 22)** : offre par espace et limites (admin), tokens pondérés, IA et recherche fournies par Glimr avec quota, limite de thèmes, prix, essai de 14 jours, paiement Stripe (Checkout, portail, webhook), page de tarifs. **Reste** : passer Stripe en production (clé, secret du webhook, prix).
+  - **Fait (2026-11-21 et 22)** : offre par espace et limites (admin), tokens pondérés, IA et recherche fournies par Glimr avec quota, limite de thèmes, prix, essai de 14 jours, paiement Stripe (Checkout, portail, webhook), page de tarifs. Stripe en production depuis le 2026-11-30 (clé restreinte live, secret du webhook, prix live). **Reste** : un premier paiement réel (offre « clés personnelles » depuis un espace de test, puis remboursement) pour vérifier toute la chaîne : droits de la clé restreinte (Checkout, portail, abonnements, clients), évènements envoyés au webhook, offre appliquée.
   - **Liens affiliés** (idée de Geoffrey, 2026-11-21) : surtout pour l'offre « clés personnelles », où la personne ouvre ses propres comptes. Conseiller les services que Glimr sait utiliser (Zernio, Brevo, SendFox, et Mailchimp ou d'autres services d'envoi s'ils sont ajoutés) avec un lien affilié, sur la page Connexions et dans l'onboarding : une offre peu chère, et un revenu en recommandant ces services. À vérifier pour chacun : existence d'un programme, commission, conditions (mention obligatoire du lien affilié). Mailchimp n'est pas encore pris en charge par Glimr.
 
 ## Déjà évoqué
 
 - **Zernio en mode plateforme** pour un produit SaaS : une clé Glimr, un profil Zernio par espace, boutons « Connecter » dans les réglages, facturation au compte connecté (voir zernio.com/use-cases/saas-platforms).
 - **Fiche source partagée** : les résumés d'une source réutilisés d'un thème à l'autre.
-- **Inscription à la newsletter** depuis une page publique de Glimr (double confirmation chez le service d'envoi).
