@@ -78,7 +78,7 @@ Cloudflare for SaaS sur la zone `glimr.cc`. À faire une fois, dans l'ordre :
 
 1. **Cible des CNAME** : dans la zone, un enregistrement DNS `pages` proxifié (AAAA `100::`).
 2. **Cloudflare for SaaS** : SSL/TLS, Custom Hostnames, activer, puis régler `pages.glimr.cc` comme Fallback Origin (attendre qu'il soit « active »).
-3. **Route du Worker** : Workers et Pages, `glimr`, Paramètres, Domaines et routes, ajouter la route `*/*` sur la zone `glimr.cc`. Elle envoie au Worker les requêtes des domaines des utilisateurs. À vérifier au déploiement suivant : `wrangler deploy` ne doit pas la supprimer (sinon, l'ajouter aux `routes` de `wrangler.jsonc`) ; ce point n'est pas encore vérifié.
+3. **Route du Worker** : dans la zone `glimr.cc` (pas dans la page du Worker, qui refuse ce motif), Workers Routes, Add route, route `*/*` vers le Worker `glimr`. Elle envoie au Worker les requêtes des domaines des utilisateurs ; `*.glimr.cc/*` ne suffit pas, il ne couvre que les sous-domaines de glimr.cc. À vérifier au déploiement suivant : `wrangler deploy` ne doit pas la supprimer (sinon, l'ajouter aux `routes` de `wrangler.jsonc`) ; ce point n'est pas encore vérifié.
 4. **Jeton** : créer un jeton avec « Zone : Read » et « SSL and Certificates : Edit » sur `glimr.cc`, puis le saisir dans l'espace d'admin (Clés de Glimr, Cloudflare) : la vérification retrouve la zone et garde son identifiant.
 5. **Tester** avec un sous-domaine à soi sur un espace Pro : les enregistrements s'affichent dans l'onglet Page publique, le domaine passe « En ligne » une fois le certificat émis.
 
