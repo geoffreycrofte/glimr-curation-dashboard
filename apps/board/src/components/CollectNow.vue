@@ -1,26 +1,29 @@
 <script setup lang="ts">
 /**
- * Empty state of the lists to sort (curation, engagement): rather than an empty page,
- * collect every active source of the tool now. One collection at a time (the button is
- * disabled while one runs, including one started elsewhere), as a collection can cost
- * (Exa searches, sorting by AI). Without sources it leads to them; paused, to the overview.
- * Outcomes are announced through the list's live region (`announce`): once items arrive,
- * this empty state is gone.
+ * A tool's collection (news watch, conversations), above its lists: start one now, watch
+ * it run (the sources are read, then the AI sorts what came), then read what it brought.
+ * The report comes from the API (sources and items of the run), so it survives a reload
+ * and says where items went: to sort, archived under the threshold, waiting for the AI.
+ * One collection at a time: the button waits while one runs, wherever it was started.
  */
-import type { Source, TopicModule } from '@glimr/shared'
+import type { LastRun, Source, TopicModule } from '@glimr/shared'
+import { runPending } from '@glimr/shared'
 import { useQuery, useQueryCache } from '@pinia/colada'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../lib/api'
+import { describeError } from '../lib/errors'
+import { settingsLocation } from '../lib/settings-scope'
 import { useTopicSummary } from '../lib/topic-summary'
 import Icon from './Icon.vue'
+import SearchScene from './SearchScene.vue'
 
 const props = defineProps<{
   topicId: string
   module: Extract<TopicModule, 'curation' | 'engagement'>
 }>()
 const emit = defineEmits<{ announce: [message: string] }>()
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const queryCache = useQueryCache()
 const { topic } = useTopicSummary(() => props.topicId)
 
@@ -28,112 +31,116 @@ const { data: sources, isPending } = useQuery({
   key: () => ['sources', props.topicId, props.module],
   query: () => api.sources(props.topicId, props.module),
 })
-const active = computed(() => (sources.value ?? []).filter((s) => s.active))
-/** The sources of this tool: its own sub-tab in the settings (conversations apart). */
-const sourcesLink = computed(() => ({
-  name: 'settings',
+const active = computed(() => (sources.value ?? []).filter((s: Source) => s.active))
+const { data: run, refetch } = useQuery({
+  key: () => ['last-run', props.topicId, props.module],
+  query: () => api.lastRun(props.topicId, props.module),
+})
+
+const sourcesLink = computed(() =>
+  settingsLocation(props.topicId, props.module === 'curation' ? 'sources' : 'searches'),
+)
+const thresholdLink = computed(() =>
+  settingsLocation(props.topicId, props.module === 'curation' ? 'triage' : 'conversations'),
+)
+const archivedLink = computed(() => ({
+  name: props.module === 'curation' ? 'board' : 'engagement',
   params: { topicId: props.topicId },
-  query: { tab: 'sources', ...(props.module === 'engagement' ? { sub: 'conversations' } : {}) },
+  query: { status: 'archived' },
 }))
 const paused = computed(() => topic.value?.active === false)
+const threshold = computed(() =>
+  props.module === 'curation'
+    ? topic.value?.config.ai.relevance_threshold
+    : topic.value?.config.engagement.threshold,
+)
 
-function pending(source: Source): boolean {
-  if (!source.run_requested_at) return false
-  return !source.last_run_at || Date.parse(source.run_requested_at) > Date.parse(source.last_run_at)
-}
 const starting = ref(false)
-const running = computed(() => starting.value || active.value.some(pending))
+const stage = computed<'search' | 'sort' | null>(() => {
+  if (starting.value || run.value?.stage === 'collecting') return 'search'
+  if (run.value?.stage === 'sorting') return 'sort'
+  // Asked from elsewhere (a source's "collect now"): already running.
+  if (active.value.some(runPending)) return 'search'
+  return null
+})
+const running = computed(() => stage.value !== null)
 
+// While it runs, the report is read again every few seconds; once done, the lists too.
 const POLL_MS = 2500
-const POLL_LIMIT_MS = 120_000
-/** Shown under the text; also announced. */
-const message = ref('')
-let startedAt = 0
-let watching = false
 let poller: ReturnType<typeof setInterval> | undefined
-
-function stop() {
-  clearInterval(poller)
-  poller = undefined
-}
-function poll() {
-  if (poller) return
-  poller = setInterval(() => {
-    if (Date.now() - startedAt > POLL_LIMIT_MS) {
-      stop()
-      watching = false
-      say(t('collect.slow'))
-      return
+watch(
+  running,
+  (now, before) => {
+    clearInterval(poller)
+    poller = undefined
+    if (now) {
+      poller = setInterval(() => {
+        void refetch()
+        void queryCache.invalidateQueries({ key: ['sources', props.topicId, props.module] })
+      }, POLL_MS)
+    } else if (before) {
+      const key = props.module === 'curation' ? 'items' : 'conversations'
+      void queryCache.invalidateQueries({ key: [key, props.topicId] })
+      if (run.value) emit('announce', summary(run.value))
     }
-    void queryCache.invalidateQueries({ key: ['sources', props.topicId, props.module] })
-  }, POLL_MS)
-}
-onBeforeUnmount(stop)
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => clearInterval(poller))
 
-function say(text: string) {
-  message.value = text
-  emit('announce', text)
-}
-
-async function run() {
+const failedToStart = ref(false)
+async function start() {
   if (running.value || !active.value.length) return
   starting.value = true
-  message.value = ''
+  failedToStart.value = false
   try {
     await Promise.all(active.value.map((s) => api.collectNow(props.topicId, s.id)))
-    startedAt = Date.now()
-    watching = true
-    say(t('collect.running'))
-    await queryCache.invalidateQueries({ key: ['sources', props.topicId, props.module] })
-    poll()
+    emit('announce', t(`collect.stage.search.${props.module}`))
+    await Promise.all([
+      refetch(),
+      queryCache.invalidateQueries({ key: ['sources', props.topicId, props.module] }),
+    ])
   } catch {
-    say(t('collect.failedToStart'))
+    failedToStart.value = true
+    emit('announce', t('collect.failedToStart'))
   } finally {
     starting.value = false
   }
 }
 
-// A collection started elsewhere (settings, the overview after creation): follow it too.
-watch(
-  active,
-  async (list) => {
-    if (list.some(pending)) {
-      if (!watching) {
-        watching = true
-        startedAt = Date.now()
-      }
-      return poll()
-    }
-    if (!watching) return
-    watching = false
-    stop()
-    // The run that served the request (server clocks on both sides).
-    const served = list.filter(
-      (s) =>
-        s.run_requested_at &&
-        s.last_run_at &&
-        Date.parse(s.last_run_at) >= Date.parse(s.run_requested_at),
+/** "5 minutes ago", in the interface language. */
+function ago(iso: string): string {
+  const seconds = Math.round((Date.parse(iso) - Date.now()) / 1000)
+  const format = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' })
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['day', 86_400],
+    ['hour', 3_600],
+    ['minute', 60],
+  ]
+  for (const [unit, size] of units)
+    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit)
+  return format.format(0, 'minute')
+}
+
+const m = computed(() => props.module)
+/** One sentence for the live region: what the run brought, and where it went. */
+function summary(r: LastRun): string {
+  const parts = [t(`collect.report.found.${m.value}`, { found: r.found, added: r.added }, r.added)]
+  if (r.kept) parts.push(t(`collect.report.kept.${m.value}`, { count: r.kept }, r.kept))
+  if (r.archived)
+    parts.push(
+      t(
+        `collect.report.archivedUnder.${m.value}`,
+        { count: r.archived, threshold: threshold.value, best: r.best_score ?? 0 },
+        r.archived,
+      ),
     )
-    const added = served.reduce(
-      (sum, s) =>
-        sum + (s.last_run_stats ? s.last_run_stats.linked + s.last_run_stats.reopened : 0),
-      0,
-    )
-    const failed = served.filter((s) => s.last_error).length
-    const key = props.module === 'curation' ? 'items' : 'conversations'
-    say(
-      failed
-        ? t('collect.doneWithErrors', { failed }, failed)
-        : t(`collect.done.${props.module}`, { count: added }, added),
-    )
-    await queryCache.invalidateQueries({ key: [key, props.topicId] })
-  },
-  { immediate: true },
-)
+  return parts.join(' ')
+}
 </script>
 
 <template>
-  <div class="collect">
+  <section class="collect" :aria-label="t(`collect.label.${module}`)">
     <p v-if="isPending">{{ t('board.loading') }}</p>
     <template v-else-if="paused">
       <p>{{ t('collect.paused') }}</p>
@@ -146,28 +153,85 @@ watch(
       <p>{{ t(`collect.noSources.${module}`) }}</p>
       <RouterLink class="button" data-size="small" :to="sourcesLink">
         <Icon name="plus" :size="16" />
-        {{ t('collect.addSources') }}
+        {{ t(`collect.addSources.${module}`) }}
       </RouterLink>
     </template>
-    <template v-else>
-      <p>{{ t(`collect.empty.${module}`) }}</p>
-      <div class="actions">
-        <button
-          type="button"
-          class="button"
-          data-variant="primary"
-          :aria-disabled="running || undefined"
-          @click="run"
-        >
-          <Icon name="refresh" :size="16" />
-          {{ running ? t('collect.running') : t('collect.run') }}
-        </button>
-        <RouterLink :to="sourcesLink">{{ t('collect.manageSources') }}</RouterLink>
+
+    <!-- Running: the picture of the stage, and the stage in words. -->
+    <div v-else-if="stage" class="running">
+      <SearchScene :stage="stage" />
+      <div class="running-text">
+        <p class="stage">{{ t(`collect.stage.${stage}.${module}`) }}</p>
+        <p class="hint">{{ t('collect.stageHint') }}</p>
       </div>
-      <!-- Announced by the list (live region); shown here for everyone. -->
-      <p v-if="message && !running" class="hint">{{ message }}</p>
+    </div>
+
+    <template v-else>
+      <div v-if="run && run.stage === 'done' && run.finished_at" class="report">
+        <p class="report-title">
+          {{ t(`collect.report.title.${module}`, { when: ago(run.finished_at) }) }}
+        </p>
+        <p>
+          {{
+            t(`collect.report.found.${module}`, { found: run.found, added: run.added }, run.added)
+          }}
+          <template v-if="!run.added">{{ t(`collect.report.nothingNew.${module}`) }}</template>
+        </p>
+        <ul class="outcomes">
+          <li v-if="run.kept">
+            <Icon name="list-check" :size="16" />
+            {{ t(`collect.report.kept.${module}`, { count: run.kept }, run.kept) }}
+          </li>
+          <li v-if="run.archived">
+            <Icon name="inbox" :size="16" />
+            <span>
+              {{
+                t(
+                  `collect.report.archivedUnder.${module}`,
+                  { count: run.archived, threshold, best: run.best_score ?? 0 },
+                  run.archived,
+                )
+              }}
+              <RouterLink :to="archivedLink">{{
+                t(`collect.report.seeArchived.${module}`)
+              }}</RouterLink>
+              ·
+              <RouterLink :to="thresholdLink">{{ t('collect.report.adjust') }}</RouterLink>
+            </span>
+          </li>
+          <li v-if="run.waiting">
+            <Icon name="clock" :size="16" />
+            <span>
+              {{ t(`collect.report.waiting.${module}`, { count: run.waiting }, run.waiting) }}
+              <RouterLink to="/connections">{{ t('collect.report.checkKey') }}</RouterLink>
+            </span>
+          </li>
+          <li v-if="run.failed" data-tone="danger">
+            <Icon name="alert-circle" :size="16" />
+            {{ t(`collect.report.failed.${module}`, { count: run.failed }, run.failed) }}
+          </li>
+          <li v-for="e in run.errors" :key="e.id" data-tone="danger">
+            <Icon name="alert-circle" :size="16" />
+            {{
+              t('collect.report.sourceError', {
+                label: e.label,
+                error: describeError(e.error, t).text,
+              })
+            }}
+          </li>
+        </ul>
+      </div>
+      <p v-else>{{ t(`collect.empty.${module}`) }}</p>
+      <div class="actions">
+        <button type="button" class="button" data-variant="primary" @click="start">
+          <Icon name="refresh" :size="16" />
+          {{ t(`collect.run.${module}`) }}
+        </button>
+        <RouterLink :to="sourcesLink">{{ t(`collect.manageSources.${module}`) }}</RouterLink>
+      </div>
+      <p v-if="failedToStart" class="error">{{ t('collect.failedToStart') }}</p>
     </template>
-  </div>
+  </section>
 </template>
 
 <style scoped>
@@ -175,7 +239,8 @@ watch(
   display: grid;
   justify-items: start;
   gap: var(--space-3);
-  padding: var(--space-5);
+  margin-bottom: var(--space-5);
+  padding: var(--space-4) var(--space-5);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
@@ -183,6 +248,57 @@ watch(
 
 .collect p {
   margin: 0;
+}
+
+.running {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+}
+
+.running-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: min(16rem, 100%);
+  flex: 1;
+}
+
+.stage {
+  font-weight: 700;
+}
+
+.report {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.report-title {
+  font-weight: 700;
+}
+
+.outcomes {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outcomes li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.outcomes :deep(svg) {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.2em;
+}
+
+.outcomes [data-tone='danger'] {
+  color: var(--color-danger);
 }
 
 .actions {

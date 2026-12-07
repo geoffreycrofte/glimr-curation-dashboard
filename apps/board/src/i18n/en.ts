@@ -449,6 +449,16 @@ export default {
   },
   contentKinds: { publication: 'Publication', conversation: 'Conversation', creation: 'Your post' },
   checklist: {
+    product: 'Describe your product (what the AI looks to put forward)',
+    describe: 'Describe',
+    criteria: 'Write your relevance criteria',
+    write: 'Write',
+    firstCollect: 'Run a first collection',
+    anyNetwork: 'Choose at least one publishing account',
+    engagementCriteria: 'Say which conversations deserve a reply',
+    searches: 'Add a search (Bluesky, Hacker News)',
+    addSearches: 'Add a search',
+    firstSearch: 'Run a first search',
     compose: 'Write a first post of your own',
     openCompose: 'Open Create',
     newsletter: 'Set up the newsletter (service, lists, sender)',
@@ -1621,31 +1631,83 @@ export default {
     change: 'Change the limit',
   },
   collect: {
-    run: 'Collect now',
-    running: 'Collecting…',
-    manageSources: 'Manage sources',
-    addSources: 'Add sources',
+    label: { curation: 'News watch collection', engagement: 'Conversation search' },
+    run: { curation: 'Collect now', engagement: 'Search now' },
+    manageSources: { curation: 'Manage sources', engagement: 'Manage searches' },
+    addSources: { curation: 'Add sources', engagement: 'Add a search' },
     toOverview: 'Resume from the overview',
     paused: 'This topic is paused: nothing is collected.',
     noSources: {
       curation: 'No news watch source: add some so that Glimr collects items to sort.',
-      engagement: 'No conversation source: add some so that Glimr finds conversations to help in.',
+      engagement:
+        'No conversation search: add one (Bluesky, Hacker News) so that Glimr finds conversations to help in.',
     },
     empty: {
-      curation:
-        'Nothing to sort yet. Glimr collects your sources regularly; you can also collect now.',
-      engagement:
-        'No conversation to review yet. Glimr searches regularly; you can also collect now.',
+      curation: 'Glimr collects your sources regularly; you can also collect now.',
+      engagement: 'Glimr searches regularly; you can also search now.',
     },
-    done: {
-      curation:
-        'Collection done: no new item. | Collection done: {count} new item. | Collection done: {count} new items.',
-      engagement:
-        'Collection done: no new conversation. | Collection done: {count} new conversation. | Collection done: {count} new conversations.',
+    emptyList: {
+      curation: 'Nothing to sort yet.',
+      engagement: 'No conversation to review yet.',
     },
-    doneWithErrors:
-      'Collection done, but {failed} source failed: see the sources for details. | Collection done, but {failed} sources failed: see the sources for details.',
-    slow: 'The collection takes longer than expected: new items will show up in the list.',
+    stage: {
+      search: {
+        curation: 'Reading the sources…',
+        engagement: 'Searching for conversations…',
+      },
+      sort: {
+        curation: 'The AI sorts the new items…',
+        engagement: 'The AI sorts the new conversations…',
+      },
+    },
+    stageHint:
+      'It takes a few seconds to a minute. You can leave the page: the report will wait for you here.',
+    report: {
+      title: {
+        curation: 'Last collection, {when}',
+        engagement: 'Last search, {when}',
+      },
+      found: {
+        curation:
+          '{found} items found, none new. | {found} items found, {added} of them new. | {found} items found, {added} of them new.',
+        engagement:
+          '{found} conversations found, none new. | {found} conversations found, {added} of them new. | {found} conversations found, {added} of them new.',
+      },
+      nothingNew: {
+        curation: 'New entries of your sources will come with the next collections.',
+        engagement: 'Try broader keywords, or another platform, in the searches.',
+      },
+      kept: {
+        curation: 'None to sort. | {count} item to sort, below. | {count} items to sort, below.',
+        engagement:
+          'None to review. | {count} conversation to review, below. | {count} conversations to review, below.',
+      },
+      archivedUnder: {
+        curation:
+          'None under your threshold. | 1 item under your threshold of {threshold}, archived (score: {best}). | {count} items under your threshold of {threshold}, archived (best score: {best}).',
+        engagement:
+          'None under your threshold. | 1 conversation under your threshold of {threshold}, archived (score: {best}). | {count} conversations under your threshold of {threshold}, archived (best score: {best}).',
+      },
+      seeArchived: {
+        curation: 'See the archived items',
+        engagement: 'See the archived conversations',
+      },
+      adjust: 'Adjust the threshold',
+      waiting: {
+        curation:
+          'None waiting. | 1 item not sorted by the AI yet. | {count} items not sorted by the AI yet.',
+        engagement:
+          'None waiting. | 1 conversation not sorted by the AI yet. | {count} conversations not sorted by the AI yet.',
+      },
+      checkKey: 'Check the AI key',
+      failed: {
+        curation:
+          'None failed. | 1 item could not be sorted by the AI: it will be retried. | {count} items could not be sorted by the AI: they will be retried.',
+        engagement:
+          'None failed. | 1 conversation could not be sorted by the AI: it will be retried. | {count} conversations could not be sorted by the AI: they will be retried.',
+      },
+      sourceError: '{label}: {error}',
+    },
     failedToStart: 'The collection could not start. Try again in a moment.',
   },
   board: {
@@ -2287,6 +2349,8 @@ export default {
       published: 'replied',
     },
     statusChanged: '“{title}”: {status}.',
+    accountExcluded:
+      '{account} excluded: their posts will not be proposed again. | {account} excluded: their posts will not be proposed again, and this conversation is dismissed. | {account} excluded: their posts will not be proposed again, and {count} conversations are dismissed.',
     empty: {
       validated: 'No conversation to reply to.',
       rejected: 'No dismissed conversation.',
@@ -2298,6 +2362,7 @@ export default {
       dismiss: 'Dismiss',
       restore: 'Back to review',
       markReplied: 'Mark as replied',
+      excludeAccount: 'Exclude {account}',
       unmarkReplied: 'Back to reply',
     },
     reply: {
@@ -2367,6 +2432,9 @@ export default {
       weeklyLimitCount: 'Replies per community over 7 days',
       weeklyLimitHint:
         'A team that replies everywhere looks like advertising. Past this number, the conversation reminds you. Nothing is blocked.',
+      excludedAccounts: 'Excluded accounts',
+      excludedAccountsHint:
+        'One account per line (Bluesky or Hacker News username, or profile link): their posts are never proposed, and cost no sorting. Your Bluesky accounts connected for publishing are always excluded.',
     },
   },
   addSource: {
@@ -2422,9 +2490,32 @@ export default {
     untitled: 'Untitled',
   },
   settings: {
+    headings: {
+      topic: 'Topic settings: {topic}',
+      curation: 'News watch settings: {topic}',
+      engagement: 'Conversations settings: {topic}',
+      compose: 'Création settings: {topic}',
+    },
+    backTo: {
+      curation: 'Back to the news watch',
+      engagement: 'Back to the conversations',
+      compose: 'Back to Création',
+    },
+    toolOff: {
+      curation: 'The news watch is off for this topic.',
+      engagement: 'Conversations are off for this topic.',
+      compose: 'Création is off for this topic.',
+    },
+    toolsTitle: 'Tool settings',
+    toolLinks: {
+      curation: 'News watch settings',
+      engagement: 'Conversations settings',
+      compose: 'Création settings',
+    },
     section: 'Section',
     tabsLabel: 'Settings sections',
     tabs: {
+      searches: 'Searches',
       general: 'General',
       product: 'Product and audience',
       sources: 'Sources',

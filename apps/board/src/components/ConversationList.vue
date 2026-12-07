@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryCache } from '@pinia/colada'
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '../lib/api'
-import CollectNow from './CollectNow.vue'
+import { describeError } from '../lib/errors'
 import ConversationCard from './ConversationCard.vue'
 
 const props = defineProps<{ topicId: string; status: ItemTopicStatus }>()
@@ -76,27 +76,39 @@ const { mutate, isLoading } = useMutation({
     emit('announce', err.message)
   },
 })
+
+// Excluding the author: this conversation and their others to review leave the list.
+const { mutate: excludeAccount, isLoading: excluding } = useMutation({
+  mutation: (conversation: Conversation) => api.excludeAccount(props.topicId, conversation.item_id),
+  async onSuccess({ account, rejected }) {
+    emit('announce', t('engagement.accountExcluded', { account, count: rejected }, rejected))
+    await queryCache.invalidateQueries({ key: ['conversations', props.topicId] })
+    await queryCache.invalidateQueries({ key: ['topic', props.topicId] })
+    listEl.value?.focus()
+  },
+  onError(err) {
+    emit('announce', describeError(err.message, t).text)
+  },
+})
 </script>
 
 <template>
   <p v-if="isPending" role="status">{{ t('board.loading') }}</p>
   <p v-else-if="error" role="alert">{{ t('board.loadError', { message: error.message }) }}</p>
   <div v-else ref="listEl" tabindex="-1">
-    <CollectNow
-      v-if="!conversations?.length && status === 'new'"
-      :topic-id="topicId"
-      module="engagement"
-      @announce="emit('announce', $event)"
-    />
+    <p v-if="!conversations?.length && status === 'new'">
+      {{ t('collect.emptyList.engagement') }}
+    </p>
     <p v-else-if="!conversations?.length">{{ t(`engagement.empty.${status}`) }}</p>
     <ul v-else class="list">
       <li v-for="conversation in conversations" :key="conversation.item_id">
         <ConversationCard
           :conversation="conversation"
-          :busy="isLoading"
+          :busy="isLoading || excluding"
           :week-count="week?.[communityOf(conversation.meta)] ?? 0"
           :week-limit="topic?.config.engagement.weekly_replies ?? null"
           @set-status="(to) => mutate({ conversation, to })"
+          @exclude-account="excludeAccount(conversation)"
         />
       </li>
     </ul>

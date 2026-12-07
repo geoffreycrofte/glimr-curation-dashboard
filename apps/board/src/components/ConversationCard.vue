@@ -14,7 +14,7 @@ const props = defineProps<{
   weekCount?: number
   weekLimit?: number | null
 }>()
-const emit = defineEmits<{ setStatus: [status: ItemTopicStatus] }>()
+const emit = defineEmits<{ setStatus: [status: ItemTopicStatus]; excludeAccount: [] }>()
 const { t, d } = useI18n()
 
 const c = computed(() => props.conversation)
@@ -158,7 +158,7 @@ const overLimit = computed(
         </ul>
 
         <div
-          v-if="actions.length || c.status === 'validated'"
+          v-if="actions.length || c.status === 'validated' || c.meta.author"
           class="actions"
           role="group"
           :aria-label="t('board.actions', { title: c.title })"
@@ -174,6 +174,17 @@ const overLimit = computed(
             @click="emit('setStatus', action.to)"
           >
             {{ t(action.label) }}
+          </button>
+          <!-- The person's own posts, a teammate's, a bot's: never proposed again. -->
+          <button
+            v-if="c.meta.author && c.status !== 'published'"
+            type="button"
+            class="button"
+            data-size="small"
+            :disabled="busy"
+            @click="emit('excludeAccount')"
+          >
+            {{ t('engagement.actions.excludeAccount', { account: c.meta.author }) }}
           </button>
           <!-- A question worth answering is often worth a post of its own. -->
           <ComposeFromIdea

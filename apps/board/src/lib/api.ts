@@ -25,6 +25,7 @@ import type {
   PublicPlan,
   BillingInterval,
   SearchScope,
+  LastRun,
 } from '@glimr/shared'
 import { supabase } from './supabase'
 
@@ -781,6 +782,15 @@ export const api = {
       `/topics/${topicId}/excluded-domains`,
       json('POST', { domain, item_id: itemId }),
     ),
+  /** Excludes the author of a conversation; it and their others to review are dismissed. */
+  excludeAccount: (topicId: string, itemId: string) =>
+    request<{ account: string; rejected: number }>(
+      `/topics/${topicId}/excluded-accounts`,
+      json('POST', { item_id: itemId }),
+    ),
+  /** Report of the tool's last collection: stage, then what it brought. */
+  lastRun: (topicId: string, module: 'curation' | 'engagement') =>
+    request<LastRun>(`/topics/${topicId}/sources/last-run?module=${module}`),
   removeExcludedSite: (topicId: string, domain: string) =>
     request<void>(`/topics/${topicId}/excluded-domains/${encodeURIComponent(domain)}`, {
       method: 'DELETE',

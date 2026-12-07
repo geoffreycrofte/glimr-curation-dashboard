@@ -1,4 +1,5 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
+import { SCOPE_ROUTES, scopeOfTab, settingsLocation, TOOL_SCOPES } from './lib/settings-scope'
 import { initSession, session } from './lib/session'
 
 export const router = createRouter({
@@ -175,12 +176,29 @@ export const router = createRouter({
       props: true,
     },
     {
-      // Every setting of the topic, grouped by subject (?tab=…), whatever the tool.
+      // What the tools share (?tab=…). A link to a tool's own tab goes to that tool's page.
       path: '/t/:topicId/settings',
       name: 'settings',
       component: () => import('./views/SettingsView.vue'),
-      props: true,
+      props: (route) => ({ topicId: route.params.topicId, scope: 'topic' }),
+      beforeEnter: (to) => {
+        const tab = typeof to.query.tab === 'string' ? to.query.tab : undefined
+        const sub = typeof to.query.sub === 'string' ? to.query.sub : undefined
+        if (!tab || scopeOfTab(tab) === 'topic') return true
+        const { tab: _tab, sub: _sub, ...query } = to.query
+        return settingsLocation(String(to.params.topicId), tab, {
+          ...(query as Record<string, string>),
+          sub,
+        })
+      },
     },
+    // Each tool's own settings, behind the gear of its view.
+    ...TOOL_SCOPES.map((scope) => ({
+      path: `/t/:topicId/${scope}/settings`,
+      name: SCOPE_ROUTES[scope],
+      component: () => import('./views/SettingsView.vue'),
+      props: (route: RouteLocationNormalized) => ({ topicId: route.params.topicId, scope }),
+    })),
     {
       path: '/:pathMatch(.*)*',
       name: 'not-found',

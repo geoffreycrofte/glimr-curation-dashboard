@@ -80,6 +80,22 @@ h2 {
   margin: 0;
 }
 
+/* A tool's heading and the gear of its settings, kept together: the gear stays at the
+   end of the heading's first line, even when the heading wraps. */
+.title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.title-row h1 {
+  min-width: 0;
+}
+
+.title-row .gear {
+  margin-top: 0.125em;
+}
+
 h3 {
   font-size: 1.125rem;
   font-weight: 700;

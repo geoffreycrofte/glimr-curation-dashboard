@@ -21,6 +21,13 @@ const pauseAbove = ref(props.topic.config.engagement.pause_above)
 const weeklyOn = ref(props.topic.config.engagement.weekly_replies !== null)
 const weeklyCount = ref(props.topic.config.engagement.weekly_replies ?? 3)
 watch(weeklyOn, (on) => on && !weeklyCount.value && (weeklyCount.value = 3))
+// Excluded accounts, one per line (Bluesky handle, Hacker News username or profile link).
+const accounts = ref(props.topic.config.engagement.excluded_accounts.join('\n'))
+const accountList = () =>
+  accounts.value
+    .split(/[\n,]/)
+    .map((a) => a.trim())
+    .filter(Boolean)
 const message = ref('')
 const isError = ref(false)
 
@@ -33,6 +40,7 @@ const { mutate, isLoading } = useMutation({
         max_age_days: maxAge.value,
         pause_above: pauseAbove.value,
         weekly_replies: weeklyOn.value ? weeklyCount.value : null,
+        excluded_accounts: accountList(),
       },
     }),
   async onSuccess() {
@@ -135,6 +143,22 @@ const { mutate, isLoading } = useMutation({
         <p :id="`${id}-weekly-hint`" class="hint">{{ t('engagement.settings.weeklyLimitHint') }}</p>
       </div>
       <BacklogLimitField v-model="pauseAbove" module="engagement" class="subsection" />
+      <div class="form-row subsection">
+        <label :for="`${id}-accounts`">{{ t('engagement.settings.excludedAccounts') }}</label>
+        <textarea
+          :id="`${id}-accounts`"
+          v-model="accounts"
+          class="field"
+          rows="3"
+          spellcheck="false"
+          autocapitalize="off"
+          placeholder="name.bsky.social"
+          :aria-describedby="`${id}-accounts-hint`"
+        ></textarea>
+        <p :id="`${id}-accounts-hint`" class="hint">
+          {{ t('engagement.settings.excludedAccountsHint') }}
+        </p>
+      </div>
       <div class="section-actions">
         <button type="submit" class="button" data-variant="primary" :disabled="isLoading">
           {{ isLoading ? t('common.saving') : t('common.save') }}

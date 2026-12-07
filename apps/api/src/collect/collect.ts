@@ -3,6 +3,7 @@ import {
   isBacklogFull,
   isExcludedUrl,
   isSourceDue,
+  normalizeAccount,
   normalizeUrl,
   parseErrorCode,
   requiredProvider,
@@ -43,6 +44,11 @@ export interface CollectStore {
   activeSources(): Promise<CollectSource[]>
   /** Decrypted keys of a workspace (Connections page). */
   credentials(workspaceId: string): Promise<CollectSecrets>
+  /**
+   * The workspace's own accounts on the networks it publishes to (Bluesky handles…):
+   * their posts are never proposed as conversations.
+   */
+  ownAccounts?(workspaceId: string): Promise<string[]>
   /** A provider rejected the workspace key: shown on the Connections page. */
   markCredentialInvalid(workspaceId: string, provider: Provider): Promise<void>
   /**
@@ -163,6 +169,15 @@ export async function collect(deps: {
     }
     return secrets
   }
+  const accountsByWorkspace = new Map<string, Promise<string[]>>()
+  const ownAccountsOf = (workspaceId: string) => {
+    let accounts = accountsByWorkspace.get(workspaceId)
+    if (!accounts) {
+      accounts = deps.store.ownAccounts?.(workspaceId) ?? Promise.resolve([])
+      accountsByWorkspace.set(workspaceId, accounts)
+    }
+    return accounts
+  }
 
   // Once per workspace and provider and per pass: the first successful use is enough.
   const confirmed = new Set<string>()
@@ -191,7 +206,21 @@ export async function collect(deps: {
       }
       // Sites excluded from the topic are never proposed, whatever the source.
       const excluded = source.topic_config.collection.excluded_domains
-      const rows = toIngestRows(result.items.filter((i) => !isExcludedUrl(i.url, excluded)))
+      // Conversations: never the person's own posts, nor those of the accounts they exclude.
+      const accounts =
+        source.module === 'engagement'
+          ? new Set([
+              ...source.topic_config.engagement.excluded_accounts,
+              ...(await ownAccountsOf(source.workspace_id)),
+            ])
+          : null
+      const rows = toIngestRows(
+        result.items.filter(
+          (i) =>
+            !isExcludedUrl(i.url, excluded) &&
+            !(accounts && i.meta?.author && accounts.has(normalizeAccount(i.meta.author))),
+        ),
+      )
       report.collected = rows.length
       const stats = rows.length
         ? await deps.store.ingest(source.topic_id, rows, source.module)

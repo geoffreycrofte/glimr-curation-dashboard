@@ -11,6 +11,8 @@ import Icon from '../components/Icon.vue'
 import { api, type CompositionSummary } from '../lib/api'
 import { describeError } from '../lib/errors'
 import { useTopicName } from '../lib/topic-name'
+import OverviewChecklist from '../components/OverviewChecklist.vue'
+import ToolSettingsLink from '../components/ToolSettingsLink.vue'
 
 const props = defineProps<{ topicId: string }>()
 const { t, d } = useI18n()
@@ -107,7 +109,10 @@ async function create() {
 
 <template>
   <div class="page-head">
-    <h1 tabindex="-1">{{ t('compose.heading', { topic: topicName }) }}</h1>
+    <div class="title-row">
+      <h1 tabindex="-1">{{ t('compose.heading', { topic: topicName }) }}</h1>
+      <ToolSettingsLink :topic-id="topicId" tool="compose" />
+    </div>
     <div class="head-actions">
       <button
         type="button"
@@ -130,6 +135,7 @@ async function create() {
     </div>
   </div>
   <p class="hint intro">{{ t('compose.intro') }}</p>
+  <OverviewChecklist :topic-id="topicId" tool="compose" />
   <p v-if="createError" class="notice notice-inline" data-tone="danger" role="alert">
     <Icon name="alert-circle" />
     <span>{{ createError }}</span>

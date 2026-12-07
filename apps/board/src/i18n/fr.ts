@@ -448,6 +448,16 @@ export default {
   },
   contentKinds: { publication: 'Publication', conversation: 'Conversation', creation: 'Création' },
   checklist: {
+    product: 'Décrire votre produit (ce que l’IA cherche à mettre en avant)',
+    describe: 'Décrire',
+    criteria: 'Écrire vos critères de pertinence',
+    write: 'Écrire',
+    firstCollect: 'Lancer une première collecte',
+    anyNetwork: 'Choisir au moins un compte qui publie',
+    engagementCriteria: 'Dire quelles conversations valent une réponse',
+    searches: 'Ajouter une recherche (Bluesky, Hacker News)',
+    addSearches: 'Ajouter une recherche',
+    firstSearch: 'Lancer une première recherche',
     compose: 'Écrire un premier post à vous',
     openCompose: 'Ouvrir la Création',
     newsletter: 'Préparer la newsletter (service, listes, expéditeur)',
@@ -1646,33 +1656,85 @@ export default {
     change: 'Changer le seuil',
   },
   collect: {
-    run: 'Lancer une collecte',
-    running: 'Collecte en cours…',
-    manageSources: 'Gérer les sources',
-    addSources: 'Ajouter des sources',
+    label: { curation: 'Collecte de la veille', engagement: 'Recherche de conversations' },
+    run: { curation: 'Lancer une collecte', engagement: 'Lancer une recherche' },
+    manageSources: { curation: 'Gérer les sources', engagement: 'Gérer les recherches' },
+    addSources: { curation: 'Ajouter des sources', engagement: 'Ajouter une recherche' },
     toOverview: 'Reprendre depuis l’aperçu',
     paused: 'Ce thème est en pause : rien n’est collecté.',
     noSources: {
       curation:
         'Aucune source pour la veille : ajoutez-en pour que Glimr collecte des éléments à trier.',
       engagement:
-        'Aucune source de conversations : ajoutez-en pour que Glimr cherche des conversations où aider.',
+        'Aucune recherche de conversations : ajoutez-en une (Bluesky, Hacker News) pour que Glimr trouve des conversations où aider.',
     },
     empty: {
       curation:
-        'Rien à trier pour l’instant. Glimr collecte vos sources régulièrement ; vous pouvez aussi lancer une collecte maintenant.',
+        'Glimr collecte vos sources régulièrement ; vous pouvez aussi lancer une collecte maintenant.',
       engagement:
-        'Aucune conversation à examiner pour l’instant. Glimr cherche régulièrement ; vous pouvez aussi lancer une collecte maintenant.',
+        'Glimr cherche régulièrement ; vous pouvez aussi lancer une recherche maintenant.',
     },
-    done: {
-      curation:
-        'Collecte terminée : aucun nouvel élément. | Collecte terminée : {count} nouvel élément. | Collecte terminée : {count} nouveaux éléments.',
-      engagement:
-        'Collecte terminée : aucune nouvelle conversation. | Collecte terminée : {count} nouvelle conversation. | Collecte terminée : {count} nouvelles conversations.',
+    emptyList: {
+      curation: 'Rien à trier pour l’instant.',
+      engagement: 'Aucune conversation à examiner pour l’instant.',
     },
-    doneWithErrors:
-      'Collecte terminée, mais {failed} source en échec : le détail est dans les sources. | Collecte terminée, mais {failed} sources en échec : le détail est dans les sources.',
-    slow: 'La collecte prend plus de temps que prévu : les nouveautés arriveront dans la liste.',
+    stage: {
+      search: {
+        curation: 'Lecture des sources…',
+        engagement: 'Recherche de conversations…',
+      },
+      sort: {
+        curation: 'Tri par l’IA des nouveaux éléments…',
+        engagement: 'Tri par l’IA des nouvelles conversations…',
+      },
+    },
+    stageHint:
+      'Cela prend de quelques secondes à une minute. Vous pouvez quitter la page : le compte rendu vous attendra ici.',
+    report: {
+      title: {
+        curation: 'Dernière collecte, {when}',
+        engagement: 'Dernière recherche, {when}',
+      },
+      found: {
+        curation:
+          '{found} éléments trouvés, aucun nouveau. | {found} éléments trouvés, dont {added} nouveau. | {found} éléments trouvés, dont {added} nouveaux.',
+        engagement:
+          '{found} conversations trouvées, aucune nouvelle. | {found} conversations trouvées, dont {added} nouvelle. | {found} conversations trouvées, dont {added} nouvelles.',
+      },
+      nothingNew: {
+        curation: 'Les nouveautés de vos sources arriveront aux prochaines collectes.',
+        engagement:
+          'Essayez des mots-clés plus larges, ou une autre plateforme, dans les recherches.',
+      },
+      kept: {
+        curation:
+          'Aucun à trier. | {count} élément à trier, ci-dessous. | {count} éléments à trier, ci-dessous.',
+        engagement:
+          'Aucune à examiner. | {count} conversation à examiner, ci-dessous. | {count} conversations à examiner, ci-dessous.',
+      },
+      archivedUnder: {
+        curation:
+          'Aucun sous votre seuil. | 1 élément sous votre seuil de {threshold}, archivé (note : {best}). | {count} éléments sous votre seuil de {threshold}, archivés (meilleure note : {best}).',
+        engagement:
+          'Aucune sous votre seuil. | 1 conversation sous votre seuil de {threshold}, archivée (note : {best}). | {count} conversations sous votre seuil de {threshold}, archivées (meilleure note : {best}).',
+      },
+      seeArchived: { curation: 'Voir les archivés', engagement: 'Voir les archivées' },
+      adjust: 'Ajuster le seuil',
+      waiting: {
+        curation:
+          'Aucun en attente. | 1 élément pas encore trié par l’IA. | {count} éléments pas encore triés par l’IA.',
+        engagement:
+          'Aucune en attente. | 1 conversation pas encore triée par l’IA. | {count} conversations pas encore triées par l’IA.',
+      },
+      checkKey: 'Vérifier la clé IA',
+      failed: {
+        curation:
+          'Aucun en échec. | 1 élément n’a pas pu être trié par l’IA : il sera repris. | {count} éléments n’ont pas pu être triés par l’IA : ils seront repris.',
+        engagement:
+          'Aucune en échec. | 1 conversation n’a pas pu être triée par l’IA : elle sera reprise. | {count} conversations n’ont pas pu être triées par l’IA : elles seront reprises.',
+      },
+      sourceError: '{label} : {error}',
+    },
     failedToStart: 'La collecte n’a pas pu être lancée. Réessayez dans un instant.',
   },
   board: {
@@ -2319,6 +2381,8 @@ export default {
       published: 'répondue',
     },
     statusChanged: '« {title} » : {status}.',
+    accountExcluded:
+      '{account} exclu : ses posts ne seront plus proposés. | {account} exclu : ses posts ne seront plus proposés, et cette conversation est écartée. | {account} exclu : ses posts ne seront plus proposés, et {count} conversations sont écartées.',
     empty: {
       validated: 'Aucune conversation à répondre.',
       rejected: 'Aucune conversation écartée.',
@@ -2330,6 +2394,7 @@ export default {
       dismiss: 'Écarter',
       restore: 'Remettre à examiner',
       markReplied: 'Marquer comme répondu',
+      excludeAccount: 'Exclure {account}',
       unmarkReplied: 'Remettre à répondre',
     },
     reply: {
@@ -2406,6 +2471,9 @@ export default {
       weeklyLimitCount: 'Réponses par communauté sur 7 jours',
       weeklyLimitHint:
         'Une équipe qui répond partout passe pour de la publicité. Au-delà de ce nombre, la conversation vous le rappelle. Rien n’est bloqué.',
+      excludedAccounts: 'Comptes exclus',
+      excludedAccountsHint:
+        'Un compte par ligne (identifiant Bluesky ou Hacker News, ou lien vers le profil) : leurs posts ne sont jamais proposés, et ne coûtent aucun tri. Vos comptes Bluesky connectés pour publier sont exclus d’office.',
     },
   },
   addSource: {
@@ -2461,9 +2529,32 @@ export default {
     untitled: 'Sans titre',
   },
   settings: {
+    headings: {
+      topic: 'Réglages du thème : {topic}',
+      curation: 'Réglages de la veille : {topic}',
+      engagement: 'Réglages des conversations : {topic}',
+      compose: 'Réglages de la création : {topic}',
+    },
+    backTo: {
+      curation: 'Retour à la veille',
+      engagement: 'Retour aux conversations',
+      compose: 'Retour à la création',
+    },
+    toolOff: {
+      curation: 'La veille est désactivée pour ce thème.',
+      engagement: 'Les conversations sont désactivées pour ce thème.',
+      compose: 'La création est désactivée pour ce thème.',
+    },
+    toolsTitle: 'Réglages des outils',
+    toolLinks: {
+      curation: 'Réglages de la veille',
+      engagement: 'Réglages des conversations',
+      compose: 'Réglages de la création',
+    },
     section: 'Section',
     tabsLabel: 'Sections des réglages',
     tabs: {
+      searches: 'Recherches',
       general: 'Général',
       product: 'Produit et public',
       sources: 'Sources',
