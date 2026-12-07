@@ -106,6 +106,28 @@ describe('collect', () => {
     expect(usage).toEqual([])
   })
 
+  it('drops the conversations of excluded and own accounts', async () => {
+    const topic_config = parseTopicConfig({
+      modules: { engagement: true },
+      engagement: { excluded_accounts: ['@Teammate'] },
+    })
+    const { store, ingested } = memoryStore([
+      source({ module: 'engagement', type: 'bluesky', topic_config }),
+    ])
+    store.ownAccounts = async () => ['me.bsky.social']
+    const post = (author: string) => ({
+      url: `https://bsky.app/profile/${author}/post/1`,
+      title: author,
+      meta: { platform: 'bluesky' as const, author },
+    })
+    const bluesky: Adapter = async () => ({
+      items: [post('Me.bsky.social'), post('teammate'), post('someone.bsky.social')],
+    })
+    const reports = await collect({ store, adapters: { bluesky }, now })
+    expect(reports[0]?.collected).toBe(1)
+    expect(ingested.t?.map((r) => r.title)).toEqual(['someone.bsky.social'])
+  })
+
   it('marks the Exa key as checked after a successful collection, once per pass', async () => {
     const { store, ok, invalid } = memoryStore([
       source({ id: 'a', type: 'exa' }),

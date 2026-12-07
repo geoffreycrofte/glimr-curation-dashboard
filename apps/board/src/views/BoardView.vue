@@ -13,6 +13,9 @@ import { api } from '../lib/api'
 import { useTopicName } from '../lib/topic-name'
 import { useWorkspace } from '../lib/workspace'
 import BacklogNotice from '../components/BacklogNotice.vue'
+import CollectNow from '../components/CollectNow.vue'
+import OverviewChecklist from '../components/OverviewChecklist.vue'
+import ToolSettingsLink from '../components/ToolSettingsLink.vue'
 import KeyLink from '../components/KeyLink.vue'
 
 const props = defineProps<{ topicId: string }>()
@@ -71,7 +74,10 @@ const curationOff = computed(() => topic.value?.config.modules.curation === fals
 <template>
   <!-- Heading and the page's own action on one row; the form opens under them. -->
   <div class="page-head">
-    <h1 tabindex="-1">{{ t('board.heading', { topic: topicName }) }}</h1>
+    <div class="title-row">
+      <h1 tabindex="-1">{{ t('board.heading', { topic: topicName }) }}</h1>
+      <ToolSettingsLink :topic-id="topicId" tool="curation" />
+    </div>
     <template v-if="!curationOff">
       <ItemSearch :topic-id="topicId" />
       <AddItemForm :topic-id="topicId" />
@@ -96,6 +102,8 @@ const curationOff = computed(() => topic.value?.config.modules.curation === fals
       :to-sort="counts?.new"
     />
 
+    <OverviewChecklist :topic-id="topicId" tool="curation" />
+    <CollectNow :topic-id="topicId" module="curation" @announce="announcement = $event" />
     <TabsRoot v-model="status" activation-mode="manual">
       <TabsList :aria-label="t('board.statusFilter')" v-scroll-active class="tabs tab-row">
         <TabsTrigger v-for="s in TABS" :key="s" :value="s" class="button tab">

@@ -1,4 +1,10 @@
-import { PROVIDERS, parseTopicConfig, type Provider } from '@glimr/shared'
+import {
+  normalizeAccount,
+  PROVIDERS,
+  parseTopicConfig,
+  type CredentialMeta,
+  type Provider,
+} from '@glimr/shared'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { CollectStore, IngestStats } from './collect'
 import type { CollectSecrets, CollectSource } from './types'
@@ -39,6 +45,25 @@ export function supabaseCollectStore(db: SupabaseClient): CollectStore {
           secrets[row.provider as Provider] = row.secret
       }
       return secrets
+    },
+
+    async ownAccounts(workspaceId) {
+      // Bluesky is the only network both searched and published to (Zernio: LinkedIn, Facebook).
+      const { data, error } = await db
+        .from('workspace_credentials')
+        .select('account, meta')
+        .eq('workspace_id', workspaceId)
+        .eq('provider', 'bluesky')
+      if (error) throw error
+      const rows = (data ?? []) as { account: string | null; meta: CredentialMeta | null }[]
+      return [
+        ...new Set(
+          rows
+            .map((r) => r.meta?.handle ?? r.account ?? '')
+            .filter(Boolean)
+            .map(normalizeAccount),
+        ),
+      ]
     },
 
     async markCredentialInvalid(workspaceId, provider) {

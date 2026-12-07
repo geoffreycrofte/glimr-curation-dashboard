@@ -23,6 +23,17 @@ import {
 import { NEWSLETTER_PROVIDERS } from './providers'
 import { domainSchema } from './source-config'
 
+/**
+ * An account as Glimr compares it: lowercase, without the leading @ nor a profile address
+ * (https://bsky.app/profile/name.bsky.social, news.ycombinator.com/user?id=name).
+ */
+export function normalizeAccount(value: string): string {
+  let account = value.trim().toLowerCase()
+  const profile = account.match(/bsky\.app\/profile\/([^/?#]+)/) ?? account.match(/[?&]id=([^&#]+)/)
+  if (profile) account = profile[1]!
+  return account.replace(/^@+/, '')
+}
+
 /** Links to the author's other places on a newsletter page, at most. */
 export const PAGE_MAX_LINKS = 6
 
@@ -174,6 +185,15 @@ export const topicConfigSchema = z.object({
        * answers everywhere looks like spam. Null: no limit. Only a warning, never a block.
        */
       weekly_replies: z.number().int().min(1).max(50).nullable().default(3),
+      /**
+       * Accounts whose posts are never proposed (the person's own, their team's…): dropped
+       * at collection, before the AI triage. Bluesky handles, Hacker News usernames.
+       * The accounts connected for publishing are excluded too, without being listed.
+       */
+      excluded_accounts: z
+        .array(z.string().trim().min(1).max(253).transform(normalizeAccount))
+        .max(200)
+        .default([]),
     })
     .prefault({}),
   kinds: z

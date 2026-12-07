@@ -18,7 +18,7 @@ const config = {
     privacy_url: '',
     brevo_doi_template_id: null,
   },
-  engagement: { ...raw.engagement, weekly_replies: 3 },
+  engagement: { ...raw.engagement, weekly_replies: 3, excluded_accounts: [] },
   channels: [
     { channel: 'linkedin', account_id: 'li', langs: ['fr', 'en'] },
     { channel: 'bluesky', account_id: 'bs', langs: ['fr'] },
@@ -168,6 +168,23 @@ const queue = [
     publish_at: h(44),
     item: { title: titles[1][0], canonical_url: 'https://e.org/2', source_lang: 'en' },
     posts: [{ id: 'p3', channel: 'bluesky', lang: 'fr', status: 'scheduled' }],
+  },
+]
+const searches = [
+  {
+    id: 'e1',
+    topic_id: 't1',
+    module: 'engagement',
+    type: 'bluesky',
+    label: 'Accessibility audit',
+    config: { query: 'accessibility audit', max_results: 20 },
+    active: true,
+    default_kind: null,
+    interval_hours: null,
+    last_run_at: h(-0.08),
+    run_requested_at: h(-0.1),
+    last_error: null,
+    last_run_stats: { collected: 7, new_items: 3, linked: 3, duplicates: 0, reopened: 0, known: 4 },
   },
 ]
 const sources = [
@@ -726,6 +743,12 @@ async function shoot(page, name, path, opts = {}) {
     ['item', '/t/t1/items/i1'],
     ['item-new', '/t/t1/items/i0'],
     ['engagement', '/t/t1/engagement'],
+    ['engagement-searching', '/t/t1/engagement', { run: 'collecting', viewport: true }],
+    ['engagement-sorting', '/t/t1/engagement', { run: 'sorting', viewport: true }],
+    ['engagement-settings', '/t/t1/engagement/settings'],
+    ['engagement-settings-limits', '/t/t1/engagement/settings?tab=conversations'],
+    ['curation-settings', '/t/t1/curation/settings'],
+    ['compose-settings', '/t/t1/compose/settings'],
     ['engagement-validated', '/t/t1/engagement?status=validated'],
     ['engagement-published', '/t/t1/engagement?status=published'],
     ['compose', '/t/t1/compose'],
@@ -734,6 +757,7 @@ async function shoot(page, name, path, opts = {}) {
     ['calendar-week-later', '/t/t1/calendar?view=week', { laterMinutes: 180 }],
     ['settings-general', '/t/t1/settings'],
     ['settings-sources', '/t/t1/settings?tab=sources'],
+    // An old link: goes to the conversation searches, in the settings of Conversations.
     ['settings-sources-conversations', '/t/t1/settings?tab=sources&sub=conversations'],
     [
       'settings-sources-help',
@@ -879,7 +903,25 @@ async function shoot(page, name, path, opts = {}) {
             ? { new: 3, validated: 2, published: 1, rejected: 2, archived: 0 }
             : { new: 6, validated: 2, rejected: 14, published: 9, archived: 3, scheduled: 2 }
       if (p === '/api/topics/t1/sources')
-        body = url.searchParams.get('module') === 'engagement' ? [] : sources
+        body = url.searchParams.get('module') === 'engagement' ? searches : sources
+      // Last collection: done (report), or running (option run: 'collecting' | 'sorting').
+      if (p === '/api/topics/t1/sources/last-run') {
+        const engagement = url.searchParams.get('module') === 'engagement'
+        body = {
+          stage: run ?? 'done',
+          started_at: h(-0.1),
+          finished_at: run === 'collecting' ? null : h(-0.08),
+          found: engagement ? 9 : 14,
+          known: engagement ? 6 : 8,
+          added: engagement ? 3 : 6,
+          kept: engagement ? 0 : 6,
+          archived: engagement ? 3 : 0,
+          waiting: run === 'sorting' ? 3 : 0,
+          failed: 0,
+          best_score: engagement ? 35 : 92,
+          errors: [],
+        }
+      }
       if (p === '/api/topics/t1/compositions')
         body = [
           {
@@ -940,8 +982,10 @@ async function shoot(page, name, path, opts = {}) {
       r.fulfill({ status: 200, body: JSON.stringify(body), contentType: 'application/json' })
     })
     let team = false
+    let run = null
     for (const [name, path, opts] of pages) {
       team = !!opts?.team
+      run = opts?.run ?? null
       // A shot of something only small screens have (the burger menu).
       if (opts?.mobileOnly && label !== 'mob') continue
       await shoot(page, `${name}-${label}`, path, opts)

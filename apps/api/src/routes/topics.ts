@@ -2,6 +2,7 @@ import {
   canTransition,
   domainSchema,
   isExcludedUrl,
+  normalizeAccount,
   canonicalLang,
   extractPageTitle,
   newFeedKey,
@@ -503,6 +504,70 @@ export const topics = new Hono<AppEnv>()
     return c.json({ domain, rejected: toReject.length })
   })
 
+  /**
+   * Excludes the author of a conversation: their posts are no longer collected, and this
+   * conversation and the others of that author still to review are dismissed.
+   */
+  .post('/:topicId/excluded-accounts', async (c) => {
+    const { item_id } = await parseJson(z.object({ item_id: z.uuid() }), c.req.raw)
+    const topicId = c.req.param('topicId')
+    const [{ data: topic, error: readError }, { data: rows, error: listError }] = await Promise.all(
+      [
+        c.var.db.from('topics').select('config').eq('id', topicId).maybeSingle(),
+        c.var.db
+          .from('item_topics')
+          .select('item_id, status, item:items (meta)')
+          .eq('topic_id', topicId)
+          .eq('module', 'engagement')
+
+          .returns<
+            {
+              item_id: string
+              status: ItemTopicStatus
+              item: { meta: { author?: string } | null }
+            }[]
+          >(),
+      ],
+    )
+    if (readError) throw readError
+    if (listError) throw listError
+    if (!topic) throw new HTTPException(404, { message: 'Topic not found' })
+    const author = rows.find((r) => r.item_id === item_id)?.item.meta?.author
+    if (!author) throw new HTTPException(404, { message: 'Conversation not found' })
+    const account = normalizeAccount(author)
+
+    const config = parseTopicConfig(topic.config)
+    const excluded = config.engagement.excluded_accounts
+    if (!excluded.includes(account)) {
+      const next = topicConfigSchema.safeParse({
+        ...config,
+        engagement: { ...config.engagement, excluded_accounts: [...excluded, account].sort() },
+      })
+      if (!next.success) throw new HTTPException(400, { message: z.prettifyError(next.error) })
+      const { error } = await c.var.db
+        .from('topics')
+        .update({ config: next.data })
+        .eq('id', topicId)
+      if (error) throw error
+    }
+    const toReject = rows
+      .filter((r) =>
+        r.item_id === item_id ? canTransition(r.status, 'rejected') : r.status === 'new',
+      )
+      .filter((r) => r.item.meta?.author && normalizeAccount(r.item.meta.author) === account)
+      .map((r) => r.item_id)
+    if (toReject.length) {
+      const { error } = await c.var.db
+        .from('item_topics')
+        .update({ status: 'rejected' })
+        .eq('topic_id', topicId)
+        .eq('module', 'engagement')
+        .in('item_id', toReject)
+      if (error) throw error
+    }
+    return c.json({ account, rejected: toReject.length })
+  })
+
   .delete('/:topicId/excluded-domains/:domain', async (c) => {
     const { topicId, domain } = c.req.param()
     const { data: topic, error: readError } = await c.var.db
@@ -551,6 +616,9 @@ export const topics = new Hono<AppEnv>()
           .eq('topic_id', topicId)
           .eq('module', module)
           .eq('status', status)
+        // Conversations still being sorted are not listed yet (see the conversations list).
+        if (module === 'engagement' && status === 'new')
+          return request.not('relevance_score', 'is', null)
         return status === 'validated' && scheduled.length
           ? request.not('item_id', 'in', `(${scheduled.join(',')})`)
           : request
@@ -617,6 +685,10 @@ export const topics = new Hono<AppEnv>()
       .eq('topic_id', c.req.param('topicId'))
       .eq('module', 'engagement')
       .eq('status', status)
+    // To review: only once the AI has judged it. A conversation still being sorted could be
+    // archived a few seconds later and vanish from under the person (the board shows the
+    // run in progress instead).
+    if (status === 'new') request = request.not('relevance_score', 'is', null)
     // Replied: the latest reply first.
     if (status === 'published') request = request.order('replied_at', { ascending: false })
     const { data, error } = await request

@@ -29,58 +29,50 @@ import { describeError } from '../lib/errors'
 import { useTopicName } from '../lib/topic-name'
 import { toast } from '../lib/toast'
 import { usePageDetail } from '../lib/page-title'
+import {
+  SCOPE_ROUTES,
+  SETTINGS_SCOPES,
+  TOOL_SCOPES,
+  type SettingsScope,
+  type SettingsTab,
+} from '../lib/settings-scope'
 
 /**
- * Every setting of a topic, grouped by subject whatever the tool: a tab per subject,
- * shown when a tool that uses it is on.
+ * Settings of a topic. `scope` topic: what the tools share (general, product, voice,
+ * publishing, budget), with links to each tool's own settings. A tool scope: that tool's
+ * settings only, opened from the gear of its view. A tab per subject.
  */
-const props = defineProps<{ topicId: string }>()
+const props = withDefaults(defineProps<{ topicId: string; scope?: SettingsScope }>(), {
+  scope: 'topic',
+})
 const { t, locale } = useI18n()
 const id = useId()
 const queryCache = useQueryCache()
 const topicName = useTopicName(() => props.topicId)
 
-// Tabs, kept in the address (?tab=…) so a section can be linked and survives a reload.
-const ALL_TABS = [
-  'general',
-  'product',
-  'sources',
-  'triage',
-  'voice',
-  'publishing',
-  'newsletter',
-  'page',
-  'feed',
-  'conversations',
-  'compose',
-  'budget',
-] as const
-type Tab = (typeof ALL_TABS)[number]
-/** Tabs used by one tool only: hidden while that tool is off. */
-const CURATION_ONLY: readonly Tab[] = ['triage', 'newsletter', 'page', 'feed']
+type Tab = SettingsTab
 /** Writing and publishing posts: the news watch and Création both do. */
 const POSTS_ONLY: readonly Tab[] = ['voice', 'publishing']
-const ENGAGEMENT_ONLY: readonly Tab[] = ['conversations']
-const COMPOSE_ONLY: readonly Tab[] = ['compose']
 
 const route = useRoute()
 const router = useRouter()
-const tabs = computed<readonly Tab[]>(() => {
-  const modules = topic.value?.config.modules ?? {
-    curation: true,
-    engagement: false,
-    compose: false,
-  }
-  return ALL_TABS.filter(
-    (name) =>
-      (modules.curation || !CURATION_ONLY.includes(name)) &&
-      (modules.engagement || !ENGAGEMENT_ONLY.includes(name)) &&
-      (modules.compose || !COMPOSE_ONLY.includes(name)) &&
-      (modules.curation || modules.compose || !POSTS_ONLY.includes(name)),
-  )
-})
-// Wide screens: the sections as a vertical list beside the panel. Narrower: a select
-// above it (ten tabs do not fit on one line, and a scrolling row hides most of them).
+const modules = computed(
+  () => topic.value?.config.modules ?? { curation: true, engagement: false, compose: false },
+)
+/** A tool's settings while that tool is off: a notice instead of its tabs. */
+const toolOff = computed(() => props.scope !== 'topic' && !modules.value[props.scope])
+const tabs = computed<readonly Tab[]>(() =>
+  (SETTINGS_SCOPES[props.scope] as readonly Tab[]).filter(
+    (name) => !POSTS_ONLY.includes(name) || modules.value.curation || modules.value.compose,
+  ),
+)
+/** Each tool's view and icon (the same as in the menu). */
+const TOOL_VIEWS = { curation: 'board', engagement: 'engagement', compose: 'compose' } as const
+const TOOL_ICONS = { curation: 'list-check', engagement: 'messages', compose: 'writing' } as const
+/** The topic settings link to the settings of each tool that is on. */
+const toolLinks = computed(() =>
+  props.scope === 'topic' ? TOOL_SCOPES.filter((scope) => modules.value[scope]) : [],
+)
 const wideQuery = window.matchMedia('(min-width: 72rem)')
 const wide = ref(wideQuery.matches)
 const onWideChange = (event: MediaQueryListEvent) => (wide.value = event.matches)
@@ -180,9 +172,17 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
 
 <template>
   <div class="page-head">
-    <h1 tabindex="-1">{{ t('settings.heading', { topic: topicName }) }}</h1>
+    <h1 tabindex="-1">{{ t(`settings.headings.${scope}`, { topic: topicName }) }}</h1>
     <RouterLink
-      v-if="assistant?.available"
+      v-if="scope !== 'topic'"
+      class="button"
+      :to="{ name: TOOL_VIEWS[scope], params: { topicId } }"
+    >
+      <Icon :name="TOOL_ICONS[scope]" />
+      {{ t(`settings.backTo.${scope}`) }}
+    </RouterLink>
+    <RouterLink
+      v-else-if="assistant?.available"
       class="button"
       :to="{ name: 'adjust', params: { topicId } }"
     >
@@ -193,6 +193,12 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
 
   <p v-if="isPending" role="status">{{ t('common.loading') }}</p>
   <p v-else-if="error" role="alert">{{ t('board.loadError', { message: error.message }) }}</p>
+  <p v-else-if="toolOff" class="notice" role="note">
+    {{ t(`settings.toolOff.${scope}`) }}
+    <RouterLink :to="{ name: 'settings', params: { topicId } }">{{
+      t('modules.turnOn')
+    }}</RouterLink>
+  </p>
   <TabsRoot
     v-else-if="topic && collection && ai"
     v-model="tab"
@@ -200,18 +206,47 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
     :orientation="wide ? 'vertical' : 'horizontal'"
     class="layout"
   >
-    <TabsList v-if="wide" :aria-label="t('settings.tabsLabel')" class="side">
-      <TabsTrigger v-for="name in tabs" :key="name" :value="name" class="side-tab">
-        {{ t(`settings.tabs.${name}`) }}
-      </TabsTrigger>
-    </TabsList>
-    <div v-else class="form-row picker">
-      <label :for="`${id}-section`">{{ t('settings.section') }}</label>
-      <select :id="`${id}-section`" v-model="tab" class="field">
-        <option v-for="name in tabs" :key="name" :value="name">
+    <div v-if="wide" class="side-wrap">
+      <TabsList :aria-label="t('settings.tabsLabel')" class="side">
+        <TabsTrigger v-for="name in tabs" :key="name" :value="name" class="side-tab">
           {{ t(`settings.tabs.${name}`) }}
-        </option>
-      </select>
+        </TabsTrigger>
+      </TabsList>
+      <!-- Each tool's own settings live on its page: listed here for whoever looks here. -->
+      <nav v-if="toolLinks.length" :aria-labelledby="`${id}-tools`" class="tools">
+        <h2 :id="`${id}-tools`" class="tools-title">{{ t('settings.toolsTitle') }}</h2>
+        <RouterLink
+          v-for="scope in toolLinks"
+          :key="scope"
+          :to="{ name: SCOPE_ROUTES[scope], params: { topicId } }"
+          class="tool-link"
+        >
+          <Icon :name="TOOL_ICONS[scope]" :size="16" />
+          {{ t(`settings.toolLinks.${scope}`) }}
+        </RouterLink>
+      </nav>
+    </div>
+    <div v-else class="picker-wrap">
+      <div v-if="tabs.length > 1" class="form-row picker">
+        <label :for="`${id}-section`">{{ t('settings.section') }}</label>
+        <select :id="`${id}-section`" v-model="tab" class="field">
+          <option v-for="name in tabs" :key="name" :value="name">
+            {{ t(`settings.tabs.${name}`) }}
+          </option>
+        </select>
+      </div>
+      <nav v-if="toolLinks.length" :aria-labelledby="`${id}-tools-narrow`" class="tools narrow">
+        <h2 :id="`${id}-tools-narrow`" class="tools-title">{{ t('settings.toolsTitle') }}</h2>
+        <RouterLink
+          v-for="scope in toolLinks"
+          :key="scope"
+          :to="{ name: SCOPE_ROUTES[scope], params: { topicId } }"
+          class="tool-link"
+        >
+          <Icon :name="TOOL_ICONS[scope]" :size="16" />
+          {{ t(`settings.toolLinks.${scope}`) }}
+        </RouterLink>
+      </nav>
     </div>
 
     <TabsContent value="general" class="subpanel">
@@ -222,14 +257,13 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
       <ProductSettings :key="topic.id" :topic="topic" />
     </TabsContent>
 
-    <!-- One sub-tab per tool (news watch, conversations), then the excluded sites. -->
+    <!-- The news watch's sources, then the excluded sites. -->
     <TabsContent value="sources" class="subpanel">
-      <SourcesPanel v-if="topic.config.modules.curation" :topic-id="topicId">
-        <template v-if="topic.config.modules.engagement" #conversations>
-          <EngagementSources :topic-id="topicId" />
-        </template>
-      </SourcesPanel>
-      <EngagementSources v-else-if="topic.config.modules.engagement" :topic-id="topicId" />
+      <SourcesPanel :topic-id="topicId" />
+    </TabsContent>
+    <!-- Where the conversations tool searches (Bluesky, Hacker News). -->
+    <TabsContent value="searches" class="subpanel">
+      <EngagementSources :topic-id="topicId" />
     </TabsContent>
 
     <!-- Triage: what the topic keeps, its kinds of content and how often each is collected. -->
@@ -417,8 +451,12 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
   }
 
   /* Explicit cells: the hidden panels must not push the open one under the list. */
-  .side {
+  .side-wrap {
+    position: sticky;
+    top: var(--space-4);
     grid-area: 1 / 1;
+    display: grid;
+    gap: var(--space-6);
   }
 
   .layout > .subpanel {
@@ -428,8 +466,6 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
 
 /* Sections as a vertical list: a gold bar beside the current one, and bold text. */
 .side {
-  position: sticky;
-  top: var(--space-4);
   display: grid;
   border-inline-start: 1px solid var(--color-border);
 }
@@ -467,6 +503,49 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
 
 .picker {
   max-width: 24rem;
+}
+
+.picker-wrap {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tools {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.tools.narrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.tools-title {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tools.narrow .tools-title {
+  margin: 0;
+}
+
+.tool-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+  padding-inline: var(--space-4);
+  font-weight: 600;
+}
+
+.tools.narrow .tool-link {
+  padding-inline: 0;
 }
 
 /* Closed panels stay in the page, hidden: a display set on a panel must not show them. */

@@ -8,6 +8,10 @@ import {
   MIN_INTERVAL_HOURS,
   moduleOfSourceType,
   searchSourceConfigSchemas,
+  lastRunBatch,
+  summarizeLastRun,
+  type LastRunItem,
+  type LastRunSource,
   TOPIC_MODULES,
   type SourceType,
 } from '@glimr/shared'
@@ -81,6 +85,38 @@ export const sources = new Hono<AppEnv>()
     const { data, error } = await request
     if (error) throw error
     return c.json(data)
+  })
+
+  /**
+   * Report of the tool's last collection: collecting, sorting by the AI, then what it
+   * brought (kept, archived, waiting) and the sources that failed. Derived from the
+   * sources and the items linked since the run started (RLS: the user's topics only).
+   */
+  .get('/last-run', async (c) => {
+    const module = z.enum(['curation', 'engagement']).safeParse(c.req.query('module'))
+    if (!module.success) throw new HTTPException(400, { message: 'invalid_config' })
+    const topicId = c.req.param('topicId')!
+    const { data: sources, error } = await c.var.db
+      .from('sources')
+      .select('id, label, active, run_requested_at, last_run_at, last_error, last_run_stats')
+      .eq('topic_id', topicId)
+      .eq('module', module.data)
+    if (error) throw error
+    const batch = lastRunBatch(sources as LastRunSource[])
+    let items: LastRunItem[] = []
+    if (batch) {
+      const { data, error: itemsError } = await c.var.db
+        .from('item_topics')
+        .select('status, relevance_score, triage_error')
+        .eq('topic_id', topicId)
+        .eq('module', module.data)
+        // Linked by this run: a little margin for the clocks of the job and the database.
+        .gte('created_at', new Date(Date.parse(batch.startedAt) - 5_000).toISOString())
+        .limit(1000)
+      if (itemsError) throw itemsError
+      items = data as LastRunItem[]
+    }
+    return c.json(summarizeLastRun(sources as LastRunSource[], items))
   })
 
   /**

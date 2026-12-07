@@ -9,6 +9,9 @@ import ConversationList from '../components/ConversationList.vue'
 import { api } from '../lib/api'
 import { useTopicName } from '../lib/topic-name'
 import BacklogNotice from '../components/BacklogNotice.vue'
+import CollectNow from '../components/CollectNow.vue'
+import OverviewChecklist from '../components/OverviewChecklist.vue'
+import ToolSettingsLink from '../components/ToolSettingsLink.vue'
 
 const props = defineProps<{ topicId: string }>()
 const { t } = useI18n()
@@ -49,7 +52,12 @@ const announcement = ref('')
 </script>
 
 <template>
-  <h1 tabindex="-1">{{ t('engagement.heading', { topic: topicName }) }}</h1>
+  <div class="page-head">
+    <div class="title-row">
+      <h1 tabindex="-1">{{ t('engagement.heading', { topic: topicName }) }}</h1>
+      <ToolSettingsLink :topic-id="topicId" tool="engagement" />
+    </div>
+  </div>
 
   <p v-if="engagementOff" class="notice" role="note">
     {{ t('engagement.off') }}
@@ -69,6 +77,8 @@ const announcement = ref('')
         module="engagement"
         :to-sort="counts?.new"
       />
+      <OverviewChecklist :topic-id="topicId" tool="engagement" />
+      <CollectNow :topic-id="topicId" module="engagement" @announce="announcement = $event" />
       <TabsRoot v-model="status" activation-mode="manual">
         <TabsList :aria-label="t('engagement.statusFilter')" v-scroll-active class="tabs tab-row">
           <TabsTrigger v-for="s in STATUSES" :key="s" :value="s" class="button tab">
