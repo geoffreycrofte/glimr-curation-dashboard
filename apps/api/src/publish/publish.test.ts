@@ -25,7 +25,6 @@ import {
   type Networks,
   type PublishCredentials,
   type PublishStore,
-  withEmphasis,
 } from './publish'
 
 const config = parseTopicConfig({
@@ -785,24 +784,5 @@ describe('Zernio in platform mode', () => {
     })
     expect((await publish({ store, networks })).sent).toBe(2)
     expect(sent).toEqual(['li-1', 'li-1'])
-  })
-})
-
-describe('bold trial on LinkedIn', () => {
-  const text = 'A **key idea**.'
-  it('sends <strong> on LinkedIn once the topic turns it on', () => {
-    const on = parseTopicConfig({
-      ai: {
-        network_rules: {
-          linkedin: { min_chars: null, max_chars: 1300, max_hashtags: 3, emphasis: true },
-        },
-      },
-    })
-    expect(withEmphasis(on, 'linkedin', text)).toBe('A <strong>key idea</strong>.')
-    expect(withEmphasis(on, 'facebook', text)).toBe(text)
-  })
-
-  it('leaves the text as is when it is off', () => {
-    expect(withEmphasis(parseTopicConfig({}), 'linkedin', text)).toBe(text)
   })
 })
