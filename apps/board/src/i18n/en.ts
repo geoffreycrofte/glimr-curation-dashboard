@@ -764,9 +764,6 @@ export default {
     none: 'None',
     limit: 'Network limit: {limit} characters.',
     reset: 'Back to the defaults',
-    emphasis: 'Set a few phrases in bold (trial)',
-    emphasisHint:
-      'The AI wraps a few phrases in **, sent in bold (HTML strong tag) when published. Zernio does not document this format yet: check how a first post looks.',
   },
   members: {
     title: 'Members',

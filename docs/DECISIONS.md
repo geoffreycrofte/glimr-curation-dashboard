@@ -637,7 +637,7 @@ Garde-fou en dernier recours : un post plus long que 1,5 fois la limite de son r
 
 ## 2026-11-29 : gras sur LinkedIn (essai), réseaux pris en charge
 
-**Gras sur LinkedIn, en essai** : une case par thème (réglages de longueur et hashtags, LinkedIn seulement). Cochée, le prompt permet d'entourer quelques expressions de `**` et la publication les envoie à Zernio en `<strong>`. Zernio ne documente ni HTML ni gras dans `content` (docs.zernio.com, vérifié le 2026-11-29) : décochée par défaut, à valider sur un vrai post avant d'en faire un comportement normal.
+**Gras sur LinkedIn, en essai** : une case par thème (réglages de longueur et hashtags, LinkedIn seulement). Cochée, le prompt permet d'entourer quelques expressions de `**` et la publication les envoie à Zernio en `<strong>`. Zernio ne documente ni HTML ni gras dans `content` (docs.zernio.com, vérifié le 2026-11-29) : décochée par défaut, à valider sur un vrai post avant d'en faire un comportement normal. Abandonné le 2026-12-08, voir l'entrée de ce jour.
 
 **Réseaux pris en charge, écrits noir sur blanc** : la liste (tirée de `DRAFT_CHANNELS`) figure sur Comment ça marche, Tarifs et dans les conditions générales (article 8), avec ce qu'un ajout demande : une courte étude de faisabilité, sans engagement de délai. Les conditions précisent qu'un réseau absent ne donne droit à aucun remboursement.
 
@@ -734,3 +734,11 @@ Chaque outil affiche en haut une liste « Pour bien démarrer », tirée de l'é
 Les conversations pas encore notées par l'IA ne s'affichent plus dans « À examiner » : elles apparaissaient puis partaient aux archives dès que le tri passait, ce qui donnait l'impression qu'elles disparaissaient.
 
 Comptes exclus : `engagement.excluded_accounts` (normalisés : minuscules, sans `@`, identifiant tiré d'un lien de profil) et les comptes Bluesky connectés à l'espace sont ignorés à la collecte. Un bouton « Exclure » sur chaque conversation ajoute l'auteur à la liste et écarte ses conversations en attente.
+
+## 2026-12-08 : essai du gras sur LinkedIn mis de côté
+
+L'essai du 2026-11-29 (les `**expressions**` envoyées à Zernio en `<strong>`) ne marche pas : LinkedIn n'interprète pas le HTML d'un post publié par l'API. Le `<strong>` semble n'être pris en compte que lors d'un copier-coller de HTML dans l'éditeur de LinkedIn sur ordinateur. Les posts partaient donc avec les balises ou les astérisques en clair.
+
+Retirés : la case du réglage (longueur et hashtags), la consigne de gras dans le prompt, la conversion à la publication (`withEmphasis`, `emphasisToHtml`, `EMPHASIS_CHANNELS`) et le champ `emphasis` de `ai.network_rules`. Un ancien réglage `emphasis: true` est ignoré à la lecture. Les brouillons LinkedIn à venir qui contenaient des `**` ont été nettoyés en base. Quatre posts déjà publiés les gardent.
+
+Pour reprendre l'idée : le code se retrouve dans le commit qui l'a retiré (branche `chore/shelve-linkedin-bold`). Il faudrait d'abord une voie de publication qui accepte une mise en forme. Les lettres Unicode « grasses » ne sont pas une option : les lecteurs d'écran les épellent ou les sautent, et `post-checks.ts` les signale.

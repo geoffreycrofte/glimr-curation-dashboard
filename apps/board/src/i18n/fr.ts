@@ -771,9 +771,6 @@ export default {
     none: 'Aucune',
     limit: 'Limite du réseau : {limit} caractères.',
     reset: 'Revenir aux valeurs par défaut',
-    emphasis: 'Mettre en gras quelques expressions (essai)',
-    emphasisHint:
-      'L’IA entoure quelques expressions de **, envoyées en gras (balise HTML strong) à la publication. Zernio ne documente pas encore ce format : vérifiez le rendu sur un premier post.',
   },
   members: {
     title: 'Membres',
