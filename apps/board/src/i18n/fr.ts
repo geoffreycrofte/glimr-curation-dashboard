@@ -764,7 +764,12 @@ export default {
   },
   networkRules: {
     title: 'Longueur et hashtags par réseau',
-    hint: 'Pour le texte de chaque post, lien non compris. Glimr part de valeurs par défaut ; vos règles pour les posts, plus haut, l’emportent si elles disent autre chose.',
+    introTitle: 'Une longueur proche, un seul texte',
+    intro:
+      'Les réseaux dont la longueur maximale est proche (à 5 % près, 10 caractères au moins) partagent un seul texte : l’IA ne l’écrit qu’une fois pour eux. Donnez la même longueur à plusieurs réseaux pour économiser des tokens. Le texte partagé suit les valeurs les plus strictes du groupe.',
+    introDetails:
+      'Longueurs du texte seul, lien non compris ; les signatures LinkedIn et Facebook comptent dedans. Vos règles pour les posts, plus haut, l’emportent si elles disent autre chose.',
+    shared: 'Texte partagé avec {networks}.',
     min: 'Longueur minimale',
     max: 'Longueur maximale',
     hashtags: 'Hashtags au plus',
@@ -2658,6 +2663,11 @@ export default {
     postRules: 'Règles pour les posts',
     postRulesHint: 'Hashtags, emoji, mentions, appel à l’action.',
     postRulesPlaceholder: 'Exemple : 2 hashtags au maximum, pas d’emoji.',
+    shorteningRules: 'Règles pour raccourcir un post trop long',
+    shorteningRulesHint:
+      'Quand un post dépasse la limite d’un réseau, l’IA le raccourcit en suivant d’abord ces règles, puis les abréviations usuelles de la langue.',
+    shorteningRulesPlaceholder:
+      'Exemple : septembre devient sept., première devient 1re, retirer les adverbes.',
     budget: 'Budget mensuel de ce thème',
     budgetLabel: 'Plafond mensuel (en dollars US)',
     budgetLabelTokens: 'Plafond mensuel (en tokens)',
@@ -2685,6 +2695,7 @@ export default {
       engagement_triage: 'Tri des conversations',
       engagement_reply: 'Réponses aux conversations',
       rewrite: 'Réécriture par IA',
+      shorten: 'Raccourcissement des posts',
       triage: 'Tri par IA',
       draft: 'Rédaction par IA',
       search: 'Recherche Exa',
@@ -2730,10 +2741,17 @@ export default {
       hint: 'Ajoutés à chaque post LinkedIn de ce thème, dans sa langue. Laissez vide pour ne rien ajouter.',
       signature: 'Signature en {lang}',
       signatureHint:
-        'La signature s’ajoute à la fin du post, après le lien, par exemple : « Je suis Geoffrey, je démystifie l’accessibilité. Retrouvez-moi sur example.org ». Elle compte dans les 3 000 caractères du post.',
+        'La signature s’ajoute à la fin du post, après le lien, par exemple : « Je suis Geoffrey, je démystifie l’accessibilité. Retrouvez-moi sur example.org ». Elle compte dans la longueur maximale réglée pour LinkedIn.',
       firstComment: 'Premier commentaire par défaut en {lang}',
       firstCommentHint:
         'Publié en commentaire juste après chaque post, par exemple pour mettre en avant un lien. Chaque post peut le remplacer ou le désactiver.',
+    },
+    facebook: {
+      title: 'Facebook',
+      hint: 'Ajoutée à chaque post Facebook de ce thème, dans sa langue. Laissez vide pour ne rien ajouter.',
+      signature: 'Signature en {lang}',
+      signatureHint:
+        'La signature s’ajoute à la fin du post, après le lien. Elle compte dans la longueur maximale réglée pour Facebook.',
     },
     accountMissing:
       'Compte introuvable dans Zernio : {account}. Actualisez la liste dans Connexions.',

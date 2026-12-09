@@ -141,6 +141,7 @@ const RULES = [
   { field: 'editorial_rules', label: 'editorialRules' },
   { field: 'style_rules', label: 'styleRules' },
   { field: 'post_rules', label: 'postRules' },
+  { field: 'shortening_rules', label: 'shorteningRules' },
 ] as const
 
 const message = ref('')

@@ -56,6 +56,8 @@ const langs = ref<Record<string, Lang[]>>({})
 /** LinkedIn extras, per language. */
 const signature = ref<Record<Lang, string>>({ fr: '', en: '' })
 const firstComment = ref<Record<Lang, string>>({ fr: '', en: '' })
+/** Facebook signature, per language. */
+const facebookSignature = ref<Record<Lang, string>>({ fr: '', en: '' })
 
 watch(
   () => props.config,
@@ -68,6 +70,7 @@ watch(
     )
     signature.value = { ...config.linkedin.signature }
     firstComment.value = { ...config.linkedin.first_comment }
+    facebookSignature.value = { ...(config.facebook?.signature ?? {}) }
   },
   { immediate: true },
 )
@@ -146,6 +149,7 @@ const accounts = computed<AccountRow[]>(() => {
 /** LinkedIn extras are shown once the workspace has a LinkedIn account. */
 const hasLinkedin = computed(() => accounts.value.some((row) => row.channel === 'linkedin'))
 const linkedinLangs = computed(() => props.config.output_langs)
+const hasFacebook = computed(() => accounts.value.some((row) => row.channel === 'facebook'))
 /** Languages an account can publish: those of the topic, plus any still ticked. */
 const accountLangs = computed(() => [
   ...new Set([...props.config.output_langs, ...props.config.channels.flatMap((c) => c.langs)]),
@@ -196,6 +200,7 @@ const { mutate, isLoading } = useMutation({
         signature: { ...signature.value },
         first_comment: { ...firstComment.value },
       },
+      facebook: { signature: { ...facebookSignature.value } },
     }),
   async onSuccess() {
     isError.value = false
@@ -366,6 +371,34 @@ function submit() {
           ></textarea>
           <p :id="`${id}-comment-hint-${lang}`" class="hint">
             {{ t('settings.linkedin.firstCommentHint') }}
+          </p>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset
+      v-if="hasFacebook"
+      class="section-card linkedin"
+      :aria-describedby="`${id}-facebook-hint`"
+    >
+      <legend class="section-title">{{ t('settings.facebook.title') }}</legend>
+      <p :id="`${id}-facebook-hint`" class="hint">{{ t('settings.facebook.hint') }}</p>
+      <div v-for="lang in linkedinLangs" :key="lang" class="subsection">
+        <div class="form-row">
+          <label :for="`${id}-fb-signature-${lang}`">
+            {{ t('settings.facebook.signature', { lang: contentLangName(lang) }) }}
+          </label>
+          <textarea
+            :id="`${id}-fb-signature-${lang}`"
+            v-model="facebookSignature[lang]"
+            class="field"
+            rows="3"
+            :lang="lang"
+            :maxlength="LINKEDIN_SIGNATURE_MAX"
+            :aria-describedby="`${id}-fb-signature-hint-${lang}`"
+          ></textarea>
+          <p :id="`${id}-fb-signature-hint-${lang}`" class="hint">
+            {{ t('settings.facebook.signatureHint') }}
           </p>
         </div>
       </div>

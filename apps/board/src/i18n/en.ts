@@ -757,7 +757,12 @@ export default {
   },
   networkRules: {
     title: 'Length and hashtags per network',
-    hint: 'For the text of each post, link excluded. Glimr starts from defaults; your rules for the posts, above, win where they say otherwise.',
+    introTitle: 'Close lengths, one text',
+    intro:
+      'Networks whose maximum length is close (within 5%, at least 10 characters) share one text: the AI writes it only once for them. Give several networks the same length to save tokens. The shared text follows the strictest values of the group.',
+    introDetails:
+      'Lengths of the text alone, link excluded; the LinkedIn and Facebook signatures count in them. Your rules for the posts, above, win where they say otherwise.',
+    shared: 'Text shared with {networks}.',
     min: 'Minimum length',
     max: 'Maximum length',
     hashtags: 'Hashtags at most',
@@ -2617,6 +2622,11 @@ export default {
     styleRulesPlaceholder: 'Example: 2 to 3 short sentences, factual tone, no jargon.',
     postRules: 'Rules for posts',
     postRulesHint: 'Hashtags, emoji, mentions, call to action.',
+    shorteningRules: 'Rules to shorten a post that is too long',
+    shorteningRulesHint:
+      'When a post is over a network’s limit, the AI shortens it following these rules first, then the usual abbreviations of the language.',
+    shorteningRulesPlaceholder:
+      'Example: September becomes Sept., first becomes 1st, drop adverbs.',
     postRulesPlaceholder: 'Example: at most 2 hashtags, no emoji.',
     budget: 'Monthly budget of this topic',
     budgetLabel: 'Monthly cap (US dollars)',
@@ -2644,6 +2654,7 @@ export default {
       engagement_triage: 'Conversation triage',
       engagement_reply: 'Conversation replies',
       rewrite: 'AI rewrite',
+      shorten: 'Post shortening',
       triage: 'AI triage',
       draft: 'AI drafting',
       search: 'Exa search',
@@ -2688,10 +2699,17 @@ export default {
       hint: 'Added to every LinkedIn post of this topic, in its language. Leave empty to add nothing.',
       signature: 'Signature in {lang}',
       signatureHint:
-        'The signature goes at the end of the post, after the link, for instance: “I am Geoffrey, I demystify accessibility. Find me on example.org”. It counts in the 3,000 characters of the post.',
+        'The signature goes at the end of the post, after the link, for instance: “I am Geoffrey, I demystify accessibility. Find me on example.org”. It counts in the maximum length set for LinkedIn.',
       firstComment: 'Default first comment in {lang}',
       firstCommentHint:
         'Published as a comment right after each post, for instance to promote a link. Each post can replace it or turn it off.',
+    },
+    facebook: {
+      title: 'Facebook',
+      hint: 'Added to every Facebook post of this topic, in its language. Leave empty to add nothing.',
+      signature: 'Signature in {lang}',
+      signatureHint:
+        'The signature goes at the end of the post, after the link. It counts in the maximum length set for Facebook.',
     },
     accountMissing: 'Account not found in Zernio: {account}. Refresh the list in Connections.',
     newsletter: 'Newsletter',

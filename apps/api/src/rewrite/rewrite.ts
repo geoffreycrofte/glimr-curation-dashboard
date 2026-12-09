@@ -4,6 +4,7 @@ import {
   claudeCostUsd,
   parseTopicConfig,
   POST_LIMITS,
+  postLength,
   postSignature,
 } from '@glimr/shared'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -14,6 +15,8 @@ import {
   rewriteUserMessage,
 } from './prompt'
 import { missingKeyError } from '../lib/key-error'
+import type { ComposeModel } from '../compose/model'
+import { shortenPosts, shortenUsage } from '../draft/shorten'
 
 export type RewriteModel = (call: {
   apiKey: string
@@ -74,7 +77,13 @@ interface RewriteRow {
 }
 
 /** Job: runs one rewrite request (secret key) and stores its result on the row. */
-export async function runRewrite(db: SupabaseClient, id: string, model: RewriteModel) {
+export async function runRewrite(
+  db: SupabaseClient,
+  id: string,
+  model: RewriteModel,
+  /** Shortens a rewritten post still over its network's limit. */
+  shorten?: ComposeModel,
+) {
   const { data: row, error } = await db
     .from('rewrites')
     .select(
@@ -166,7 +175,34 @@ export async function runRewrite(db: SupabaseClient, id: string, model: RewriteM
     if (logError) throw logError
   }
   if (!result.ok) return finish({ status: 'failed', error: result.error })
-  await finish({ status: 'done', result: result.text })
+
+  // A post over what its network takes goes back to the model to be shortened.
+  let text = result.text
+  if (shorten && maxChars && target.kind === 'post' && postLength(text) > maxChars) {
+    const id = `${target.channel}/${target.lang}`
+    const shortened = await shortenPosts(
+      {
+        model: shorten,
+        apiKey,
+        modelId,
+        effort: 'low',
+        config,
+        onUsage: async (call) => {
+          const entry = shortenUsage(call, modelId)
+          if (!entry) return
+          const { error: logError } = await db.from('usage_log').insert({
+            workspace_id: row.topic.workspace_id,
+            topic_id: row.topic_id,
+            ...entry,
+          })
+          if (logError) throw logError
+        },
+      },
+      [{ id, lang: target.lang, text, max: maxChars }],
+    )
+    text = shortened.get(id) ?? text
+  }
+  await finish({ status: 'done', result: text })
 
   // Requests are only read right after they finish: keep a week.
   await db

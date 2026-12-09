@@ -52,14 +52,23 @@ export function bodyLimit(
   return limit - linkLength(channel, url) - signatureLength(signature)
 }
 
-/** Text added at the end of every post of this channel and language (LinkedIn only). */
+/** Networks whose posts can end with a signature, set per topic and language. */
+export const SIGNATURE_CHANNELS = [
+  'linkedin',
+  'facebook',
+] as const satisfies readonly DraftChannel[]
+
+/** Text added at the end of every post of this channel and language (LinkedIn, Facebook). */
 export function postSignature(config: TopicConfig, channel: DraftChannel, lang: Lang): string {
-  return channel === 'linkedin' ? (config.linkedin.signature[lang] ?? '') : ''
+  if (channel === 'linkedin') return config.linkedin.signature[lang] ?? ''
+  // A config read without parsing (an older topic) may not have the field yet.
+  if (channel === 'facebook') return config.facebook?.signature[lang] ?? ''
+  return ''
 }
 
 /**
  * What follows the link of a post: the topic's mention of an AI-generated image (when the
- * post carries one and the topic set a mention in that language), then the LinkedIn
+ * post carries one and the topic set a mention in that language), then the LinkedIn or Facebook
  * signature. Counted in the length of the post like the signature.
  */
 export function postTail(

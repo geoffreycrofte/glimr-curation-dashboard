@@ -59,6 +59,7 @@ const operations = [
   'search',
   'other',
   'rewrite',
+  'shorten',
   'engagement_triage',
   'engagement_reply',
   'compose_search',

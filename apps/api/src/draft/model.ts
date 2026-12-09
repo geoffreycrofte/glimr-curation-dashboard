@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
-import type { DraftChannel, DraftTarget, Lang } from '@glimr/shared'
+import type { Lang, PostGroup } from '@glimr/shared'
 import { draftOutputSchema, type DraftOutput } from './prompt'
 
 export interface DraftCall {
@@ -9,12 +9,10 @@ export interface DraftCall {
   effort: 'low' | 'medium' | 'high'
   system: string
   user: string
-  /** Channels to write a post for. */
-  channels: readonly DraftChannel[]
   /** Languages of the topic: a summary in each. */
   langs: readonly Lang[]
-  /** Posts to write: each channel in its own languages. */
-  targets: readonly DraftTarget[]
+  /** Posts to write: one text per group of networks, in its languages. */
+  groups: readonly PostGroup[]
 }
 
 export interface TokenUsage {
@@ -55,7 +53,7 @@ export const claudeDraftModel: DraftModel = async ({
   system,
   user,
   langs,
-  targets,
+  groups,
 }) => {
   const client = new Anthropic({ apiKey, maxRetries: 2, timeout: 120_000 })
   try {
@@ -66,7 +64,7 @@ export const claudeDraftModel: DraftModel = async ({
       fallbacks: 'default',
       system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: user }],
-      output_config: { effort, format: betaZodOutputFormat(draftOutputSchema(targets, langs)) },
+      output_config: { effort, format: betaZodOutputFormat(draftOutputSchema(groups, langs)) },
     })
     const usage = usageOf(response.usage)
     if (response.stop_reason === 'refusal')

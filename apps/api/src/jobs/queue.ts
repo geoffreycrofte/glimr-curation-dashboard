@@ -142,6 +142,7 @@ export async function runJob(message: JobMessage, env: Env): Promise<void> {
       const drafted = await draft({
         store: supabaseDraftStore(db),
         model: claudeDraftModel,
+        shorten: claudeComposeModel,
         topicId,
       })
       console.log(JSON.stringify({ job: 'triage-now', triaged, drafted }))
@@ -151,6 +152,7 @@ export async function runJob(message: JobMessage, env: Env): Promise<void> {
       const report = await draft({
         store: supabaseDraftStore(db),
         model: claudeDraftModel,
+        shorten: claudeComposeModel,
         topicId: message.topicId,
         itemId: message.itemId,
         limit: 1,
@@ -266,7 +268,7 @@ export async function runJob(message: JobMessage, env: Env): Promise<void> {
       return
     }
     case 'rewrite': {
-      await runRewrite(db, message.rewriteId, claudeRewriteModel)
+      await runRewrite(db, message.rewriteId, claudeRewriteModel, claudeComposeModel)
       return
     }
     case 'billing': {

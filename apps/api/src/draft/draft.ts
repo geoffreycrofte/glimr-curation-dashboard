@@ -2,18 +2,23 @@ import {
   claudeCostUsd,
   DRAFT_CHANNELS,
   draftTargets,
+  groupBodyLimit,
+  longestSignatures,
   missingPosts,
+  postGroups,
   postLength,
-  postSignature,
   POST_LIMITS,
   SOURCE_TEXT_MIN,
   type DraftChannel,
   type DraftTarget,
   type Lang,
+  type PostGroup,
   type TopicConfig,
 } from '@glimr/shared'
 import type { UsageEntry } from '../collect/types'
+import type { ComposeModel } from '../compose/model'
 import type { DraftModel, DraftResult } from './model'
+import { shortenPosts, shortenUsage, type TooLong } from './shorten'
 import {
   DRAFT_PROMPT_VERSION,
   draftSystemPrompt,
@@ -71,13 +76,6 @@ export const MAX_DRAFTS_PER_RUN = 5
 /** Below this, the stored content is considered too thin and the page is fetched. */
 const MIN_CONTENT_CHARS = SOURCE_TEXT_MIN
 
-/** Longest LinkedIn signature of the topic, so that every language fits. */
-export function longestSignature(config: TopicConfig): string {
-  return config.output_langs
-    .map((lang) => postSignature(config, 'linkedin', lang))
-    .reduce((longest, s) => (postLength(s) > postLength(longest) ? s : longest), '')
-}
-
 const EMPTY_WRITE: DraftWrite = {
   model: '',
   prompt_version: DRAFT_PROMPT_VERSION,
@@ -93,11 +91,16 @@ export interface DraftReport {
   skipped: number
 }
 
+/**
+ * `texts`: posts shortened after the call, by `group/lang`; they replace the model's text.
+ * A group's text is copied to each of its networks, in the languages it publishes in.
+ */
 export function toDraftWrite(
   output: DraftOutput,
   model: string,
-  targets: readonly DraftTarget[],
+  groups: readonly PostGroup[],
   langs: readonly Lang[],
+  texts: ReadonlyMap<string, string> = new Map(),
 ): DraftWrite {
   // A language the model left out is skipped rather than saved empty.
   return {
@@ -109,11 +112,15 @@ export function toDraftWrite(
     }),
     key_excerpt: output.key_excerpt.trim(),
     source_nature: output.source_type,
-    posts: targets.flatMap(({ channel, langs: postLangs }) =>
-      postLangs.flatMap((lang) => {
-        const body = output.posts[channel]?.[lang]?.trim()
-        return body ? [{ channel, lang, body }] : []
-      }),
+    posts: groups.flatMap((group) =>
+      group.targets.flatMap(({ channel, langs: postLangs }) =>
+        postLangs.flatMap((lang) => {
+          const body = (
+            texts.get(`${group.key}/${lang}`) ?? output.posts[group.key]?.[lang]
+          )?.trim()
+          return body ? [{ channel, lang, body }] : []
+        }),
+      ),
     ),
   }
 }
@@ -150,6 +157,8 @@ function usageEntry(result: DraftResult, requestedModel: string): UsageEntry | n
 export async function draft(deps: {
   store: DraftStore
   model: DraftModel
+  /** Shortens the posts over their networks' limit; without it, posts are kept as written. */
+  shorten?: ComposeModel
   topicId?: string
   itemId?: string
   limit?: number
@@ -204,27 +213,52 @@ export async function draft(deps: {
           return langs.length ? [{ channel, langs }] : []
         })
       : draftTargets(item.topic_config)
-    const channels = targets.map((t) => t.channel)
     // Summaries: in every language of the topic (missing posts: only their languages).
     const langs = missing
       ? item.topic_config.output_langs.filter((lang) => missing.some((m) => m.lang === lang))
       : item.topic_config.output_langs
-    const call = (callTargets: DraftTarget[], callLangs: readonly Lang[]) => {
-      const callChannels = callTargets.map((t) => t.channel)
-      return deps.model({
-        channels: callChannels,
+    const signatures = longestSignatures(item.topic_config)
+    const call = (callGroups: PostGroup[], callLangs: readonly Lang[]) =>
+      deps.model({
         langs: callLangs,
-        targets: callTargets,
+        groups: callGroups,
         apiKey,
         model: requestedModel,
         effort: item.topic_config.ai.draft_effort,
         system: draftSystemPrompt({ name_en: item.topic_name_en, config: item.topic_config }),
-        user: draftUserMessage({ ...item, content }, callChannels, {
-          linkedin: longestSignature(item.topic_config),
-        }),
+        user: draftUserMessage({ ...item, content }, callGroups, signatures),
       })
+    // Posts over what their networks take go back to the model to be shortened.
+    const fit = async (output: DraftOutput, callGroups: PostGroup[]) => {
+      if (!deps.shorten) return new Map<string, string>()
+      const tooLong: TooLong[] = callGroups.flatMap((group) => {
+        const max = groupBodyLimit(group.channels, item.canonical_url, signatures)
+        return group.langs.flatMap((lang) => {
+          const text = output.posts[group.key]?.[lang]?.trim()
+          // A post written in a loop is written again instead (below).
+          if (!text || postLength(text) <= max) return []
+          if (group.channels.some((channel) => isRunawayPost(channel, text))) return []
+          return [{ id: `${group.key}/${lang}`, lang, text, max }]
+        })
+      })
+      if (!tooLong.length) return new Map<string, string>()
+      return shortenPosts(
+        {
+          model: deps.shorten,
+          apiKey,
+          modelId: requestedModel,
+          effort: 'low',
+          config: item.topic_config,
+          onUsage: async (shortened) => {
+            const entry = shortenUsage(shortened, requestedModel)
+            if (entry) await deps.store.logUsage(item, entry)
+          },
+        },
+        tooLong,
+      )
     }
-    const result = await call(targets, langs)
+    const groups = postGroups(item.topic_config, targets)
+    const result = await call(groups, langs)
     const usage = usageEntry(result, requestedModel)
     if (usage) await deps.store.logUsage(item, usage)
 
@@ -234,7 +268,13 @@ export async function draft(deps: {
         report.failed++
         continue
       }
-      const write = toDraftWrite(result.output, result.model, targets, langs)
+      const write = toDraftWrite(
+        result.output,
+        result.model,
+        groups,
+        langs,
+        await fit(result.output, groups),
+      )
       // A post written in a loop is not saved: it is written again, alone, once.
       const runaway = write.posts.filter((p) => isRunawayPost(p.channel, p.body))
       const kept = write.posts.filter((p) => !runaway.includes(p))
@@ -248,11 +288,18 @@ export async function draft(deps: {
           return postLangs.length ? [{ channel, langs: postLangs }] : []
         })
         const retryLangs = [...new Set(runaway.map((p) => p.lang))]
-        const retry = await call(retryTargets, retryLangs)
+        const retryGroups = postGroups(item.topic_config, retryTargets)
+        const retry = await call(retryGroups, retryLangs)
         const retryUsage = usageEntry(retry, requestedModel)
         if (retryUsage) await deps.store.logUsage(item, retryUsage)
         if (retry.ok && !retry.output.insufficient_content) {
-          const posts = toDraftWrite(retry.output, retry.model, retryTargets, retryLangs).posts
+          const posts = toDraftWrite(
+            retry.output,
+            retry.model,
+            retryGroups,
+            retryLangs,
+            await fit(retry.output, retryGroups),
+          ).posts
           const good = posts.filter((p) => !isRunawayPost(p.channel, p.body))
           if (good.length)
             await deps.store.saveDraft(item, { ...EMPTY_WRITE, posts_only: true, posts: good })

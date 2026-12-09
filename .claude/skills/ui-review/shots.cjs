@@ -22,6 +22,8 @@ const config = {
   channels: [
     { channel: 'linkedin', account_id: 'li', langs: ['fr', 'en'] },
     { channel: 'bluesky', account_id: 'bs', langs: ['fr'] },
+    { channel: 'w', account_id: 'w', langs: ['fr'] },
+    { channel: 'facebook', account_id: 'fb', langs: ['fr'] },
   ],
 }
 const topic = {

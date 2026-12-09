@@ -5,6 +5,7 @@ import { adapters } from '../collect/adapters'
 import { sendStreakWarnings } from '../streak/warnings'
 import { collect } from '../collect/collect'
 import { supabaseCollectStore } from '../collect/store'
+import { claudeComposeModel } from '../compose/model'
 import { claudeDraftModel } from '../draft/model'
 import { supabaseDraftStore } from '../draft/store'
 import { draft } from '../draft/draft'
@@ -50,7 +51,11 @@ export async function runScheduled(controller: ScheduledController, env: Env): P
       console.log(JSON.stringify({ job: 'collect', reports }))
       const triaged = await triage({ store: supabaseTriageStore(db), model: claudeTriageModel })
       console.log(JSON.stringify({ job: 'triage', report: triaged }))
-      const drafted = await draft({ store: supabaseDraftStore(db), model: claudeDraftModel })
+      const drafted = await draft({
+        store: supabaseDraftStore(db),
+        model: claudeDraftModel,
+        shorten: claudeComposeModel,
+      })
       console.log(JSON.stringify({ job: 'draft', report: drafted }))
       const conversations = await triageConversations({
         store: supabaseEngagementStore(db),

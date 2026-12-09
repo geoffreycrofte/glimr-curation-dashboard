@@ -5,6 +5,7 @@
  * (ai.network_rules). The written post rules still win where they say otherwise.
  */
 import {
+  channelGroups,
   draftChannels,
   MAX_HASHTAGS_SETTING,
   NETWORK_POST_DEFAULTS,
@@ -19,7 +20,7 @@ import Icon from './Icon.vue'
 
 const props = defineProps<{ config: TopicConfig }>()
 const rules = defineModel<TopicConfig['ai']['network_rules']>({ required: true })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const id = useId()
 
 const channels = computed(() => draftChannels(props.config))
@@ -29,6 +30,20 @@ const current = (channel: DraftChannel) =>
     { ...props.config, ai: { ...props.config.ai, network_rules: rules.value ?? {} } },
     channel,
   )
+
+/** Networks with the same settings share one text: the others of a network's group. */
+const groups = computed(() =>
+  channelGroups(
+    { ...props.config, ai: { ...props.config.ai, network_rules: rules.value ?? {} } },
+    channels.value,
+  ),
+)
+const sharedWith = (channel: DraftChannel) => {
+  const others = (groups.value.find((g) => g.includes(channel)) ?? []).filter((c) => c !== channel)
+  if (!others.length) return ''
+  const names = others.map((c) => t(`draft.channels.${c}`))
+  return new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(names)
+}
 
 function set(
   channel: DraftChannel,
@@ -63,7 +78,13 @@ function reset(channel: DraftChannel) {
 <template>
   <div class="network-rules" role="group" :aria-labelledby="`${id}-title`">
     <h3 :id="`${id}-title`" class="rules-title">{{ t('networkRules.title') }}</h3>
-    <p class="hint">{{ t('networkRules.hint') }}</p>
+    <div class="notice intro">
+      <p class="intro-title">
+        <Icon name="sparkles" :size="16" />{{ t('networkRules.introTitle') }}
+      </p>
+      <p>{{ t('networkRules.intro') }}</p>
+      <p class="intro-details">{{ t('networkRules.introDetails') }}</p>
+    </div>
     <fieldset v-for="channel in channels" :key="channel" class="network">
       <legend>
         <Icon :name="channel" class="network-logo" />{{ t(`draft.channels.${channel}`) }}
@@ -115,6 +136,9 @@ function reset(channel: DraftChannel) {
           />
         </div>
       </div>
+      <p v-if="sharedWith(channel)" class="shared">
+        {{ t('networkRules.shared', { networks: sharedWith(channel) }) }}
+      </p>
       <p class="limit">
         <span :id="`${id}-${channel}-limit`">{{
           t('networkRules.limit', { limit: POST_LIMITS[channel] })
@@ -135,6 +159,12 @@ function reset(channel: DraftChannel) {
 </template>
 
 <style scoped>
+.shared {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
 .network-rules {
   display: grid;
   gap: var(--space-3);
@@ -185,7 +215,19 @@ function reset(channel: DraftChannel) {
   font-size: 0.875rem;
 }
 
-.hint {
+.intro {
   margin: 0;
+}
+
+.intro-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.intro-details {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
 }
 </style>

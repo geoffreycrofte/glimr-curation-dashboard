@@ -1,44 +1,48 @@
 import {
-  bodyLimit,
   draftChannels,
+  groupBodyLimit,
   langName,
   networkRulesForPrompt,
   type ComposeMode,
   type DraftChannel,
-  type DraftTarget,
   type Lang,
+  type PostGroup,
   type TopicConfig,
 } from '@glimr/shared'
 import { z } from 'zod'
-import { langList } from '../draft/prompt'
+import { groupLabel, langList } from '../draft/prompt'
 
 /** Bump when the prompt changes. Stored in usage_log units. */
-export const COMPOSE_PROMPT_VERSION = 'compose-v3'
+export const COMPOSE_PROMPT_VERSION = 'compose-v4'
 /** Characters of each source text sent to the model. */
 export const SOURCE_CHARS = 8_000
 /** At most this many sources are read for one composition. */
 export const MAX_SOURCES = 5
 
-const byLang = (langs: readonly Lang[]) =>
+const byLang = (group: PostGroup) =>
   z.object(
     Object.fromEntries(
-      langs.map((lang) => [lang, z.string().describe(`Post written in ${langName(lang, 'en')}`)]),
+      group.langs.map((lang) => [
+        lang,
+        z.string().describe(`${groupLabel(group)}, written in ${langName(lang, 'en')}`),
+      ]),
     ),
   )
 
-/** Each channel only in the languages its accounts publish in (draftTargets). */
-export function composeOutputSchema(targets: readonly DraftTarget[]) {
+/** One text per group of networks (postGroups), in the languages its networks publish in. */
+export function composeOutputSchema(groups: readonly PostGroup[]) {
   return z.object({
     insufficient_material: z
       .boolean()
       .describe('true when the notes and sources give nothing to write a post from'),
-    posts: z.object(Object.fromEntries(targets.map((t) => [t.channel, byLang(t.langs)]))),
+    posts: z.object(Object.fromEntries(groups.map((g) => [g.key, byLang(g)]))),
   })
 }
 
 export interface ComposeOutput {
   insufficient_material: boolean
-  posts: Partial<Record<DraftChannel, Record<Lang, string>>>
+  /** By group key (`bluesky_w`), then language. */
+  posts: Record<string, Record<Lang, string> | undefined>
 }
 
 const GROUNDING: Record<ComposeMode, string> = {
@@ -65,7 +69,7 @@ export function composeSystemPrompt(
   const section = (title: string, rules: string) =>
     rules.trim() ? `\n\n# ${title}\n${rules.trim()}` : ''
   return `You write social media posts for a person who makes this known: ${topic.name_en}. They publish in these languages: ${langList(topic.config.output_langs)}.
-From their subject and material, you write one post per network and per language.
+From their subject and material, you write one post per network (networks with the same settings share one text) and per language.
 
 # Grounding
 ${GROUNDING[mode]}
@@ -86,14 +90,14 @@ export interface ComposeMaterial {
 
 export function composeUserMessage(
   material: ComposeMaterial,
-  channels: readonly DraftChannel[],
+  groups: readonly PostGroup[],
   signatures: Partial<Record<DraftChannel, string>> = {},
 ): string {
   const sources = material.sources.slice(0, MAX_SOURCES)
   return [
     `Subject: ${material.subject.trim() || '(none given)'}`,
-    `Maximum length of the text of each post: ${channels
-      .map((c) => `${c} ${bodyLimit(c, material.link, undefined, signatures[c])}`)
+    `Maximum length of the text of each post: ${groups
+      .map((g) => `${g.key} ${groupBodyLimit(g.channels, material.link, signatures)}`)
       .join(', ')} characters.`,
     '',
     'Notes of the person:',
