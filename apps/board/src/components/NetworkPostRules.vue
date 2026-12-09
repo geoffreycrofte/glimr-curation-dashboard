@@ -78,7 +78,13 @@ function reset(channel: DraftChannel) {
 <template>
   <div class="network-rules" role="group" :aria-labelledby="`${id}-title`">
     <h3 :id="`${id}-title`" class="rules-title">{{ t('networkRules.title') }}</h3>
-    <p class="hint">{{ t('networkRules.hint') }}</p>
+    <div class="notice intro">
+      <p class="intro-title">
+        <Icon name="sparkles" :size="16" />{{ t('networkRules.introTitle') }}
+      </p>
+      <p>{{ t('networkRules.intro') }}</p>
+      <p class="intro-details">{{ t('networkRules.introDetails') }}</p>
+    </div>
     <fieldset v-for="channel in channels" :key="channel" class="network">
       <legend>
         <Icon :name="channel" class="network-logo" />{{ t(`draft.channels.${channel}`) }}
@@ -133,7 +139,6 @@ function reset(channel: DraftChannel) {
       <p v-if="sharedWith(channel)" class="shared">
         {{ t('networkRules.shared', { networks: sharedWith(channel) }) }}
       </p>
-      <p v-if="channel === 'linkedin'" class="shared">{{ t('networkRules.signature') }}</p>
       <p class="limit">
         <span :id="`${id}-${channel}-limit`">{{
           t('networkRules.limit', { limit: POST_LIMITS[channel] })
@@ -210,7 +215,19 @@ function reset(channel: DraftChannel) {
   font-size: 0.875rem;
 }
 
-.hint {
+.intro {
   margin: 0;
+}
+
+.intro-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+
+.intro-details {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
 }
 </style>

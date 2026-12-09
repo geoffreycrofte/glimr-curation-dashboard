@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { NETWORK_POST_DEFAULTS } from './drafting'
-import { channelGroups, groupBodyLimit, networkRulesForPrompt, postGroups } from './post-groups'
+import {
+  channelGroups,
+  groupBodyLimit,
+  groupRule,
+  networkRulesForPrompt,
+  postGroups,
+} from './post-groups'
 import { networkPostRule, parseTopicConfig } from './topic-config'
 
 describe('network post rules', () => {
@@ -77,6 +83,38 @@ describe('post groups', () => {
       { channel: 'bluesky', langs: ['en'] },
       { channel: 'w', langs: ['fr'] },
     ])
+  })
+
+  it('shares a text between close lengths, with the strictest settings', () => {
+    const at = (max: number, max_hashtags = 2) => ({
+      min_chars: null,
+      max_chars: max,
+      max_hashtags,
+    })
+    const config = parseTopicConfig({
+      ai: {
+        network_rules: {
+          linkedin: at(200, 3),
+          facebook: at(205),
+          bluesky: at(200),
+          mastodon: at(195, 0),
+          discord: at(260),
+        },
+      },
+    })
+    expect(
+      channelGroups(config, ['linkedin', 'bluesky', 'mastodon', 'facebook', 'discord']),
+    ).toEqual([['linkedin', 'bluesky', 'mastodon', 'facebook'], ['discord']])
+    expect(groupRule(config, ['linkedin', 'bluesky', 'mastodon', 'facebook'])).toEqual({
+      min_chars: null,
+      max_chars: 195,
+      max_hashtags: 0,
+    })
+  })
+
+  it('deducts the signature before comparing lengths', () => {
+    const config = parseTopicConfig({ linkedin: { signature: { fr: 'x'.repeat(98) } } })
+    expect(channelGroups(config, ['linkedin', 'facebook'])).toEqual([['linkedin'], ['facebook']])
   })
 
   it('splits a group when a network gets its own settings', () => {

@@ -13,11 +13,15 @@ Décidée le 2026-11-16, arbitrée le 2026-11-17 : **tout d'un coup**, sans ver
    - **Demande d'accès motivée**, envoyée par e-mail à Geoffrey avec Resend (l'inscription reste sur invitation). _Fait._
 3. **Onboarding** : objectif, réseaux (avec « autre réseau », demandes traitées et priorisées), conversation de cadrage payée par le crédit Glimr, relecture avant enregistrement, Aperçu avec liste de démarrage, première collecte immédiate. _Fait_, y compris « Ajuster avec l'assistant » et le souhait de newsletter.
 4. **Nouvelle architecture** : Aujourd'hui (tous thèmes), puis par thème Aperçu, Veille, Conversations, Création, Calendrier (créneaux distincts par outil), Réglages regroupés par sujet. La métaphore de l'orpaillage sort du board. _Fait._
-5. **Création, première version (L)** : les 5 réseaux actuels, recherche avant rédaction, posts ancrés dans leurs sources, images dans l'offre intermédiaire. _Fait_ (trois modes : mes idées, liens, recherche ; vos propres images avec texte alternatif obligatoire). Reste : génération d'images par IA avec l'offre intermédiaire.
+5. **Création, première version (L)** : les 5 réseaux actuels, recherche avant rédaction, posts ancrés dans leurs sources, images dans l'offre intermédiaire. _Fait_ (trois modes : mes idées, liens, recherche ; vos propres images avec texte alternatif obligatoire ; images générées par IA depuis le 2026-11-29).
 6. **Différenciateurs (M)** : voix de l'auteur en réglages, séries de posts, idées tirées de la veille et des conversations, contrôle d'accessibilité des posts. _Fait._
 7. **Ensuite** : élargir les réseaux de Création.
 
-- **Pages de newsletter** (2026-12-05) à vérifier en production : le nouveau routage du Worker (board, liens profonds, `/assets`), une première inscription Brevo (modèle de double confirmation, redirection après confirmation) et SendFox (format `lists[]`), puis la configuration Cloudflare for SaaS des domaines Pro (`docs/deploy.md`).
+- **À vérifier en production** :
+  - **Pages de newsletter** (2026-12-05) : le routage du Worker (board, liens profonds, `/assets`), une première inscription Brevo (modèle de double confirmation, redirection après confirmation) et SendFox (format `lists[]`). Cloudflare for SaaS est configuré (route `*/*`, jeton dans l'espace d'admin) : reste un premier domaine Pro de bout en bout.
+  - **Un texte par longueur et raccourcissement** (2026-12-09) : à la validation d'un article, Bluesky et W reçoivent le même texte, sous 300 caractères lien compris ; le coût `shorten` reste faible dans le budget.
+  - **Conversations** (2026-12-07) : compte rendu de recherche, comptes exclus, comptes Bluesky connectés ignorés.
+- **Posts LinkedIn publiés avec des `**`** (essai du gras, 2026-12-08) : quatre posts, à corriger à la main sur LinkedIn.
 
 ## Idées
 

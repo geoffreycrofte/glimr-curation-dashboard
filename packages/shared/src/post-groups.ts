@@ -4,8 +4,8 @@ import type { Lang } from './langs'
 import { networkPostRule, type TopicConfig } from './topic-config'
 
 /**
- * Networks that share one text: the same length and hashtag settings (Bluesky and W, both
- * on the AT Protocol, by default). The AI writes the text once per language and each
+ * Networks that share one text: close length settings (Bluesky and W, both on the AT
+ * Protocol, by default). The AI writes the text once per language and each
  * network gets a copy, instead of rewriting it for every network.
  */
 export interface PostGroup {
@@ -18,28 +18,76 @@ export interface PostGroup {
   targets: DraftTarget[]
 }
 
-const ruleKey = (config: TopicConfig, channel: DraftChannel) => {
-  const rule = networkPostRule(config, channel)
-  return `${rule.min_chars ?? ''}|${rule.max_chars}|${rule.max_hashtags}`
+/**
+ * Two networks share a text when the room their settings leave for it (signature
+ * deducted) is within this margin: 5 % of the smaller one, 10 characters at least.
+ */
+export const SHARED_TEXT_MARGIN = { ratio: 0.05, min: 10 }
+
+const margin = (max: number) =>
+  Math.max(SHARED_TEXT_MARGIN.min, Math.round(max * SHARED_TEXT_MARGIN.ratio))
+
+/** Room the settings of a network leave for the text: its maximum, signature deducted. */
+export function settingMax(config: TopicConfig, channel: DraftChannel): number {
+  return bodyLimit(
+    channel,
+    '',
+    networkPostRule(config, channel).max_chars,
+    longestSignature(config, channel),
+  )
 }
 
-/** The posts to write, grouped by identical length and hashtag settings. */
+/**
+ * The posts to write, grouped by close length settings: networks whose maximum (signature
+ * deducted) is within SHARED_TEXT_MARGIN share one text, whatever their other settings.
+ * The shared text follows the strictest values of its group (groupRule).
+ */
 export function postGroups(config: TopicConfig, targets: readonly DraftTarget[]): PostGroup[] {
-  const groups = new Map<string, DraftTarget[]>()
-  for (const target of targets) {
-    if (!target.langs.length) continue
-    const key = ruleKey(config, target.channel)
-    groups.set(key, [...(groups.get(key) ?? []), target])
-  }
-  return [...groups.values()].map((members) => {
-    const langs = new Set(members.flatMap((m) => m.langs))
-    return {
-      key: members.map((m) => m.channel).join('_'),
-      channels: members.map((m) => m.channel),
-      langs: config.output_langs.filter((lang) => langs.has(lang)),
-      targets: members.map((m) => ({ channel: m.channel, langs: [...m.langs] })),
+  const order = (c: DraftChannel) => DRAFT_CHANNELS.indexOf(c)
+  const sorted = targets
+    .filter((t) => t.langs.length)
+    .map((t) => ({ target: t, max: settingMax(config, t.channel) }))
+    .sort((a, b) => a.max - b.max || order(a.target.channel) - order(b.target.channel))
+  const clusters: DraftTarget[][] = []
+  let floor = -Infinity
+  for (const { target, max } of sorted) {
+    const last = clusters.at(-1)
+    if (last && max - floor <= margin(floor)) last.push(target)
+    else {
+      clusters.push([target])
+      floor = max
     }
-  })
+  }
+  return clusters
+    .map((members) => members.sort((a, b) => order(a.channel) - order(b.channel)))
+    .sort((a, b) => order(a[0]!.channel) - order(b[0]!.channel))
+    .map((members) => {
+      const langs = new Set(members.flatMap((m) => m.langs))
+      return {
+        key: members.map((m) => m.channel).join('_'),
+        channels: members.map((m) => m.channel),
+        langs: config.output_langs.filter((lang) => langs.has(lang)),
+        targets: members.map((m) => ({ channel: m.channel, langs: [...m.langs] })),
+      }
+    })
+}
+
+/**
+ * Settings of a shared text: the strictest of its networks (the smallest maximum, signature
+ * deducted, and the fewest hashtags; the largest minimum, never above the maximum).
+ */
+export function groupRule(
+  config: TopicConfig,
+  channels: readonly DraftChannel[],
+): { min_chars: number | null; max_chars: number; max_hashtags: number } {
+  const rules = channels.map((c) => networkPostRule(config, c))
+  const max = Math.min(...channels.map((c) => settingMax(config, c)))
+  const mins = rules.flatMap((r) => (r.min_chars === null ? [] : [r.min_chars]))
+  return {
+    min_chars: mins.length ? Math.min(Math.max(...mins), max) : null,
+    max_chars: max,
+    max_hashtags: Math.min(...rules.map((r) => r.max_hashtags)),
+  }
 }
 
 /** Groups of every network, for the settings (which ones share a text). */
@@ -75,9 +123,9 @@ export function groupBodyLimit(
 }
 
 /**
- * The length and hashtag settings, one line per group of networks sharing a text, as the
- * AI prompts read them. Settings of the person, given to the model like their written
- * rules. The signature added after a post counts in its length setting.
+ * The length and hashtag settings, one line per group of networks sharing a text (its
+ * strictest values), as the AI prompts read them. Settings of the person, given to the
+ * model like their written rules. The signature added after a post counts in its length.
  */
 export function networkRulesForPrompt(
   config: TopicConfig,
@@ -89,15 +137,9 @@ export function networkRulesForPrompt(
     ordered.map((channel) => ({ channel, langs: [...config.output_langs] })),
   )
     .map((group) => {
-      const rule = networkPostRule(config, group.channels[0]!)
-      // Room the longest signature of the group takes from the setting.
-      const max = Math.min(
-        ...group.channels.map((c) => bodyLimit(c, '', rule.max_chars, longestSignature(config, c))),
-      )
-      const min = rule.min_chars === null ? null : Math.min(rule.min_chars, max)
+      const { min_chars: min, max_chars: max, max_hashtags } = groupRule(config, group.channels)
       const length = min === null ? `up to ${max} characters` : `${min} to ${max} characters`
-      const hashtags =
-        rule.max_hashtags === 0 ? 'no hashtags' : `at most ${rule.max_hashtags} hashtags`
+      const hashtags = max_hashtags === 0 ? 'no hashtags' : `at most ${max_hashtags} hashtags`
       const shared =
         group.channels.length > 1 ? ` (one text, published on ${group.channels.join(' and ')})` : ''
       return `- ${group.key}${shared}: ${length}, ${hashtags}`

@@ -757,16 +757,18 @@ export default {
   },
   networkRules: {
     title: 'Length and hashtags per network',
-    hint: 'For the text of each post, link excluded. Glimr starts from defaults; your rules for the posts, above, win where they say otherwise.',
+    introTitle: 'Close lengths, one text',
+    intro:
+      'Networks whose maximum length is close (within 5%, at least 10 characters) share one text: the AI writes it only once for them. Give several networks the same length to save tokens. The shared text follows the strictest values of the group.',
+    introDetails:
+      'Lengths of the text alone, link excluded; the LinkedIn signature counts in them. Your rules for the posts, above, win where they say otherwise.',
+    shared: 'Text shared with {networks}.',
     min: 'Minimum length',
     max: 'Maximum length',
     hashtags: 'Hashtags at most',
     none: 'None',
     limit: 'Network limit: {limit} characters.',
     reset: 'Back to the defaults',
-    shared:
-      'Same text as {networks}: the settings are identical, so the AI writes one text. Change a setting to get a separate text.',
-    signature: 'The LinkedIn signature counts in the maximum length.',
   },
   members: {
     title: 'Members',
