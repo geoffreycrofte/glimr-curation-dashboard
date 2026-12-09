@@ -1682,7 +1682,7 @@ export default {
       kept: {
         curation: 'None to sort. | {count} item to sort, above. | {count} items to sort, above.',
         engagement:
-          'None to review. | {count} conversation to review, below. | {count} conversations to review, below.',
+          'None to review. | {count} conversation to review, above. | {count} conversations to review, above.',
       },
       archivedUnder: {
         curation:
