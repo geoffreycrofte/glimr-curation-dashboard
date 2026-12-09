@@ -4,9 +4,11 @@ import {
   channelGroups,
   groupBodyLimit,
   groupRule,
+  longestSignatures,
   networkRulesForPrompt,
   postGroups,
 } from './post-groups'
+import { postSignature } from './diffusion'
 import { networkPostRule, parseTopicConfig } from './topic-config'
 
 describe('network post rules', () => {
@@ -129,5 +131,19 @@ describe('post groups', () => {
     // Bluesky: 300 - 2 - 21; Mastodon: 500 - 2 - 23.
     expect(groupBodyLimit(['bluesky', 'mastodon'], url)).toBe(277)
     expect(groupBodyLimit(['linkedin', 'facebook'], url, { linkedin: 'sig' })).toBe(3000 - 23 - 5)
+  })
+
+  it('counts the Facebook signature like the LinkedIn one', () => {
+    const config = parseTopicConfig({
+      linkedin: { signature: { fr: 'x'.repeat(98) } },
+      facebook: { signature: { fr: 'y'.repeat(98) } },
+    })
+    expect(postSignature(config, 'facebook', 'fr')).toBe('y'.repeat(98))
+    expect(channelGroups(config, ['linkedin', 'facebook'])).toEqual([['linkedin', 'facebook']])
+    expect(longestSignatures(config)).toEqual({
+      linkedin: 'x'.repeat(98),
+      facebook: 'y'.repeat(98),
+    })
+    expect(groupBodyLimit(['facebook'], '', longestSignatures(config))).toBe(3000 - 100)
   })
 })

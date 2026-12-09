@@ -1,5 +1,5 @@
 import { DRAFT_CHANNELS, POST_LIMITS, postLength, type DraftChannel } from './drafting'
-import { bodyLimit, postSignature, type DraftTarget } from './diffusion'
+import { bodyLimit, postSignature, SIGNATURE_CHANNELS, type DraftTarget } from './diffusion'
 import type { Lang } from './langs'
 import { networkPostRule, type TopicConfig } from './topic-config'
 
@@ -103,6 +103,11 @@ export function longestSignature(config: TopicConfig, channel: DraftChannel = 'l
   return config.output_langs
     .map((lang) => postSignature(config, channel, lang))
     .reduce((longest, s) => (postLength(s) > postLength(longest) ? s : longest), '')
+}
+
+/** Longest signature of each network that has one (the room drafting leaves for it). */
+export function longestSignatures(config: TopicConfig): Partial<Record<DraftChannel, string>> {
+  return Object.fromEntries(SIGNATURE_CHANNELS.map((c) => [c, longestSignature(config, c)]))
 }
 
 /**

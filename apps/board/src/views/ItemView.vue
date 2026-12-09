@@ -384,7 +384,7 @@ const { mutate: draftMissing, isLoading: draftingMissing } = useMutation({
   },
 })
 
-/** Text added at the end of the post when published (LinkedIn signature of the topic). */
+/** Text added at the end of the post when published (LinkedIn or Facebook signature of the topic). */
 const postChecks = computed(() => postWarnings(topic.value?.config, t))
 const signatureOf = (post: PostDraft) =>
   topic.value && post.lang ? postSignature(topic.value.config, post.channel, post.lang) : ''

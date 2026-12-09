@@ -761,7 +761,7 @@ export default {
     intro:
       'Networks whose maximum length is close (within 5%, at least 10 characters) share one text: the AI writes it only once for them. Give several networks the same length to save tokens. The shared text follows the strictest values of the group.',
     introDetails:
-      'Lengths of the text alone, link excluded; the LinkedIn signature counts in them. Your rules for the posts, above, win where they say otherwise.',
+      'Lengths of the text alone, link excluded; the LinkedIn and Facebook signatures count in them. Your rules for the posts, above, win where they say otherwise.',
     shared: 'Text shared with {networks}.',
     min: 'Minimum length',
     max: 'Maximum length',
@@ -2699,10 +2699,17 @@ export default {
       hint: 'Added to every LinkedIn post of this topic, in its language. Leave empty to add nothing.',
       signature: 'Signature in {lang}',
       signatureHint:
-        'The signature goes at the end of the post, after the link, for instance: “I am Geoffrey, I demystify accessibility. Find me on example.org”. It counts in the 3,000 characters of the post.',
+        'The signature goes at the end of the post, after the link, for instance: “I am Geoffrey, I demystify accessibility. Find me on example.org”. It counts in the maximum length set for LinkedIn.',
       firstComment: 'Default first comment in {lang}',
       firstCommentHint:
         'Published as a comment right after each post, for instance to promote a link. Each post can replace it or turn it off.',
+    },
+    facebook: {
+      title: 'Facebook',
+      hint: 'Added to every Facebook post of this topic, in its language. Leave empty to add nothing.',
+      signature: 'Signature in {lang}',
+      signatureHint:
+        'The signature goes at the end of the post, after the link. It counts in the maximum length set for Facebook.',
     },
     accountMissing: 'Account not found in Zernio: {account}. Refresh the list in Connections.',
     newsletter: 'Newsletter',

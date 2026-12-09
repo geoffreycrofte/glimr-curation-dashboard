@@ -3,7 +3,7 @@ import {
   DRAFT_CHANNELS,
   draftTargets,
   groupBodyLimit,
-  longestSignature,
+  longestSignatures,
   missingPosts,
   postGroups,
   postLength,
@@ -217,7 +217,7 @@ export async function draft(deps: {
     const langs = missing
       ? item.topic_config.output_langs.filter((lang) => missing.some((m) => m.lang === lang))
       : item.topic_config.output_langs
-    const signatures = { linkedin: longestSignature(item.topic_config) }
+    const signatures = longestSignatures(item.topic_config)
     const call = (callGroups: PostGroup[], callLangs: readonly Lang[]) =>
       deps.model({
         langs: callLangs,

@@ -5,7 +5,7 @@ import {
   errorCode,
   DRAFT_CHANNELS,
   groupBodyLimit,
-  longestSignature,
+  longestSignatures,
   postGroups,
   postLength,
   type ComposeMode,
@@ -231,7 +231,7 @@ export async function runComposeDraft(deps: ComposeDeps, compositionId: string) 
     .map((channel) => ({ channel, langs: channelLangs(config, channel) }))
     .filter((target) => target.langs.length > 0)
   const groups = postGroups(config, targets)
-  const signatures = { linkedin: longestSignature(config) }
+  const signatures = longestSignatures(config)
   const model = config.ai.draft_model
   const result = await deps.model<ComposeOutput>({
     apiKey,
