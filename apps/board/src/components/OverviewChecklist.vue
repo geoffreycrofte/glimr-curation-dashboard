@@ -3,12 +3,15 @@
  * Setup checklist of a topic: on its overview (every tool), or at the top of a tool's page
  * (`tool`: that tool's steps). Every line is derived from the real state (keys, sources,
  * accounts, items sorted…), never ticked by hand, so it cannot lie. Once all is done it
- * goes away; before, it can be folded (per topic and page, in this browser) to one line.
+ * goes away; before, it can be folded to one line. Folding is the user's choice and is kept:
+ * per topic (overview and every tool alike), in the account so it holds on every device.
  */
 import { computed, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from './Icon.vue'
+import { session } from '../lib/session'
 import { useSetupChecklist, type ChecklistTool } from '../lib/setup-checklist'
+import { supabase } from '../lib/supabase'
 
 const props = defineProps<{ topicId: string; tool?: ChecklistTool }>()
 const { t } = useI18n()
@@ -20,28 +23,48 @@ const { lines } = useSetupChecklist(
 const doneCount = computed(() => lines.value.filter((l) => l.done).length)
 const allDone = computed(() => lines.value.length > 0 && doneCount.value === lines.value.length)
 
-// Folded or not, per topic, in this browser only (a convenience, not a setting).
-const storageKey = () => `glimr.checklist.${props.topicId}${props.tool ? `.${props.tool}` : ''}`
-const folded = ref(false)
+// Topics whose checklist the user folded, kept in the account (user_metadata), so the
+// choice holds on every page of the topic and on every device. The browser keeps a copy
+// (and the old per-page keys) for accounts that never saved it.
+const ACCOUNT_KEY = 'checklist_folded'
+const localKey = () => `glimr.checklist.${props.topicId}`
+// null: never set in the account (the browser's copy decides).
+const accountFolded = computed(() => {
+  const list = session.value?.user.user_metadata?.[ACCOUNT_KEY]
+  return Array.isArray(list) ? (list as string[]) : null
+})
+function readLocal(): boolean {
+  try {
+    const keys = [localKey(), `${localKey()}.${props.tool ?? ''}`]
+    return keys.some((k) => localStorage.getItem(k) === 'folded')
+  } catch {
+    return false
+  }
+}
+const localFolded = ref(false)
 watch(
   () => props.topicId,
-  () => {
-    try {
-      folded.value = localStorage.getItem(storageKey()) === 'folded'
-    } catch {
-      folded.value = false
-    }
-  },
+  () => (localFolded.value = readLocal()),
   { immediate: true },
 )
+const folded = computed(() =>
+  accountFolded.value ? accountFolded.value.includes(props.topicId) : localFolded.value,
+)
+
 function setFolded(value: boolean) {
-  folded.value = value
+  localFolded.value = value
   try {
-    if (value) localStorage.setItem(storageKey(), 'folded')
-    else localStorage.removeItem(storageKey())
+    for (const tool of ['', '.curation', '.engagement', '.compose'])
+      localStorage.removeItem(`${localKey()}${tool}`)
+    if (value) localStorage.setItem(localKey(), 'folded')
   } catch {
-    // storage unavailable: folded until the page is left
+    // storage unavailable: the account still keeps the choice
   }
+  if (!session.value) return
+  const others = (accountFolded.value ?? []).filter((id) => id !== props.topicId)
+  void supabase.auth.updateUser({
+    data: { [ACCOUNT_KEY]: value ? [...others, props.topicId] : others },
+  })
 }
 </script>
 
