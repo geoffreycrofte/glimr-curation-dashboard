@@ -1710,7 +1710,7 @@ export default {
       },
       kept: {
         curation:
-          'Aucun à trier. | {count} élément à trier, ci-dessous. | {count} éléments à trier, ci-dessous.',
+          'Aucun à trier. | {count} élément à trier, ci-dessus. | {count} éléments à trier, ci-dessus.',
         engagement:
           'Aucune à examiner. | {count} conversation à examiner, ci-dessous. | {count} conversations à examiner, ci-dessous.',
       },

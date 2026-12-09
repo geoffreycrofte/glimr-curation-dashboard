@@ -103,7 +103,6 @@ const curationOff = computed(() => topic.value?.config.modules.curation === fals
     />
 
     <OverviewChecklist :topic-id="topicId" tool="curation" />
-    <CollectNow :topic-id="topicId" module="curation" @announce="announcement = $event" />
     <TabsRoot v-model="status" activation-mode="manual">
       <TabsList :aria-label="t('board.statusFilter')" v-scroll-active class="tabs tab-row">
         <TabsTrigger v-for="s in TABS" :key="s" :value="s" class="button tab">
@@ -121,12 +120,24 @@ const curationOff = computed(() => topic.value?.config.modules.curation === fals
         <ScheduledPanel :topic-id="topicId" items-only />
       </TabsContent>
     </TabsRoot>
+    <!-- Last collection, at the foot: reading for when the lists are empty, out of the way
+         on a phone the rest of the time. -->
+    <CollectNow
+      class="collect-foot"
+      :topic-id="topicId"
+      module="curation"
+      @announce="announcement = $event"
+    />
   </template>
 
   <div role="status" class="visually-hidden">{{ announcement }}</div>
 </template>
 
 <style scoped>
+.collect-foot {
+  margin: var(--space-8) 0 0;
+}
+
 .tabs {
   display: flex;
   gap: var(--space-2);
