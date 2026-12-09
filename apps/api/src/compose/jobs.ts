@@ -4,13 +4,17 @@ import {
   draftChannels,
   errorCode,
   DRAFT_CHANNELS,
+  groupBodyLimit,
+  longestSignature,
+  postGroups,
+  postLength,
   type ComposeMode,
   type DraftChannel,
   type Lang,
   type TopicConfig,
 } from '@glimr/shared'
 import type { UsageEntry } from '../collect/types'
-import { longestSignature } from '../draft/draft'
+import { shortenPosts, shortenUsage, type TooLong } from '../draft/shorten'
 import type { TokenUsage } from '../draft/model'
 import type { ComposeModel, StructuredResult } from './model'
 import {
@@ -226,7 +230,8 @@ export async function runComposeDraft(deps: ComposeDeps, compositionId: string) 
   const targets = compositionChannels(config, composition.channels)
     .map((channel) => ({ channel, langs: channelLangs(config, channel) }))
     .filter((target) => target.langs.length > 0)
-  const channels = targets.map((target) => target.channel)
+  const groups = postGroups(config, targets)
+  const signatures = { linkedin: longestSignature(config) }
   const model = config.ai.draft_model
   const result = await deps.model<ComposeOutput>({
     apiKey,
@@ -240,21 +245,52 @@ export async function runComposeDraft(deps: ComposeDeps, compositionId: string) 
         link: composition.link,
         sources: read,
       },
-      channels,
-      { linkedin: longestSignature(config) },
+      groups,
+      signatures,
     ),
-    schema: composeOutputSchema(targets),
+    schema: composeOutputSchema(groups),
   })
   const usage = usageEntry('compose', COMPOSE_PROMPT_VERSION, result, model)
   if (usage) await store.logUsage(composition, usage)
   if (!result.ok) return fail(result.error)
   if (result.output.insufficient_material) return fail('insufficient_content')
 
-  const posts = targets.flatMap(({ channel, langs }) =>
-    langs.flatMap((lang) => {
-      const body = result.output.posts[channel]?.[lang]?.trim()
-      return body ? [{ channel, lang, body }] : []
-    }),
+  // Posts over what their networks take go back to the model to be shortened.
+  const output = result.output
+  const tooLong: TooLong[] = groups.flatMap((group) => {
+    const max = groupBodyLimit(group.channels, composition.link, signatures)
+    return group.langs.flatMap((lang) => {
+      const text = output.posts[group.key]?.[lang]?.trim()
+      return text && postLength(text) > max ? [{ id: `${group.key}/${lang}`, lang, text, max }] : []
+    })
+  })
+  const shortened = tooLong.length
+    ? await shortenPosts(
+        {
+          model: deps.model,
+          apiKey,
+          modelId: model,
+          effort: 'low',
+          config,
+          onUsage: async (call) => {
+            const entry = shortenUsage(call, model)
+            if (entry) await store.logUsage(composition, entry)
+          },
+        },
+        tooLong,
+      )
+    : new Map<string, string>()
+
+  // A group's text goes to each of its networks, in the languages it publishes in.
+  const posts = groups.flatMap((group) =>
+    group.targets.flatMap(({ channel, langs }) =>
+      langs.flatMap((lang) => {
+        const body = (
+          shortened.get(`${group.key}/${lang}`) ?? output.posts[group.key]?.[lang]
+        )?.trim()
+        return body ? [{ channel, lang, body }] : []
+      }),
+    ),
   )
   await store.saveDrafts(composition, posts)
   await store.updateComposition(compositionId, { draft_status: 'idle', draft_error: null })

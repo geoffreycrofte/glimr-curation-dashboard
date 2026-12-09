@@ -1,19 +1,19 @@
 import {
-  bodyLimit,
   draftChannels,
+  groupBodyLimit,
   langName,
   networkRulesForPrompt,
   POST_LIMITS,
   SOURCE_NATURES_LIST,
   type DraftChannel,
-  type DraftTarget,
   type Lang,
+  type PostGroup,
   type TopicConfig,
 } from '@glimr/shared'
 import { z } from 'zod'
 
 /** Bump when the prompt changes. Stored with each summary (summaries.prompt_version). */
-export const DRAFT_PROMPT_VERSION = 'draft-v6'
+export const DRAFT_PROMPT_VERSION = 'draft-v7'
 
 /** Characters of the source sent for drafting. */
 export const DRAFT_CONTENT_CHARS = 24_000
@@ -33,9 +33,9 @@ const byLang = (langs: readonly Lang[], what: string) =>
  * Output of a drafting call, in the languages of the topic (any language). Posts are asked
  * only for the channels of the topic, each in the languages its accounts publish in
  * (draftTargets): a network or a language the topic does not publish gets no post, and
- * costs nothing.
+ * costs nothing. Networks with the same length settings share one text (postGroups).
  */
-export function draftOutputSchema(targets: readonly DraftTarget[], langs: readonly Lang[]) {
+export function draftOutputSchema(groups: readonly PostGroup[], langs: readonly Lang[]) {
   return z.object({
     insufficient_content: z
       .boolean()
@@ -45,17 +45,17 @@ export function draftOutputSchema(targets: readonly DraftTarget[], langs: readon
       .string()
       .describe('Verbatim quote of at most 25 words, in the language of the source'),
     source_type: z.enum(SOURCE_NATURES_LIST),
-    // Each channel only in the languages its accounts publish in.
-    // The network's limit stands next to each post, where the model writes it (the exact
+    // One text per group of networks, in the languages its networks publish in.
+    // The networks' limit stands next to each post, where the model writes it (the exact
     // limit, which depends on the link, is in the item). The same text for every item, so
     // the compiled schema is reused.
     posts: z.object(
       Object.fromEntries(
-        targets.map((t) => [
-          t.channel,
+        groups.map((g) => [
+          g.key,
           byLang(
-            t.langs,
-            `${t.channel} post, under ${POST_LIMITS[t.channel]} characters, written once from start to end`,
+            g.langs,
+            `${groupLabel(g)}, under ${Math.min(...g.channels.map((c) => POST_LIMITS[c]))} characters, written once from start to end`,
           ),
         ]),
       ),
@@ -68,7 +68,15 @@ export interface DraftOutput {
   summaries: Record<Lang, string>
   key_excerpt: string
   source_type: (typeof SOURCE_NATURES_LIST)[number]
-  posts: Partial<Record<DraftChannel, Record<Lang, string>>>
+  /** By group key (`bluesky_w`), then language. */
+  posts: Record<string, Record<Lang, string> | undefined>
+}
+
+/** "bluesky and w post (one text for both networks)". */
+export function groupLabel(group: PostGroup): string {
+  return group.channels.length > 1
+    ? `${group.channels.join(' and ')} post (one text for these networks)`
+    : `${group.key} post`
 }
 
 /** "French (fr), German (de)": the languages as the model reads them. */
@@ -105,6 +113,7 @@ For one source item, you produce a summary in each of these languages, a short v
 # Posts
 - Each post presents the item and why it matters. Do not include the link: it is appended after the text, separated by a blank line.
 - One post per language: each post is entirely in its language.
+- Some networks share one text: write it once, it is published on each of them.
 - Respect the length limits given with the item for the text of each post, counting every character (they already leave room for the link).
 - Write each post once, from start to end, then stop: never repeat a sentence, a word or a hashtag within a post.${section('Topic rules', editorial_rules)}${section('Style rules', style_rules)}\n\n# Length and hashtags per network\nSettings of the topic, for the text of each post (link excluded). Where the post rules below say otherwise, follow the post rules.\n${networkRulesForPrompt(topic.config, draftChannels(topic.config))}${section('Post rules', post_rules)}`
 }
@@ -123,7 +132,7 @@ export interface DraftSource {
  */
 export function draftUserMessage(
   item: DraftSource,
-  channels: readonly DraftChannel[],
+  groups: readonly PostGroup[],
   signatures: Partial<Record<DraftChannel, string>> = {},
 ): string {
   return [
@@ -131,11 +140,8 @@ export function draftUserMessage(
     `URL: ${item.canonical_url}`,
     item.published_at ? `Published: ${item.published_at.slice(0, 10)}` : null,
     item.source_lang ? `Source language: ${item.source_lang}` : null,
-    `Maximum length of the text of each post: ${channels
-      .map(
-        (channel) =>
-          `${channel} ${bodyLimit(channel, item.canonical_url, undefined, signatures[channel])}`,
-      )
+    `Maximum length of the text of each post: ${groups
+      .map((g) => `${g.key} ${groupBodyLimit(g.channels, item.canonical_url, signatures)}`)
       .join(', ')} characters.`,
     '',
     'Source content:',

@@ -233,6 +233,11 @@ export const topicConfigSchema = z.object({
       /** Conventions for social posts (hashtags, emoji, mentions…). */
       post_rules: z.string().max(4000).default(''),
       /**
+       * How to shorten a post over a network's limit (abbreviations, words to drop…),
+       * given to the model when a post is too long.
+       */
+      shortening_rules: z.string().max(4000).default(''),
+      /**
        * Length and hashtags per network (Settings, Drafting). A network the topic never
        * changed keeps its defaults (networkPostRule): every topic has them, old ones too.
        */
@@ -574,26 +579,4 @@ export function networkPostRule(config: TopicConfig, channel: DraftChannel): Net
     max_chars: max,
     min_chars: rule.min_chars === null ? null : Math.min(rule.min_chars, max),
   }
-}
-
-/**
- * The length and hashtag settings of these channels, as the AI prompts read them (one line
- * each). Settings of the person, given to the model like their written rules.
- */
-export function networkRulesForPrompt(
-  config: TopicConfig,
-  channels: readonly DraftChannel[],
-): string {
-  return channels
-    .map((channel) => {
-      const rule = networkPostRule(config, channel)
-      const length =
-        rule.min_chars === null
-          ? `up to ${rule.max_chars} characters`
-          : `${rule.min_chars} to ${rule.max_chars} characters`
-      const hashtags =
-        rule.max_hashtags === 0 ? 'no hashtags' : `at most ${rule.max_hashtags} hashtags`
-      return `- ${channel}: ${length}, ${hashtags}`
-    })
-    .join('\n')
 }

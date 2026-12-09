@@ -1,4 +1,4 @@
-import { draftTargets, parseTopicConfig } from '@glimr/shared'
+import { draftTargets, parseTopicConfig, postGroups } from '@glimr/shared'
 import { describe, expect, it } from 'vitest'
 import {
   draft,
@@ -8,6 +8,7 @@ import {
   type DraftWrite,
   type PendingDraft,
 } from './draft'
+import type { ComposeModel } from '../compose/model'
 import type { DraftModel } from './model'
 import type { DraftOutput } from './prompt'
 import { draftSystemPrompt } from './prompt'
@@ -161,10 +162,13 @@ describe('draft prompt', () => {
     const write = toDraftWrite(
       output,
       'claude-sonnet-5-5',
-      (['linkedin', 'bluesky', 'mastodon'] as const).map((channel) => ({
-        channel,
-        langs: ['fr', 'en'],
-      })),
+      postGroups(
+        config,
+        (['linkedin', 'bluesky', 'mastodon'] as const).map((channel) => ({
+          channel,
+          langs: ['fr', 'en'],
+        })),
+      ),
       ['fr', 'en'],
     )
     expect(write.posts[0]).toEqual({ channel: 'linkedin', lang: 'fr', body: 'LI fr' })
@@ -174,7 +178,7 @@ describe('draft prompt', () => {
   it('writes a channel only in the languages its accounts publish in', async () => {
     const asked: unknown[] = []
     const model: DraftModel = async (call) => {
-      asked.push(call.targets)
+      asked.push(call.groups.flatMap((g) => g.targets))
       return { ok: true, output, usage, model: 'claude-sonnet-5-5' }
     }
     const frenchLinkedIn = parseTopicConfig({
@@ -197,7 +201,7 @@ describe('draft prompt', () => {
   it('asks for X, Facebook or Discord posts only when the topic publishes there', async () => {
     const asked: string[][] = []
     const model: DraftModel = async (call) => {
-      asked.push([...call.channels])
+      asked.push(call.groups.flatMap((g) => g.channels))
       return { ok: true, output, usage, model: 'claude-sonnet-5-5' }
     }
     const withDiscord = parseTopicConfig({
@@ -227,7 +231,7 @@ describe('draft prompt', () => {
     ])
     const asked: unknown[] = []
     const model: DraftModel = async (input) => {
-      asked.push(input.channels)
+      asked.push(input.groups.map((g) => g.key))
       return {
         ok: true,
         output: { ...output, posts: { discord: { fr: 'DC fr', en: 'DC en' } } },
@@ -297,8 +301,8 @@ describe('draft prompt', () => {
     const { store } = memoryStore([item('a')])
     store.saveDraft = async (_i, d) => void saves.push(d)
     const calls: { channels: readonly string[]; langs: readonly string[] }[] = []
-    const model: DraftModel = async ({ channels, langs }) => {
-      calls.push({ channels, langs })
+    const model: DraftModel = async ({ groups, langs }) => {
+      calls.push({ channels: groups.flatMap((g) => g.channels), langs })
       return calls.length === 1
         ? {
             ok: true,
@@ -338,5 +342,82 @@ describe('draft prompt', () => {
     expect(
       isRunawayPost('facebook', Array.from({ length: 31 }, (_, i) => `#T${i}`).join(' ')),
     ).toBe(true)
+  })
+})
+
+describe('one text per length, shortened when too long', () => {
+  const withW = parseTopicConfig({
+    ...config,
+    channels: [
+      { channel: 'bluesky', account_id: 'bs', langs: ['fr'] },
+      { channel: 'w', account_id: 'w', langs: ['fr'] },
+    ],
+  })
+
+  it('writes Bluesky and W once and gives each a copy', async () => {
+    const asked: string[][] = []
+    const model: DraftModel = async (call) => {
+      asked.push(call.groups.map((g) => g.key))
+      return {
+        ok: true,
+        output: { ...output, posts: { ...output.posts, bluesky_w: { fr: 'AT fr' } } },
+        usage,
+        model: 'claude-sonnet-5-5',
+      }
+    }
+    const { store, saved } = memoryStore([item('a', { topic_config: withW })])
+    await draft({ store, model })
+    expect(asked).toEqual([['linkedin', 'bluesky_w', 'mastodon']])
+    const at = saved.a?.posts.filter((p) => p.channel === 'bluesky' || p.channel === 'w')
+    expect(at).toEqual([
+      { channel: 'bluesky', lang: 'fr', body: 'AT fr' },
+      { channel: 'w', lang: 'fr', body: 'AT fr' },
+    ])
+  })
+
+  it('sends a post over the limit back to be shortened, twice at most', async () => {
+    const long = 'septembre '.repeat(32).trim()
+    const model: DraftModel = async () => ({
+      ok: true,
+      output: { ...output, posts: { ...output.posts, bluesky_w: { fr: long } } },
+      usage,
+      model: 'claude-sonnet-5-5',
+    })
+    const sent: string[] = []
+    const answers = ['sept. '.repeat(50).trim(), 'sept. '.repeat(30).trim()]
+    const shorten: ComposeModel = async <T>(call: { system: string; content: unknown }) => {
+      sent.push(String(call.content))
+      return {
+        ok: true,
+        output: { posts: { 'bluesky_w/fr': answers[sent.length - 1]! } } as T,
+        usage,
+        model: 'claude-sonnet-5-5',
+      }
+    }
+    const { store, saved, logged } = memoryStore([item('a', { topic_config: withW })])
+    await draft({ store, model, shorten })
+    expect(sent).toHaveLength(2)
+    // Bluesky and W: 300, minus the link (https://e.org/a) and its blank line.
+    expect(sent[0]).toContain('Limit: 283 characters')
+    const at = saved.a?.posts.filter((p) => p.channel === 'bluesky' || p.channel === 'w')
+    expect(at?.map((p) => p.body)).toEqual([answers[1], answers[1]])
+    expect(logged.filter((u) => (u as { operation: string }).operation === 'shorten')).toHaveLength(
+      2,
+    )
+  })
+
+  it('leaves the posts that fit alone', async () => {
+    let called = false
+    const shorten: ComposeModel = async () => {
+      called = true
+      return { ok: false, error: 'provider_error' }
+    }
+    const { store } = memoryStore([item('a')])
+    await draft({
+      store,
+      model: async () => ({ ok: true, output, usage, model: 'claude-sonnet-5-5' }),
+      shorten,
+    })
+    expect(called).toBe(false)
   })
 })

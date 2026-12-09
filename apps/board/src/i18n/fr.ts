@@ -771,6 +771,9 @@ export default {
     none: 'Aucune',
     limit: 'Limite du réseau : {limit} caractères.',
     reset: 'Revenir aux valeurs par défaut',
+    shared:
+      'Même texte que {networks} : les réglages sont identiques, l’IA écrit un seul texte. Changez un réglage pour obtenir un texte à part.',
+    signature: 'La signature LinkedIn compte dans la longueur maximale.',
   },
   members: {
     title: 'Membres',
@@ -2658,6 +2661,11 @@ export default {
     postRules: 'Règles pour les posts',
     postRulesHint: 'Hashtags, emoji, mentions, appel à l’action.',
     postRulesPlaceholder: 'Exemple : 2 hashtags au maximum, pas d’emoji.',
+    shorteningRules: 'Règles pour raccourcir un post trop long',
+    shorteningRulesHint:
+      'Quand un post dépasse la limite d’un réseau, l’IA le raccourcit en suivant d’abord ces règles, puis les abréviations usuelles de la langue.',
+    shorteningRulesPlaceholder:
+      'Exemple : septembre devient sept., première devient 1re, retirer les adverbes.',
     budget: 'Budget mensuel de ce thème',
     budgetLabel: 'Plafond mensuel (en dollars US)',
     budgetLabelTokens: 'Plafond mensuel (en tokens)',
@@ -2685,6 +2693,7 @@ export default {
       engagement_triage: 'Tri des conversations',
       engagement_reply: 'Réponses aux conversations',
       rewrite: 'Réécriture par IA',
+      shorten: 'Raccourcissement des posts',
       triage: 'Tri par IA',
       draft: 'Rédaction par IA',
       search: 'Recherche Exa',

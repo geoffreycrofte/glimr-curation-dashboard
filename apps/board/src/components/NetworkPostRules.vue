@@ -5,6 +5,7 @@
  * (ai.network_rules). The written post rules still win where they say otherwise.
  */
 import {
+  channelGroups,
   draftChannels,
   MAX_HASHTAGS_SETTING,
   NETWORK_POST_DEFAULTS,
@@ -19,7 +20,7 @@ import Icon from './Icon.vue'
 
 const props = defineProps<{ config: TopicConfig }>()
 const rules = defineModel<TopicConfig['ai']['network_rules']>({ required: true })
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const id = useId()
 
 const channels = computed(() => draftChannels(props.config))
@@ -29,6 +30,20 @@ const current = (channel: DraftChannel) =>
     { ...props.config, ai: { ...props.config.ai, network_rules: rules.value ?? {} } },
     channel,
   )
+
+/** Networks with the same settings share one text: the others of a network's group. */
+const groups = computed(() =>
+  channelGroups(
+    { ...props.config, ai: { ...props.config.ai, network_rules: rules.value ?? {} } },
+    channels.value,
+  ),
+)
+const sharedWith = (channel: DraftChannel) => {
+  const others = (groups.value.find((g) => g.includes(channel)) ?? []).filter((c) => c !== channel)
+  if (!others.length) return ''
+  const names = others.map((c) => t(`draft.channels.${c}`))
+  return new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(names)
+}
 
 function set(
   channel: DraftChannel,
@@ -115,6 +130,10 @@ function reset(channel: DraftChannel) {
           />
         </div>
       </div>
+      <p v-if="sharedWith(channel)" class="shared">
+        {{ t('networkRules.shared', { networks: sharedWith(channel) }) }}
+      </p>
+      <p v-if="channel === 'linkedin'" class="shared">{{ t('networkRules.signature') }}</p>
       <p class="limit">
         <span :id="`${id}-${channel}-limit`">{{
           t('networkRules.limit', { limit: POST_LIMITS[channel] })
@@ -135,6 +154,12 @@ function reset(channel: DraftChannel) {
 </template>
 
 <style scoped>
+.shared {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
 .network-rules {
   display: grid;
   gap: var(--space-3);

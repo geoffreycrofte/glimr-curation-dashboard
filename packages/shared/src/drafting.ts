@@ -113,8 +113,9 @@ export interface NetworkPostRule {
 }
 
 export const NETWORK_POST_DEFAULTS: Record<DraftChannel, NetworkPostRule> = {
-  linkedin: { min_chars: 800, max_chars: 1300, max_hashtags: 3 },
-  facebook: { min_chars: 300, max_chars: 800, max_hashtags: 3 },
+  // Same settings: one text for both (postGroups).
+  linkedin: { min_chars: 600, max_chars: 1000, max_hashtags: 3 },
+  facebook: { min_chars: 600, max_chars: 1000, max_hashtags: 3 },
   bluesky: { min_chars: null, max_chars: 280, max_hashtags: 2 },
   w: { min_chars: null, max_chars: 280, max_hashtags: 2 },
   mastodon: { min_chars: null, max_chars: 450, max_hashtags: 2 },

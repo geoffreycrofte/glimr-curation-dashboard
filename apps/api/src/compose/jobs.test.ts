@@ -111,7 +111,7 @@ describe('prompt', () => {
         link: 'https://example.org/a',
         sources: [{ url: 'https://s.example', title: 'Source', text: 'Texte' }],
       },
-      ['bluesky'],
+      [{ key: 'bluesky', channels: ['bluesky'], langs: ['fr'], targets: [] }],
     )
     expect(message).toContain('bluesky 277 characters')
     expect(message).toContain('Source 1: Source (https://s.example)')

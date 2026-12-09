@@ -764,6 +764,9 @@ export default {
     none: 'None',
     limit: 'Network limit: {limit} characters.',
     reset: 'Back to the defaults',
+    shared:
+      'Same text as {networks}: the settings are identical, so the AI writes one text. Change a setting to get a separate text.',
+    signature: 'The LinkedIn signature counts in the maximum length.',
   },
   members: {
     title: 'Members',
@@ -2617,6 +2620,11 @@ export default {
     styleRulesPlaceholder: 'Example: 2 to 3 short sentences, factual tone, no jargon.',
     postRules: 'Rules for posts',
     postRulesHint: 'Hashtags, emoji, mentions, call to action.',
+    shorteningRules: 'Rules to shorten a post that is too long',
+    shorteningRulesHint:
+      'When a post is over a network’s limit, the AI shortens it following these rules first, then the usual abbreviations of the language.',
+    shorteningRulesPlaceholder:
+      'Example: September becomes Sept., first becomes 1st, drop adverbs.',
     postRulesPlaceholder: 'Example: at most 2 hashtags, no emoji.',
     budget: 'Monthly budget of this topic',
     budgetLabel: 'Monthly cap (US dollars)',
@@ -2644,6 +2652,7 @@ export default {
       engagement_triage: 'Conversation triage',
       engagement_reply: 'Conversation replies',
       rewrite: 'AI rewrite',
+      shorten: 'Post shortening',
       triage: 'AI triage',
       draft: 'AI drafting',
       search: 'Exa search',
