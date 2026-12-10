@@ -78,7 +78,6 @@ const announcement = ref('')
         :to-sort="counts?.new"
       />
       <OverviewChecklist :topic-id="topicId" tool="engagement" />
-      <CollectNow :topic-id="topicId" module="engagement" @announce="announcement = $event" />
       <TabsRoot v-model="status" activation-mode="manual">
         <TabsList :aria-label="t('engagement.statusFilter')" v-scroll-active class="tabs tab-row">
           <TabsTrigger v-for="s in STATUSES" :key="s" :value="s" class="button tab">
@@ -93,6 +92,13 @@ const announcement = ref('')
           <ConversationList :topic-id="topicId" :status="s" @announce="announcement = $event" />
         </TabsContent>
       </TabsRoot>
+      <!-- Last collection, at the foot, as in the news watch. -->
+      <CollectNow
+        class="collect-foot"
+        :topic-id="topicId"
+        module="engagement"
+        @announce="announcement = $event"
+      />
     </div>
   </template>
 
@@ -100,6 +106,10 @@ const announcement = ref('')
 </template>
 
 <style scoped>
+.collect-foot {
+  margin: var(--space-8) 0 0;
+}
+
 .tabs {
   display: flex;
   gap: var(--space-2);
