@@ -147,7 +147,7 @@ const detailNew = {
   item: {
     ...item(0, 'new').item,
     excerpt:
-      "La direction interministérielle du numérique publie la version 5 du référentiel général d'amélioration de l'accessibilité. Cette version s'aligne sur les WCAG 2.2 et ajoute neuf critères, dont la taille des cibles et l'aide à la saisie.\n\nLa méthode de test est revue : chaque critère indique désormais les outils et les combinaisons d'assistance à utiliser. Les documents bureautiques font l'objet d'un chapitre à part.\n\nLes administrations ont dix-huit mois pour mettre à jour leur déclaration d'accessibilité et publier un schéma pluriannuel qui",
+      "La direction interministérielle du numérique publie la version 5 du référentiel général d'amélioration de l'accessibilité. Cette version s'aligne sur les WCAG 2.2 et ajoute neuf critères, dont la taille des cibles et l'aide à la saisie.\n\nLa méthode de test est revue : chaque critère indique désormais les outils et les combinaisons d'assistance à utiliser. Les documents bureautiques font l'objet d'un chapitre à part, selon [le guide](https://accessibilite.numerique.gouv.fr/methode/rgaa-5-documents-bureautiques-et-methode-de-test-complete).\n\nLes administrations ont dix-huit mois pour mettre à jour leur déclaration d'accessibilité et publier un schéma pluriannuel qui",
     excerpt_truncated: true,
   },
   summaries: [],

@@ -18,8 +18,10 @@ html {
   -webkit-font-smoothing: antialiased;
 }
 
+/* A word longer than its line (an address in a text) breaks instead of overflowing. */
 body {
   margin: 0;
+  overflow-wrap: break-word;
 }
 
 /* Full-screen menu open on a small screen: the page behind does not scroll. The scrollbar's

@@ -9,6 +9,7 @@ import {
   postSignature,
   SOURCE_TEXT_MAX,
   SOURCE_TEXT_MIN,
+  markdownToPlain,
   publishedLength,
   siteOf,
   type DraftChannel,
@@ -100,7 +101,7 @@ const canDraft = computed(() => ['validated', 'published'].includes(detail.value
 const sorting = computed(() => ['new', 'rejected'].includes(detail.value?.status ?? ''))
 const site = computed(() => (detail.value ? siteOf(detail.value.item.canonical_url) : null))
 const paragraphs = computed(() =>
-  (detail.value?.item.excerpt ?? '')
+  markdownToPlain(detail.value?.item.excerpt ?? '')
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean),
@@ -956,9 +957,13 @@ usePageDetail(() => detail.value?.item.title)
   margin: 0;
 }
 
+/* A column that can shrink, and long addresses that break: an excerpt often holds raw
+ * links, wider than a phone. */
 .source-text-preview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
+  overflow-wrap: anywhere;
   max-width: 44rem;
   padding-inline-start: var(--space-4);
   border-inline-start: 3px solid var(--color-border-subtle);
@@ -1342,6 +1347,7 @@ usePageDetail(() => detail.value?.item.title)
 
 blockquote {
   margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
   padding-inline-start: var(--space-4);
   border-inline-start: 4px solid var(--color-accent-text);
   font-style: italic;
