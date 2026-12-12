@@ -10,6 +10,7 @@ interface PendingRow {
   topic_id: string
   draft_attempts: number
   draft_scope: 'all' | 'missing'
+  note: string | null
   item: {
     title: string
     canonical_url: string
@@ -27,7 +28,7 @@ export function supabaseDraftStore(db: SupabaseClient): DraftStore {
       let query = db
         .from('item_topics')
         .select(
-          'item_id, topic_id, draft_attempts, draft_scope, ' +
+          'item_id, topic_id, draft_attempts, draft_scope, note, ' +
             'item:items!inner (title, canonical_url, published_at, source_lang, fetched_content), ' +
             'topic:topics!inner (workspace_id, name_en, config, monthly_budget_usd)',
         )
@@ -65,6 +66,7 @@ export function supabaseDraftStore(db: SupabaseClient): DraftStore {
         topic_config: parseTopicConfig(row.topic.config),
         monthly_budget_usd: Number(row.topic.monthly_budget_usd),
         draft_attempts: row.draft_attempts,
+        note: row.note,
         ...row.item,
       }))
     },

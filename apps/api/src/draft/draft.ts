@@ -43,6 +43,8 @@ export interface PendingDraft {
   published_at: string | null
   source_lang: string | null
   fetched_content: string | null
+  /** Note of the person who validated the item (instructions and their view), if any. */
+  note?: string | null
 }
 
 export interface DraftWrite {
@@ -226,7 +228,16 @@ export async function draft(deps: {
         model: requestedModel,
         effort: item.topic_config.ai.draft_effort,
         system: draftSystemPrompt({ name_en: item.topic_name_en, config: item.topic_config }),
-        user: draftUserMessage({ ...item, content }, callGroups, signatures),
+        user: draftUserMessage(
+          {
+            ...item,
+            content,
+            // Notes are read only while the topic has them on.
+            note: item.topic_config.ai.item_notes ? item.note : null,
+          },
+          callGroups,
+          signatures,
+        ),
       })
     // Posts over what their networks take go back to the model to be shortened.
     const fit = async (output: DraftOutput, callGroups: PostGroup[]) => {

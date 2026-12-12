@@ -413,6 +413,8 @@ export type ItemDetail = Omit<BoardItem, ItemFields> & {
     excerpt_truncated: boolean
   }
   drafted_at: string | null
+  /** Note of the person who validated it (topic setting ai.item_notes). */
+  note: string | null
   summaries: Summary[]
   posts: PostDraft[]
 }
@@ -852,8 +854,11 @@ export const api = {
     request<AddItemResult>(`/topics/${topicId}/items`, json('POST', input)),
   setItemKind: (topicId: string, itemId: string, kind: string | null) =>
     request(`/topics/${topicId}/items/${itemId}`, json('PATCH', { kind })),
-  setStatus: (topicId: string, itemId: string, status: ItemTopicStatus) =>
-    request(`/topics/${topicId}/items/${itemId}`, json('PATCH', { status })),
+  /** `note`: the validating person's note, saved with the status (undefined: unchanged). */
+  setStatus: (topicId: string, itemId: string, status: ItemTopicStatus, note?: string | null) =>
+    request(`/topics/${topicId}/items/${itemId}`, json('PATCH', { status, note })),
+  setNote: (topicId: string, itemId: string, note: string | null) =>
+    request(`/topics/${topicId}/items/${itemId}`, json('PATCH', { note })),
 
   item: (topicId: string, itemId: string) =>
     request<ItemDetail>(`/topics/${topicId}/items/${itemId}`),
