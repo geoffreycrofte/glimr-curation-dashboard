@@ -1,10 +1,9 @@
 import {
   accountFor,
+  fitsLimit,
   nextFreeSlot,
   parseTopicConfig,
-  POST_LIMITS,
-  publishedLength,
-  postSignature,
+  postLimits,
   type CredentialMeta,
   type DraftChannel,
   type Lang,
@@ -79,20 +78,8 @@ export const diffusion = new Hono<AppEnv>()
       .eq('workspace_id', topicRes.data.workspace_id)
       .eq('provider', 'mastodon')
       .maybeSingle()
-    const limits: Record<DraftChannel, number> = {
-      ...POST_LIMITS,
-      mastodon:
-        (mastodon?.meta as CredentialMeta | undefined)?.max_characters ?? POST_LIMITS.mastodon,
-    }
-    const tooLong = candidates.find(
-      (p) =>
-        publishedLength(
-          p.channel,
-          p.body,
-          url,
-          p.lang ? postSignature(config, p.channel, p.lang) : '',
-        ) > limits[p.channel],
-    )
+    const limits = postLimits((mastodon?.meta as CredentialMeta | undefined)?.max_characters)
+    const tooLong = candidates.find((p) => !fitsLimit(config, p, url, limits))
     if (tooLong)
       throw new HTTPException(422, { message: `post_too_long:${tooLong.channel}/${tooLong.lang}` })
 

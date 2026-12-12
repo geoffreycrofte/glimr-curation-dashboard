@@ -4,12 +4,14 @@ import {
   channelLangs,
   draftTargets,
   bodyLimit,
+  canSchedule,
   composePost,
   dailySlots,
   draftChannels,
   firstCommentFor,
   missingPosts,
   nextFreeSlot,
+  postLimits,
   postSignature,
   publishedLength,
   startOfWeek,
@@ -141,6 +143,35 @@ describe('accounts', () => {
 
   it('refuses an unknown time zone', () => {
     expect(() => parseTopicConfig({ schedule: { timezone: 'Mars/Olympus' } })).toThrow()
+  })
+})
+
+describe('canSchedule', () => {
+  const config = parseTopicConfig({
+    channels: [
+      { channel: 'telegram', account_id: 'tg', langs: ['fr'] },
+      { channel: 'mastodon', account_id: 'me@example.social', langs: ['fr'] },
+    ],
+  })
+  const url = 'https://example.com/a'
+
+  it('needs an account for the channel and language', () => {
+    const limits = postLimits()
+    expect(
+      canSchedule(config, { channel: 'telegram', lang: 'fr', body: 'Texte' }, url, limits),
+    ).toBe(true)
+    expect(
+      canSchedule(config, { channel: 'telegram', lang: 'en', body: 'Text' }, url, limits),
+    ).toBe(false)
+    expect(
+      canSchedule(config, { channel: 'bluesky', lang: 'fr', body: 'Texte' }, url, limits),
+    ).toBe(false)
+  })
+
+  it('needs a text that fits, with the limit of the Mastodon instance', () => {
+    const post = { channel: 'mastodon' as const, lang: 'fr' as const, body: 'a'.repeat(600) }
+    expect(canSchedule(config, post, url, postLimits())).toBe(false)
+    expect(canSchedule(config, post, url, postLimits(1000))).toBe(true)
   })
 })
 

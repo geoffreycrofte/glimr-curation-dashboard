@@ -89,6 +89,9 @@ watch(
     } else if (!busy && poller) {
       clearInterval(poller)
       poller = undefined
+      // New posts can have joined the queue: the lists show them on return.
+      void queryCache.invalidateQueries({ key: ['queue', props.topicId] })
+      void queryCache.invalidateQueries({ key: ['items', props.topicId] })
     }
   },
   { immediate: true },
@@ -304,6 +307,8 @@ const onlyFailed = computed(
   () => toSchedule.value.length > 0 && toSchedule.value.every((p) => p.status === 'failed'),
 )
 const queued = computed(() => posts.value.filter((p) => p.status === 'scheduled'))
+// Back to the tab that lists the item: an item on the queue is under Scheduled.
+const backTab = computed(() => (queued.value.length ? 'scheduled' : detail.value?.status))
 const canUnschedule = computed(
   () => queued.value.length > 0 && queued.value.every((p) => !p.claimed_at),
 )
@@ -422,7 +427,7 @@ usePageDetail(() => detail.value?.item.title)
   <p v-else-if="error" role="alert">{{ t('board.loadError', { message: error.message }) }}</p>
   <template v-else-if="detail">
     <p>
-      <RouterLink :to="{ name: 'board', params: { topicId }, query: { status: detail.status } }">
+      <RouterLink :to="{ name: 'board', params: { topicId }, query: { status: backTab } }">
         {{ t('draft.back') }}
       </RouterLink>
     </p>
