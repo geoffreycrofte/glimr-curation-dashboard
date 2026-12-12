@@ -238,6 +238,11 @@ export const topicConfigSchema = z.object({
        */
       shortening_rules: z.string().max(4000).default(''),
       /**
+       * A note when validating an item: instructions for its texts and the person's own
+       * view, which the summaries and posts end with. Off by default.
+       */
+      item_notes: z.boolean().default(false),
+      /**
        * Length and hashtags per network (Settings, Drafting). A network the topic never
        * changed keeps its defaults (networkPostRule): every topic has them, old ones too.
        */

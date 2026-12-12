@@ -381,6 +381,16 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
           <NetworkPostRules v-model="ai.network_rules" :config="topic.config" />
           <div class="form-check">
             <input
+              :id="`${id}-item-notes`"
+              v-model="ai.item_notes"
+              type="checkbox"
+              :aria-describedby="`${id}-item-notes-hint`"
+            />
+            <label :for="`${id}-item-notes`">{{ t('itemNote.setting') }}</label>
+            <p :id="`${id}-item-notes-hint`" class="hint">{{ t('itemNote.settingHint') }}</p>
+          </div>
+          <div class="form-check">
+            <input
               :id="`${id}-a11y-check`"
               v-model="accessibilityCheck"
               type="checkbox"

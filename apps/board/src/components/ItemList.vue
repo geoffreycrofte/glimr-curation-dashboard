@@ -38,8 +38,8 @@ watch(items, (list) => {
 onBeforeUnmount(() => poller && clearInterval(poller))
 
 const { mutate, isLoading } = useMutation({
-  mutation: (vars: { item: BoardItem; to: ItemTopicStatus }) =>
-    api.setStatus(props.topicId, vars.item.item_id, vars.to),
+  mutation: (vars: { item: BoardItem; to: ItemTopicStatus; note?: string | null }) =>
+    api.setStatus(props.topicId, vars.item.item_id, vars.to, vars.note),
   async onSuccess(_data, { item, to }) {
     emit('announce', t('board.statusChanged', { title: item.title, status: t(`statusOne.${to}`) }))
     // Keep keyboard focus in the list: move to the next card, or the list itself.
@@ -85,7 +85,7 @@ const { mutate: excludeSite, isLoading: excluding } = useMutation({
         <ItemCard
           :item="item"
           :busy="isLoading || excluding"
-          @set-status="(to) => mutate({ item, to })"
+          @set-status="(to, note) => mutate({ item, to, note })"
           @exclude-site="(domain) => excludeSite({ item, domain })"
         />
       </li>

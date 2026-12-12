@@ -2056,6 +2056,23 @@ export default {
     reject: 'Rejeter',
     restore: 'Remettre à trier',
   },
+  itemNote: {
+    setting: 'Ajouter une note en validant un élément',
+    settingHint:
+      'En validant, vous pouvez laisser une consigne pour les textes (« retire la mention de X ») ou votre avis sur l’article : l’IA suit la consigne et termine le résumé et les posts par votre avis.',
+    label: 'Votre note (facultative)',
+    placeholder: 'Une consigne pour les textes, ou ce que vous en pensez',
+    hint: 'Une consigne est suivie dans les textes ; un avis les termine, présenté comme le vôtre.',
+    cardTrigger: 'Valider avec une note : {title}',
+    validate: 'Valider avec cette note',
+    title: 'Note sur cet élément',
+    save: 'Enregistrer la note',
+    saveRedraft: 'Enregistrer et réécrire',
+    redraftHint:
+      'Réécrire refait le résumé et les posts avec la note. Les textes modifiés à la main sont gardés.',
+    saved: 'Note enregistrée.',
+    savedRedraft: 'Note enregistrée, réécriture en cours.',
+  },
   sourcePreview: {
     title: 'Ce que dit la source',
     none: 'Glimr n’a pas pu lire le texte de cette page à la collecte. Ouvrez la source pour en juger.',

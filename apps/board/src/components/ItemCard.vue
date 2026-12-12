@@ -7,6 +7,11 @@ import {
   DropdownMenuPortal,
   DropdownMenuRoot,
   DropdownMenuTrigger,
+  PopoverClose,
+  PopoverContent,
+  PopoverPortal,
+  PopoverRoot,
+  PopoverTrigger,
 } from 'reka-ui'
 import { useQuery } from '@pinia/colada'
 import { computed, ref } from 'vue'
@@ -18,9 +23,14 @@ import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
 import { useTopicKinds } from '../lib/kinds'
 import Icon from './Icon.vue'
+import NoteField from './NoteField.vue'
 
 const props = defineProps<{ item: BoardItem; busy: boolean }>()
-const emit = defineEmits<{ setStatus: [status: ItemTopicStatus]; excludeSite: [domain: string] }>()
+const emit = defineEmits<{
+  /** `note`: the validating person's note (validation only, topic setting). */
+  setStatus: [status: ItemTopicStatus, note?: string | null]
+  excludeSite: [domain: string]
+}>()
 const { t, d } = useI18n()
 
 const { label: kindLabel } = useTopicKinds(() => props.item.topic_id)
@@ -53,6 +63,12 @@ const canCompose = computed(
     !!topic.value?.config.modules.compose &&
     (props.item.status === 'new' || props.item.status === 'validated'),
 )
+// Validate with a note (topic setting): a small form beside the "Validate" button.
+const notesOn = computed(() => !!topic.value?.config.ai.item_notes)
+const note = ref('')
+function validateWithNote() {
+  emit('setStatus', 'validated', note.value.trim() || null)
+}
 const starting = ref(false)
 async function createFrom() {
   starting.value = true
@@ -235,6 +251,44 @@ const actions = computed(() =>
             >
               {{ t(action.label) }}
             </button>
+            <PopoverRoot v-if="action.to === 'validated' && notesOn">
+              <PopoverTrigger
+                class="button note-trigger"
+                data-size="small"
+                :disabled="busy"
+                :aria-label="t('itemNote.cardTrigger', { title: item.title })"
+              >
+                <Icon name="pencil" :size="16" />
+              </PopoverTrigger>
+              <PopoverPortal>
+                <PopoverContent
+                  class="note-popover"
+                  side="bottom"
+                  align="start"
+                  :side-offset="6"
+                  :collision-padding="16"
+                >
+                  <form class="note-popover-form" @submit.prevent="validateWithNote">
+                    <NoteField v-model="note" />
+                    <div class="note-popover-actions">
+                      <PopoverClose as-child>
+                        <button
+                          type="submit"
+                          class="button"
+                          data-variant="primary"
+                          data-size="small"
+                        >
+                          {{ t('itemNote.validate') }}
+                        </button>
+                      </PopoverClose>
+                      <PopoverClose class="button" data-size="small">
+                        {{ t('common.cancel') }}
+                      </PopoverClose>
+                    </div>
+                  </form>
+                </PopoverContent>
+              </PopoverPortal>
+            </PopoverRoot>
           </template>
           <!-- More: start a post or a series in Création from this item. -->
           <DropdownMenuRoot v-if="canCompose">
@@ -448,5 +502,29 @@ const actions = computed(() =>
   .score-value {
     font-size: 1.125rem;
   }
+}
+</style>
+
+<style>
+/* Unscoped: the note form is rendered in a portal, outside the card. */
+.note-popover {
+  z-index: 50;
+  width: min(26rem, calc(100vw - 2rem));
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.note-popover-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.note-popover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 </style>
