@@ -61,6 +61,28 @@ Sans cette protection, un commit non vérifié partirait en production.
 - Supabase Auth (projet distant) : désactiver les inscriptions publiques, inviter son adresse, définir l'URL du site et les URLs de redirection.
 - Serveur MCP (Claude) : dans Supabase, Authentication, puis OAuth Server : activer le serveur OAuth, activer l'enregistrement dynamique des clients, et régler l'Authorization Path sur `/oauth/consent`. L'URL du site (Authentication, URL Configuration) doit être celle de Glimr en ligne : la page de consentement s'y trouve. Dans Claude : Paramètres, Connecteurs, connecteur personnalisé, adresse `https://<glimr>/mcp`.
 
+### Bouton « Connect with Zernio »
+
+Le bouton n'apparaît dans Connexions qu'une fois le client OAuth de Glimr enregistré, une seule fois :
+
+1. Enregistrer le client chez Zernio (la réponse ne s'affiche qu'une fois : garder `client_id`, `client_secret` et `registration_access_token`) :
+
+   ```sh
+   curl -sS -X POST https://zernio.com/api/oauth/register \
+     -H 'Content-Type: application/json' \
+     -d '{
+       "client_name": "Glimr",
+       "redirect_uris": ["https://glimr.cc/connections/zernio"],
+       "token_endpoint_auth_method": "client_secret_post",
+       "grant_types": ["authorization_code", "refresh_token"],
+       "scope": "posts:read posts:write accounts:read"
+     }'
+   ```
+
+2. Dans Glimr, Administration, clé « Zernio, bouton Connect with Zernio » : coller `client_id:client_secret`. La clé est vérifiée à l'enregistrement.
+
+L'adresse de retour doit être exactement celle du site qui sert le board : une autre adresse (préproduction, `*.workers.dev`) demande d'ajouter son `…/connections/zernio` aux `redirect_uris` du client.
+
 ### Domaine glimr.cc
 
 Le Worker répond sur `https://glimr.cc` (`routes` de `apps/api/wrangler.jsonc`) ; l'adresse `*.workers.dev` reste active en secours. Mise en place, dans l'ordre :

@@ -15,17 +15,17 @@ function stubFetch(handler: (url: string, init: RequestInit) => Response) {
 
 describe('Zernio profiles', () => {
   it('finds the workspace’s profile by its externalId', async () => {
-    const calls = stubFetch(() => Response.json({ profiles: [{ _id: 'p1' }] }))
+    const calls = stubFetch(() => Response.json({ data: [{ id: 'p1' }] }))
     expect(await ensureProfile('k', 'ws-1')).toEqual({ ok: true, id: 'p1' })
-    expect(calls[0]!.url).toBe('https://zernio.com/api/v1/profiles?externalId=ws-1')
+    expect(calls[0]!.url).toBe('https://api.zernio.com/v2/profiles?externalId=ws-1')
     expect(calls).toHaveLength(1)
   })
 
   it('creates it once (idempotency key), or takes the one created meanwhile', async () => {
     const calls = stubFetch((url, init) =>
       init.method === 'POST'
-        ? Response.json({ profile: { _id: 'p2' } }, { status: 201 })
-        : Response.json({ profiles: [] }),
+        ? Response.json({ id: 'p2' }, { status: 201 })
+        : Response.json({ data: [] }),
     )
     expect(await ensureProfile('k', 'ws-1')).toEqual({ ok: true, id: 'p2' })
     expect(JSON.parse(calls[1]!.init.body as string)).toEqual({
@@ -38,25 +38,38 @@ describe('Zernio profiles', () => {
 
     stubFetch((url, init) =>
       init.method === 'POST'
-        ? Response.json({ details: { existingProfileId: 'p3' } }, { status: 409 })
-        : Response.json({ profiles: [] }),
+        ? Response.json(
+            { error: { code: 'conflict', details: { existingProfileId: 'p3' } } },
+            { status: 409 },
+          )
+        : Response.json({ data: [] }),
     )
     expect(await ensureProfile('k', 'ws-1')).toEqual({ ok: true, id: 'p3' })
   })
 
-  it('asks for posting and comments, with Glimr’s welcome screen', async () => {
-    const calls = stubFetch(() => Response.json({ authUrl: 'https://www.linkedin.com/oauth/x' }))
+  it('asks for posting and comments, with Glimr’s welcome screen and Zernio’s picker', async () => {
+    const calls = stubFetch(() =>
+      Response.json(
+        { id: 'c1', status: 'awaiting_authorization', authUrl: 'https://www.linkedin.com/oauth/x' },
+        { status: 201 },
+      ),
+    )
     expect(
       await connectUrl('k', 'linkedin', 'p1', 'https://glimr.example/connections?zernio=connected'),
     ).toEqual({
       ok: true,
       url: 'https://www.linkedin.com/oauth/x',
     })
-    const url = new URL(calls[0]!.url)
-    expect(url.pathname).toBe('/api/v1/connect/linkedin')
-    expect(url.searchParams.get('profileId')).toBe('p1')
-    expect(url.searchParams.get('scopes')).toBe('posting,comments')
-    expect(url.searchParams.get('brandName')).toBe('Glimr')
+    expect(calls[0]!.url).toBe('https://api.zernio.com/v2/connections')
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({
+      platform: 'linkedin',
+      profileId: 'p1',
+      redirectUrl: 'https://glimr.example/connections?zernio=connected',
+      scopes: ['posting', 'comments'],
+      hostedSelection: true,
+      welcome: true,
+      brandName: 'Glimr',
+    })
   })
 })
 
@@ -84,11 +97,11 @@ describe('runZernioPlatform', () => {
 
   it('creates the profile if needed, then prepares the connection link', async () => {
     stubFetch((url, init) =>
-      url.includes('/connect/')
-        ? Response.json({ authUrl: 'https://www.facebook.com/dialog/oauth' })
+      url.endsWith('/connections')
+        ? Response.json({ authUrl: 'https://www.facebook.com/dialog/oauth' }, { status: 201 })
         : init.method === 'POST'
-          ? Response.json({ profile: { _id: 'p9' } }, { status: 201 })
-          : Response.json({ profiles: [] }),
+          ? Response.json({ id: 'p9' }, { status: 201 })
+          : Response.json({ data: [] }),
     )
     const { db, updates } = fakeDb({ ...base, profile_id: null, connect_platform: 'facebook' })
     expect(await runZernioPlatform(db, 'ws-1')).toBe('link_ready')
@@ -101,11 +114,14 @@ describe('runZernioPlatform', () => {
 
   it('lists the accounts of the profile only', async () => {
     const calls = stubFetch(() =>
-      Response.json({ accounts: [{ _id: 'a1', platform: 'linkedin', username: 'acme' }] }),
+      Response.json({
+        data: [{ id: 'a1', platform: 'linkedin', username: 'acme', status: 'connected' }],
+        pagination: { nextCursor: null, hasMore: false },
+      }),
     )
     const { db, updates } = fakeDb({ ...base, profile_id: 'p1', connect_platform: null })
     expect(await runZernioPlatform(db, 'ws-1')).toBe('refreshed')
-    expect(calls[0]!.url).toBe('https://zernio.com/api/v1/accounts?profileId=p1')
+    expect(calls[0]!.url).toBe('https://api.zernio.com/v2/accounts?limit=100&profileId=p1')
     expect(updates[0]).toMatchObject({
       status: 'idle',
       accounts: [{ id: 'a1', platform: 'linkedin', username: 'acme', active: true }],

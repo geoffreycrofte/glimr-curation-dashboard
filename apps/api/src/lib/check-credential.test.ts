@@ -75,22 +75,25 @@ describe('mastodonInstance', () => {
 describe('social credentials', () => {
   it('lists the LinkedIn and Facebook accounts of a Zernio key', async () => {
     respond(200, {
-      accounts: [
-        { _id: 'a1', platform: 'linkedin', username: 'geoffrey', isActive: true },
-        { _id: 'a2', platform: 'instagram', username: 'x' },
-        { _id: 'a3', platform: 'twitter', username: 'gcrofte' },
-        { _id: 'a4', platform: 'facebook', username: 'Glimr' },
+      data: [
+        { id: 'a1', platform: 'linkedin', username: 'geoffrey', isActive: true },
+        { id: 'a2', platform: 'instagram', username: 'x' },
+        { id: 'a3', platform: 'twitter', username: 'gcrofte' },
+        { id: 'a4', platform: 'facebook', username: 'Glimr', status: 'connected' },
         // Published directly now: not taken from Zernio.
-        { _id: 'a5', platform: 'bluesky', username: 'me.bsky.social' },
+        { id: 'a5', platform: 'bluesky', username: 'me.bsky.social' },
+        { id: 'a6', platform: 'linkedin', username: 'old', status: 'disconnected' },
       ],
+      pagination: { nextCursor: null, hasMore: false },
     })
     const check = await checkCredential('zernio', 'sk_xxxxxxxx')
     expect(check.status).toBe('ok')
     expect(check.meta?.accounts).toEqual([
       { id: 'a1', platform: 'linkedin', username: 'geoffrey', active: true },
       { id: 'a4', platform: 'facebook', username: 'Glimr', active: true },
+      { id: 'a6', platform: 'linkedin', username: 'old', active: false },
     ])
-    expect(calls[0]).toBe('https://zernio.com/api/v1/accounts')
+    expect(calls[0]).toBe('https://api.zernio.com/v2/accounts?limit=100')
   })
 
   it('checks a Mastodon token and keeps the account handle', async () => {

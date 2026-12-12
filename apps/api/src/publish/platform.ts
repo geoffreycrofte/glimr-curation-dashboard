@@ -1,21 +1,14 @@
-import { errorCode, type ZernioAccount, type ZernioChannel } from '@glimr/shared'
+import { errorCode, ZERNIO_PLATFORMS, type ZernioAccount, type ZernioChannel } from '@glimr/shared'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { USER_AGENT } from '../lib/fetch-text'
-import { listZernioAccounts, ZERNIO_API } from './networks'
+import { listZernioAccounts, ZERNIO_API, zernioHeaders } from './networks'
 
 /**
  * Zernio in platform mode: Glimr's own key, one Zernio profile per workspace
- * (externalId = workspace id). Profiles and connection links per docs.zernio.com
- * (guides/profiles, guides/connecting-accounts, connect/get-connect-url; 2026-11-19).
+ * (externalId = workspace id). Profiles and connections per the v2 reference
+ * (docs.zernio.com: listProfiles, createProfile, createConnection; 2026-12-12).
  */
 
 export type ProfileResult = { ok: true; id: string } | { ok: false; error: string }
-
-const headers = (apiKey: string, extra: Record<string, string> = {}) => ({
-  Authorization: `Bearer ${apiKey}`,
-  'User-Agent': USER_AGENT,
-  ...extra,
-})
 
 async function call(url: string, init: RequestInit): Promise<Response | null> {
   try {
@@ -37,16 +30,16 @@ const failed = (res: Response | null): string =>
 /** The workspace's profile: found by its externalId, else created (safe to retry). */
 export async function ensureProfile(apiKey: string, workspaceId: string): Promise<ProfileResult> {
   const found = await call(`${ZERNIO_API}/profiles?externalId=${encodeURIComponent(workspaceId)}`, {
-    headers: headers(apiKey),
+    headers: zernioHeaders(apiKey),
   })
   if (!found?.ok) return { ok: false, error: failed(found) }
-  const list = (await found.json().catch(() => ({}))) as { profiles?: { _id?: string }[] }
-  const existing = list.profiles?.find((p) => p._id)?._id
+  const list = (await found.json().catch(() => ({}))) as { data?: { id?: string }[] }
+  const existing = list.data?.find((p) => p.id)?.id
   if (existing) return { ok: true, id: existing }
 
   const created = await call(`${ZERNIO_API}/profiles`, {
     method: 'POST',
-    headers: headers(apiKey, {
+    headers: zernioHeaders(apiKey, {
       'Content-Type': 'application/json',
       'Idempotency-Key': `glimr-profile-${workspaceId}`,
     }),
@@ -54,20 +47,21 @@ export async function ensureProfile(apiKey: string, workspaceId: string): Promis
     body: JSON.stringify({ name: `Glimr ${workspaceId}`, externalId: workspaceId }),
   })
   const body = (await created?.json().catch(() => ({}))) as {
-    profile?: { _id?: string }
-    details?: { existingProfileId?: string }
+    id?: string
+    error?: { details?: { existingProfileId?: string } }
   }
   // Created meanwhile by another run: the conflict gives its id.
-  if (created?.status === 409 && body.details?.existingProfileId)
-    return { ok: true, id: body.details.existingProfileId }
-  if (!created?.ok || !body.profile?._id) return { ok: false, error: failed(created) }
-  return { ok: true, id: body.profile._id }
+  if (created?.status === 409 && body.error?.details?.existingProfileId)
+    return { ok: true, id: body.error.details.existingProfileId }
+  if (!created?.ok || !body.id) return { ok: false, error: failed(created) }
+  return { ok: true, id: body.id }
 }
 
 /**
- * Zernio's authorization address for one network: the person signs in there, picks the
- * Page or organization on Zernio's own screen (standard mode), then comes back to
- * `redirectUrl`. Posting and comments only (first comments need comments).
+ * Zernio's authorization address for one network (POST /v2/connections): the person
+ * signs in there, picks the Page or organization on Zernio's own screen
+ * (hostedSelection), then comes back to `redirectUrl`. Posting and comments only (first
+ * comments need comments).
  */
 export async function connectUrl(
   apiKey: string,
@@ -75,14 +69,19 @@ export async function connectUrl(
   profileId: string,
   redirectUrl: string,
 ): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
-  const query = new URLSearchParams({
-    profileId,
-    redirect_url: redirectUrl,
-    scopes: 'posting,comments',
-    welcome: 'true',
-    brandName: 'Glimr',
+  const res = await call(`${ZERNIO_API}/connections`, {
+    method: 'POST',
+    headers: zernioHeaders(apiKey, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({
+      platform: ZERNIO_PLATFORMS[platform],
+      profileId,
+      redirectUrl,
+      scopes: ['posting', 'comments'],
+      hostedSelection: true,
+      welcome: true,
+      brandName: 'Glimr',
+    }),
   })
-  const res = await call(`${ZERNIO_API}/connect/${platform}?${query}`, { headers: headers(apiKey) })
   if (!res?.ok) return { ok: false, error: failed(res) }
   const body = (await res.json().catch(() => ({}))) as { authUrl?: string }
   return body.authUrl?.startsWith('https://')

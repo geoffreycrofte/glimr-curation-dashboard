@@ -7,6 +7,7 @@ import { checkCredential } from '../lib/check-credential'
 import { checkResendKey } from '../lib/resend'
 import { checkStripeKey } from '../billing/stripe'
 import { checkCloudflareKey } from '../newsletter/domains'
+import { checkOAuthClient } from '../publish/zernio-oauth'
 import { parseJson } from '../lib/validation'
 
 const KEY_COLUMNS = 'provider, hint, status, status_detail, checked_at, updated_at'
@@ -108,10 +109,12 @@ export const admin = new Hono<AppEnv>()
           ? await checkStripeKey(secret)
           : provider === 'cloudflare'
             ? await checkCloudflareKey(secret)
-            : provider === 'stripe_webhook'
-              ? // A signing secret has nothing to call: it proves itself on the first event.
-                { status: 'unchecked' as const, detail: 'no_free_check' }
-              : await checkCredential(provider, secret)
+            : provider === 'zernio_oauth'
+              ? await checkOAuthClient(secret)
+              : provider === 'stripe_webhook'
+                ? // A signing secret has nothing to call: it proves itself on the first event.
+                  { status: 'unchecked' as const, detail: 'no_free_check' }
+                : await checkCredential(provider, secret)
     if (check.status === 'invalid')
       throw new HTTPException(422, { message: `invalid_credential:${provider}` })
     const { error } = await c.var.db.rpc('set_platform_credential', {
