@@ -19,6 +19,7 @@ import { voice } from './routes/voice'
 import { search } from './routes/search'
 import { series } from './routes/series'
 import { zernioPlatform } from './routes/zernio-platform'
+import { zernioOAuth } from './routes/zernio-oauth'
 import { topics } from './routes/topics'
 import { workspaces } from './routes/workspaces'
 
@@ -70,6 +71,7 @@ app.route('/account', account)
 app.route('/admin', admin)
 app.route('/workspaces', workspaces)
 app.route('/workspaces', zernioPlatform)
+app.route('/workspaces', zernioOAuth)
 app.route('/onboarding', onboarding)
 app.route('/topics', topics)
 app.route('/topics', diffusion)

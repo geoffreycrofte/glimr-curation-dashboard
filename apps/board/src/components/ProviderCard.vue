@@ -18,6 +18,7 @@ import { api } from '../lib/api'
 import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
 import Icon from './Icon.vue'
+import ZernioConnect from './ZernioConnect.vue'
 import { isNetworkLogo } from '../lib/network-logos'
 
 const props = defineProps<{
@@ -228,7 +229,13 @@ const { mutate: remove } = useMutation({
     <div v-show="expanded" :id="`${id}-details`" class="details">
       <!-- The key in place, and its deletion at the end of its line. -->
       <div v-if="credential" class="key-line">
-        <p class="hint">{{ t('connections.hint', { hint: credential.hint }) }}</p>
+        <p class="hint">
+          {{
+            credential.meta.oauth
+              ? t('connections.zernioOAuth.connectedHint')
+              : t('connections.hint', { hint: credential.hint })
+          }}
+        </p>
         <AlertDialogRoot v-if="canEdit">
           <AlertDialogTrigger as-child>
             <button
@@ -350,6 +357,13 @@ const { mutate: remove } = useMutation({
         </p>
       </template>
 
+      <!-- Zernio: its own button first, the API key field stays for those who prefer it. -->
+      <ZernioConnect
+        v-if="provider === 'zernio' && showForm"
+        :workspace-id="workspaceId"
+        :reconnect="!!credential?.meta.oauth"
+      />
+
       <p v-if="affiliate && !credential" class="affiliate">
         <a :href="affiliate" target="_blank" rel="noopener noreferrer sponsored">
           {{ t('connections.affiliate.link', { provider: name }) }}
@@ -359,7 +373,7 @@ const { mutate: remove } = useMutation({
         }}</RouterLink>
       </p>
 
-      <details class="how-to">
+      <details v-if="!credential?.meta.oauth" class="how-to">
         <summary>{{ t('connections.howTo') }}</summary>
         <ol>
           <li v-for="(step, index) in steps" :key="index">{{ step }}</li>

@@ -263,6 +263,13 @@ export async function publish(deps: {
       report.sent++
       continue
     }
+    // Still publishing at Zernio: taken again later, with the same idempotency key (the
+    // attempt is not counted), which answers the same publish job.
+    if (result.pending) {
+      await deps.store.release(post, later(1))
+      report.retried++
+      continue
+    }
     if (result.invalidCredential) {
       await deps.store.markCredentialInvalid(
         post.workspace_id,

@@ -631,6 +631,23 @@ export const api = {
     ),
   aiSearchResult: (topicId: string, id: string) =>
     request<AiSearchResult>(`/topics/${topicId}/item-searches/${id}`),
+  /** "Connect with Zernio": whether Glimr has its OAuth client, then the authorization. */
+  zernioOAuth: (workspaceId: string) =>
+    request<{ available: boolean }>(`/workspaces/${workspaceId}/zernio-oauth`),
+  startZernioOAuth: (workspaceId: string) =>
+    request<{ url: string }>(`/workspaces/${workspaceId}/zernio-oauth/start`, { method: 'POST' }),
+  finishZernioOAuth: (
+    workspaceId: string,
+    params: { state: string; code?: string; error?: string; iss?: string },
+  ) =>
+    request<{ state: string }>(
+      `/workspaces/${workspaceId}/zernio-oauth/callback`,
+      json('POST', params),
+    ),
+  zernioOAuthStatus: (workspaceId: string, state: string) =>
+    request<{ status: 'started' | 'exchanging' | 'done' | 'failed'; error: string | null }>(
+      `/workspaces/${workspaceId}/zernio-oauth/${encodeURIComponent(state)}`,
+    ),
   zernioPlatform: (workspaceId: string) =>
     request<ZernioPlatformLink>(`/workspaces/${workspaceId}/zernio-platform`),
   connectZernioPlatform: (workspaceId: string, platform: 'linkedin' | 'facebook') =>

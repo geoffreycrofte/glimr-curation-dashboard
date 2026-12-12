@@ -194,6 +194,25 @@ describe('publish', () => {
     expect(last.log[0]).toBe('failed p1 provider_error:zernio final')
   })
 
+  it('leaves a post Zernio is still publishing scheduled, its attempt not counted', async () => {
+    const networks: Networks = {
+      zernio: async () => ({
+        ok: false,
+        error: 'provider_error:zernio',
+        retry: true,
+        pending: true,
+      }),
+      mastodon: async () => ok,
+      bluesky: async () => ok,
+      discord: async () => ok,
+      telegram: async () => ok,
+      w: async () => ok,
+    }
+    const { store, log } = fakeStore([post({ publish_attempts: 2 })])
+    expect(await publish({ store, networks, now })).toMatchObject({ retried: 1, failed: 0 })
+    expect(log[0]).toBe('release p1')
+  })
+
   it('stops using a rejected key and leaves the other posts for later', async () => {
     const networks: Networks = {
       zernio: async () => ({
@@ -250,22 +269,20 @@ describe('networks', () => {
     idempotencyKey: 'glimr-p1-0',
   }
 
-  it('publishes now with Zernio and reads the link of the post', async () => {
+  it('publishes now with Zernio v2 and reads the link of the post', async () => {
     const requests = respond(201, {
-      post: {
-        _id: 'z1',
-        status: 'published',
-        platforms: [
-          { platform: 'linkedin', status: 'published', platformPostUrl: 'https://linkedin.com/x' },
-        ],
-      },
+      id: 'z1',
+      status: 'published',
+      platforms: [
+        { platform: 'linkedin', status: 'published', platformPostUrl: 'https://linkedin.com/x' },
+      ],
     })
     expect(await publishWithZernio('sk_x', 'acc', request)).toEqual({
       ok: true,
       external_id: 'z1',
       url: 'https://linkedin.com/x',
     })
-    expect(requests[0]!.url).toBe('https://zernio.com/api/v1/posts')
+    expect(requests[0]!.url).toBe('https://api.zernio.com/v2/posts')
     expect(new Headers(requests[0]!.init.headers).get('Idempotency-Key')).toBe('glimr-p1-0')
     expect(JSON.parse(requests[0]!.init.body as string)).toEqual({
       content: request.content,
@@ -274,27 +291,82 @@ describe('networks', () => {
     })
   })
 
-  it('sends the first comment on the LinkedIn entry', async () => {
-    const requests = respond(201, {
-      post: {
-        _id: 'z1',
+  it('follows the publish job of a 202 answer, then reads the post', async () => {
+    vi.useFakeTimers()
+    const requests: string[] = []
+    let polls = 0
+    vi.stubGlobal('fetch', async (url: string) => {
+      requests.push(url)
+      if (url.endsWith('/v2/posts'))
+        return new Response(JSON.stringify({ id: 'z2', status: 'publishing', platforms: [] }), {
+          status: 202,
+          headers: { Location: '/v2/jobs/job_post_z2' },
+        })
+      if (url.includes('/v2/jobs/'))
+        return Response.json({
+          id: 'job_post_z2',
+          status: ++polls < 2 ? 'running' : 'succeeded',
+          result: { postId: 'z2' },
+        })
+      return Response.json({
+        id: 'z2',
         status: 'published',
-        platforms: [{ platform: 'linkedin', status: 'published' }],
-      },
+        platforms: [
+          { platform: 'linkedin', status: 'published', platformPostUrl: 'https://linkedin.com/z2' },
+        ],
+      })
+    })
+    const pending = publishWithZernio('sk_x', 'acc', request)
+    await vi.runAllTimersAsync()
+    expect(await pending).toEqual({ ok: true, external_id: 'z2', url: 'https://linkedin.com/z2' })
+    expect(requests).toEqual([
+      'https://api.zernio.com/v2/posts',
+      'https://api.zernio.com/v2/jobs/job_post_z2',
+      'https://api.zernio.com/v2/jobs/job_post_z2',
+      'https://api.zernio.com/v2/posts/z2',
+    ])
+    vi.useRealTimers()
+  })
+
+  it('leaves a job still running to the next run, without counting an attempt', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.endsWith('/v2/posts')
+        ? new Response(JSON.stringify({ id: 'z3' }), {
+            status: 202,
+            headers: { Location: '/v2/jobs/job_post_z3' },
+          })
+        : Response.json({ id: 'job_post_z3', status: 'running' }),
+    )
+    const pending = publishWithZernio('sk_x', 'acc', request)
+    await vi.runAllTimersAsync()
+    expect(await pending).toMatchObject({ ok: false, pending: true })
+    vi.useRealTimers()
+  })
+
+  it('sends the first comment in the platform options', async () => {
+    const requests = respond(201, {
+      id: 'z1',
+      status: 'published',
+      platforms: [{ platform: 'linkedin', status: 'published' }],
     })
     await publishWithZernio('sk_x', 'acc', { ...request, firstComment: 'À lire' })
     expect(JSON.parse(requests[0]!.init.body as string).platforms).toEqual([
-      { platform: 'linkedin', accountId: 'acc', platformSpecificData: { firstComment: 'À lire' } },
+      { platform: 'linkedin', accountId: 'acc', platformOptions: { firstComment: 'À lire' } },
     ])
   })
 
-  it('reads a failure on the platform entry of a 207 answer', async () => {
-    respond(207, {
-      post: {
-        _id: 'z1',
-        status: 'failed',
-        platforms: [{ platform: 'linkedin', status: 'failed', errorCategory: 'auth_expired' }],
-      },
+  it('reads a failure on the platform entry', async () => {
+    respond(201, {
+      id: 'z1',
+      status: 'failed',
+      platforms: [
+        {
+          platform: 'linkedin',
+          status: 'failed',
+          error: { message: 'Token expired', category: 'auth_expired', source: 'platform' },
+        },
+      ],
     })
     expect(await publishWithZernio('sk_x', 'acc', request)).toMatchObject({
       ok: false,
@@ -590,12 +662,26 @@ describe('networks', () => {
     expect(blueskyHandle('geoffrey.fr', 'wsocial.eu')).toBe('geoffrey.fr')
   })
 
-  it('treats a duplicate (409) as already published', async () => {
-    respond(409, { error: 'duplicate', details: { existingPostId: 'z0' } })
+  it('treats a duplicate (409 duplicate_content) as already published', async () => {
+    respond(409, {
+      error: {
+        code: 'duplicate_content',
+        retryable: false,
+        details: { existingPostId: 'z0', accountId: 'acc', platform: 'linkedin' },
+      },
+    })
     expect(await publishWithZernio('sk_x', 'acc', request)).toEqual({
       ok: true,
       external_id: 'z0',
       url: null,
+    })
+  })
+
+  it('asks again later while the same key is still in flight (409 idempotency_conflict)', async () => {
+    respond(409, { error: { code: 'idempotency_conflict', retryable: true } })
+    expect(await publishWithZernio('sk_x', 'acc', request)).toMatchObject({
+      ok: false,
+      pending: true,
     })
   })
 
@@ -683,7 +769,7 @@ describe('images of composed posts', () => {
     const requests: { url: string; init: RequestInit }[] = []
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
       requests.push({ url, init })
-      return Response.json({ post: { _id: 'z1', platforms: [{ platform: 'linkedin' }] } })
+      return Response.json({ id: 'z1', platforms: [{ platform: 'linkedin' }] }, { status: 201 })
     })
     await publishWithZernio('sk_x', 'acc', request)
     expect(JSON.parse(requests[0]!.init.body as string).mediaItems).toEqual([

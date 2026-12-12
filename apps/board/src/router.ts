@@ -39,6 +39,13 @@ export const router = createRouter({
       component: () => import('./views/ConnectionsView.vue'),
     },
     {
+      // Back from Zernio's consent screen ("Connect with Zernio"): must match the redirect
+      // URI registered for Glimr's OAuth client (ZERNIO_CALLBACK_PATH in the API).
+      path: '/connections/zernio',
+      name: 'zernio-callback',
+      component: () => import('./views/ZernioCallbackView.vue'),
+    },
+    {
       // Authorization Path of the Supabase OAuth server (Claude and other MCP clients).
       path: '/oauth/consent',
       name: 'oauth-consent',

@@ -40,6 +40,12 @@ export interface WorkspaceCredential {
 }
 
 /**
+ * Access asked by the "Connect with Zernio" button (docs.zernio.com/oauth/scopes, checked
+ * 2026-12-12): publish (POST /v2/posts), read a post again for its link, list the accounts.
+ */
+export const ZERNIO_OAUTH_SCOPES = 'posts:read posts:write accounts:read'
+
+/**
  * Glimr channels published through Zernio, with Zernio's name for each platform: the
  * networks whose API needs an approved app. Bluesky, W, Mastodon, Discord and Telegram are direct.
  */
@@ -59,6 +65,10 @@ export interface ZernioAccount {
 }
 
 export interface CredentialMeta {
+  /** zernio: connected with the "Connect with Zernio" button (OAuth tokens, no API key). */
+  oauth?: boolean
+  /** zernio_oauth (Glimr's key): the client id, public, used to start an authorization. */
+  client_id?: string
   /** brevo: active email templates, to pick the confirmation (double opt-in) one. */
   templates?: { id: number; name: string }[]
   /** zernio: accounts listed when the key was checked or refreshed. */
@@ -100,6 +110,8 @@ export const PLATFORM_PROVIDERS = [
   'exa',
   'google',
   'zernio',
+  /** Glimr's OAuth client at Zernio ("Connect with Zernio"): "client_id:client_secret". */
+  'zernio_oauth',
   'resend',
   'stripe',
   'stripe_webhook',
@@ -243,6 +255,9 @@ export const ERROR_CODES = [
   'domain_taken', // another page already uses this domain
   'domain_unavailable', // Glimr's Cloudflare key is not set yet (admin space)
   'domain_failed', // Cloudflare could not validate the domain or issue its certificate
+  'zernio_oauth_unavailable', // Glimr's OAuth client at Zernio is not set yet (admin space)
+  'zernio_oauth_denied', // the person refused the access on Zernio's consent screen
+  'zernio_oauth_expired', // the authorization ended (revoked, or not used for 30 days)
   'unexpected',
 ] as const
 export type ErrorCode = (typeof ERROR_CODES)[number]

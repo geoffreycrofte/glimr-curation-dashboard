@@ -138,12 +138,16 @@ export const credentials = new Hono<AppEnv>()
   .delete('/:provider', async (c) => {
     const query = accountQuery.safeParse(c.req.query())
     if (!query.success) throw new HTTPException(400, { message: 'invalid_config' })
+    const p = provider(c.req.param('provider'))
     const { error } = await c.var.db.rpc('delete_workspace_credential', {
       p_workspace_id: c.req.param('workspaceId'),
-      p_provider: provider(c.req.param('provider')),
+      p_provider: p,
       p_account: query.data.account,
     })
     if (error?.code === '42501') throw new HTTPException(403, { message: 'owner_only' })
     if (error) throw error
+    // A Zernio connection made with the button is revoked at Zernio (the owner was
+    // checked by the deletion; the job reads the tokens kept for that).
+    if (p === 'zernio') await c.env.JOBS.send({ type: 'zernio-revoke' })
     return c.body(null, 204)
   })

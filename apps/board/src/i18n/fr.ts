@@ -887,6 +887,17 @@ export default {
     senderLine: '{name} <{email}>',
     refreshBrevo: 'Actualiser les listes et les expéditeurs',
     refreshLists: 'Actualiser les listes',
+    zernioOAuth: {
+      hint: 'Le plus simple : autorisez Glimr dans Zernio, sans clé à copier. Vous choisissez l’espace Zernio et l’accès accordé sur sa page.',
+      reconnectHint: 'Reconnectez Zernio pour reprendre la publication.',
+      or: 'Ou collez une clé d’API Zernio :',
+      connectedHint:
+        'Connecté avec Zernio, sans clé d’API. Supprimer cette connexion la révoque aussi dans Zernio.',
+      title: 'Connexion à Zernio',
+      exchanging: 'Connexion à Zernio en cours…',
+      connected: 'Zernio est connecté.',
+      back: 'Retour aux connexions',
+    },
     detail: {
       no_free_check:
         'Ce service ne propose pas de vérification gratuite : la clé sera vérifiée à la première collecte d’une source « Recherche Exa ». Pour la vérifier tout de suite, utilisez « Collecter maintenant » sur une de ces sources.',
@@ -897,6 +908,8 @@ export default {
       rejected_during_newsletter: 'La clé a été refusée lors du dernier envoi de la newsletter.',
       ip_not_authorized:
         'Brevo bloque les appels venant d’adresses IP inconnues. Désactivez ce blocage dans Brevo (Sécurité, IP autorisées) : Glimr tourne sur Cloudflare, dont les adresses changent.',
+      zernio_oauth_expired:
+        'La connexion avec Zernio a pris fin (révoquée, ou inutilisée depuis 30 jours). Reconnectez Zernio.',
     },
     providers: {
       anthropic: {
@@ -1144,6 +1157,11 @@ export default {
       'Les domaines personnalisés ne sont pas encore ouverts sur Glimr. Votre domaine est enregistré : il sera créé dès leur ouverture.',
     domain_failed:
       'Cloudflare n’a pas pu valider ce domaine ou émettre son certificat. Vérifiez les enregistrements, puis relancez la vérification.',
+    zernio_oauth_unavailable:
+      'La connexion avec Zernio n’est pas encore ouverte sur Glimr. Collez une clé d’API Zernio en attendant.',
+    zernio_oauth_denied: 'Zernio n’a pas donné l’accès : la connexion a été refusée ou annulée.',
+    zernio_oauth_expired:
+      'La connexion avec Zernio a pris fin (révoquée, ou inutilisée depuis 30 jours). Reconnectez Zernio.',
     unexpected: 'Erreur inattendue.',
     feed_exists: 'Ce flux est déjà une source de ce thème.',
     not_a_member: 'Cette personne n’est pas membre de l’espace de travail.',
@@ -1356,6 +1374,11 @@ export default {
         name: 'Stripe, webhook',
         purpose:
           'Secret de signature (whsec_…) du point d’arrivée …/api/stripe/webhook, avec les évènements checkout.session.completed et customer.subscription.*. Vérifié au premier évènement.',
+      },
+      zernio_oauth: {
+        name: 'Zernio, bouton « Connect with Zernio »',
+        purpose:
+          'Client OAuth de Glimr chez Zernio, pour connecter un espace sans clé d’API. Format : client_id:client_secret. Adresse de retour enregistrée chez Zernio : https://glimr.cc/connections/zernio, accès posts:read posts:write accounts:read.',
       },
       zernio: {
         name: 'Zernio, mode plateforme',
