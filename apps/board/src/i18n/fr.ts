@@ -1546,6 +1546,7 @@ export default {
     signature: 'Signature ajoutée à la publication',
     queueTitle: 'Diffusion',
     queueSlots: 'Créneaux : {slots} ({timezone}).',
+    queueDays: 'Jours de publication : {days}.',
     queuePaused:
       'File en pause : aucun post par jour. Les éléments peuvent toujours être publiés tout de suite.',
     queueHint: 'Les éléments validés et rédigés se programment depuis leur fiche.',
@@ -2769,6 +2770,10 @@ export default {
     slotsHint: 'Heures au format 24 h, séparées par des virgules. Exemple : 09:00, 16:00.',
     slotsInvalid: 'Créneaux invalides : utilisez le format HH:MM, séparés par des virgules.',
     timezone: 'Fuseau horaire',
+    publishDays: 'Jours de publication',
+    publishDaysHint:
+      'Les créneaux de la veille et de la création ne tombent que ces jours-là. Une publication déjà programmée garde son créneau.',
+    publishDaysNone: 'Choisissez au moins un jour de publication.',
     accounts: 'Comptes de publication',
     accountsHint:
       'Cochez les langues que publie chaque compte. Un seul compte par réseau et par langue.',

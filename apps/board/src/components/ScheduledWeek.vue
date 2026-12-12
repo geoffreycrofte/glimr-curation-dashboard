@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { addDays, dailySlots, startOfWeek, zonedDay, zonedTimeToUtc } from '@glimr/shared'
+import {
+  addDays,
+  dailySlots,
+  isPublicationDay,
+  startOfWeek,
+  zonedDay,
+  zonedTimeToUtc,
+} from '@glimr/shared'
 import { useQuery } from '@pinia/colada'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -82,7 +89,7 @@ const planning = computed(() => {
     }
   for (const [day, list] of byDay) {
     list.sort((a, b) => a.time.localeCompare(b.time))
-    if (day < today.value) continue
+    if (day < today.value || !isPublicationDay(props.topic.config.schedule, day)) continue
     const used = taken.get(day)!
     for (const time of slots.value) {
       if (used.has(time) || (day === today.value && time <= nowTime.value)) continue

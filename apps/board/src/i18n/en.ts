@@ -1523,6 +1523,7 @@ export default {
     signature: 'Signature added when published',
     queueTitle: 'Diffusion',
     queueSlots: 'Slots: {slots} ({timezone}).',
+    queueDays: 'Publication days: {days}.',
     queuePaused: 'Queue paused: no posts per day. Items can still be published right away.',
     queueHint: 'Validated and drafted items are scheduled from their page.',
     upcoming: 'Upcoming',
@@ -2727,6 +2728,10 @@ export default {
     slotsHint: 'Times in 24-hour format, separated by commas. Example: 09:00, 16:00.',
     slotsInvalid: 'Invalid slots: use the HH:MM format, separated by commas.',
     timezone: 'Time zone',
+    publishDays: 'Publication days',
+    publishDaysHint:
+      'Slots of the news watch and of Création only fall on these days. A post already scheduled keeps its slot.',
+    publishDaysNone: 'Choose at least one publication day.',
     accounts: 'Publishing accounts',
     accountsHint:
       'Tick the languages each account publishes. One account per network and language.',

@@ -9,6 +9,7 @@ import {
   dailySlots,
   draftChannels,
   firstCommentFor,
+  isPublicationDay,
   missingPosts,
   nextFreeSlot,
   postLimits,
@@ -70,6 +71,19 @@ describe('nextFreeSlot', () => {
       dailySlots({ ...schedule, slots: ['16:00', '09:00', '12:00'], posts_per_day: 2 }),
     ).toEqual(['09:00', '12:00'])
     expect(nextFreeSlot({ ...schedule, posts_per_day: 0 }, [])).toBeNull()
+  })
+
+  it('publishes only on the days of the week chosen', () => {
+    const weekdays = { ...schedule, weekdays: [1, 2, 3, 4, 5] } // Monday to Friday
+    const friday = new Date('2026-10-02T15:00:00Z') // Friday 17:00, after the last slot
+    expect(nextFreeSlot(weekdays, [], friday)?.toISOString()).toBe('2026-10-05T07:00:00.000Z')
+    expect(isPublicationDay(weekdays, '2026-10-03')).toBe(false)
+    expect(isPublicationDay(weekdays, '2026-10-05')).toBe(true)
+  })
+
+  it('publishes every day by default', () => {
+    expect(schedule.weekdays).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(() => parseTopicConfig({ schedule: { weekdays: [] } })).toThrow()
   })
 })
 

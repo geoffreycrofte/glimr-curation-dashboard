@@ -9,7 +9,7 @@ import { contentLangName } from '../lib/langs'
 
 /** Embedded in the calendar; `only: 'recent'` shows what already went out (or failed). */
 const props = defineProps<{ topicId: string; only?: 'recent' }>()
-const { t, d } = useI18n()
+const { t, d, tm, rt } = useI18n()
 
 const { data: topic } = useQuery({
   key: () => ['topic', props.topicId],
@@ -25,6 +25,16 @@ const {
 })
 
 const slots = computed(() => (topic.value ? dailySlots(topic.value.config.schedule) : []))
+/** Publication days, Monday first; none listed when the queue publishes every day. */
+const days = computed(() => {
+  const chosen = topic.value?.config.schedule.weekdays ?? []
+  if (!chosen.length || chosen.length === 7) return ''
+  const names = (tm('settings.weekdays') as unknown[]).map((name) => rt(name as string))
+  return [1, 2, 3, 4, 5, 6, 0]
+    .filter((day) => chosen.includes(day))
+    .map((day) => names[day])
+    .join(', ')
+})
 const isUpcoming = (item: QueueItem) => item.posts.some((p) => p.status === 'scheduled')
 const upcoming = computed(() => (queue.value ?? []).filter(isUpcoming))
 const recent = computed(() =>
@@ -52,6 +62,7 @@ const formatDate = (value: string) =>
       }}
     </p>
     <p v-else>{{ t('diffusion.queuePaused') }}</p>
+    <p v-if="slots.length && days">{{ t('diffusion.queueDays', { days }) }}</p>
     <p class="hint">{{ t('diffusion.queueHint') }}</p>
   </template>
 
