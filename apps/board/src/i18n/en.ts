@@ -2028,6 +2028,23 @@ export default {
     reject: 'Reject',
     restore: 'Back to sorting',
   },
+  itemNote: {
+    setting: 'Add a note when validating an item',
+    settingHint:
+      'When validating, you can leave an instruction for the texts ("leave out X") or your view of the article: the AI follows the instruction and ends the summary and posts with your view.',
+    label: 'Your note (optional)',
+    placeholder: 'An instruction for the texts, or what you think of it',
+    hint: 'An instruction is followed in the texts; a view ends them, presented as yours.',
+    cardTrigger: 'Validate with a note: {title}',
+    validate: 'Validate with this note',
+    title: 'Note on this item',
+    save: 'Save the note',
+    saveRedraft: 'Save and rewrite',
+    redraftHint:
+      'Rewriting redoes the summary and posts with the note. Texts edited by hand are kept.',
+    saved: 'Note saved.',
+    savedRedraft: 'Note saved, rewriting.',
+  },
   sourcePreview: {
     title: 'What the source says',
     none: 'Glimr could not read the text of this page when collecting it. Open the source to judge it.',

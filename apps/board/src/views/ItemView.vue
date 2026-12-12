@@ -32,6 +32,8 @@ import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import FirstCommentEditor from '../components/FirstCommentEditor.vue'
 import ComposeFromIdea from '../components/compose/ComposeFromIdea.vue'
+import ItemNote from '../components/ItemNote.vue'
+import NoteField from '../components/NoteField.vue'
 import Icon from '../components/Icon.vue'
 import KindSelect from '../components/KindSelect.vue'
 import QuickPublish from '../components/QuickPublish.vue'
@@ -114,8 +116,17 @@ const decisions = computed(() =>
     ] as const
   ).filter((a) => detail.value && canTransition(detail.value.status, a.to)),
 )
+// The validating person's note (topic setting): sent with the validation only.
+const notesOn = computed(() => !!topic.value?.config.ai.item_notes)
+const validationNote = ref('')
 const { mutate: decide, isLoading: deciding } = useMutation({
-  mutation: (status: ItemTopicStatus) => api.setStatus(props.topicId, props.itemId, status),
+  mutation: (status: ItemTopicStatus) =>
+    api.setStatus(
+      props.topicId,
+      props.itemId,
+      status,
+      status === 'validated' && notesOn.value ? validationNote.value.trim() || null : undefined,
+    ),
   async onSuccess(_, status) {
     toast(t(`decision.done.${status}`))
     await queryCache.invalidateQueries({ key: key() })
@@ -542,6 +553,11 @@ usePageDetail(() => detail.value?.item.title)
             {{ t(detail.status === 'rejected' ? 'decision.rejectedHint' : 'decision.hint') }}
           </p>
         </div>
+        <NoteField
+          v-if="notesOn && decisions.some((a) => a.to === 'validated')"
+          v-model="validationNote"
+          class="decision-note"
+        />
         <div class="decision-actions" role="group" aria-labelledby="decision-title">
           <button
             v-for="action in decisions"
@@ -744,6 +760,14 @@ usePageDetail(() => detail.value?.item.title)
         {{ message }}
       </p>
     </section>
+
+    <ItemNote
+      v-if="canDraft && notesOn"
+      :topic-id="topicId"
+      :item-id="itemId"
+      :note="detail.note"
+      :drafting="detail.draft_status === 'pending'"
+    />
 
     <section
       v-if="detail.posts.length"
@@ -1000,6 +1024,12 @@ usePageDetail(() => detail.value?.item.title)
 
 .decision-text p {
   margin: 0;
+}
+
+/* The note takes its own line, between the question and the buttons. */
+.decision-note {
+  flex-basis: 100%;
+  max-width: 44rem;
 }
 
 .decision-actions {

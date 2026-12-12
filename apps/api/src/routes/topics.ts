@@ -16,6 +16,7 @@ import {
   topicConfigSchema,
   TOPIC_MODULES,
   type TopicModule,
+  ITEM_NOTE_MAX,
   SOURCE_TEXT_MAX,
   FIRST_COMMENT_MAX,
   SOURCE_TEXT_MIN,
@@ -72,11 +73,22 @@ interface ConversationRow {
 
 /** Status and/or kind of an item in a topic. */
 const itemPatch = z
-  .object({ status: z.enum(ITEM_TOPIC_STATUSES), kind: kindKey.nullable() })
-  .partial()
-  .refine((body) => body.status !== undefined || body.kind !== undefined, {
-    message: 'Nothing to change',
+  .object({
+    status: z.enum(ITEM_TOPIC_STATUSES),
+    kind: kindKey.nullable(),
+    /** Empty or blank: no note. */
+    note: z
+      .string()
+      .trim()
+      .max(ITEM_NOTE_MAX)
+      .nullable()
+      .transform((note) => note || null),
   })
+  .partial()
+  .refine(
+    (body) => body.status !== undefined || body.kind !== undefined || body.note !== undefined,
+    { message: 'Nothing to change' },
+  )
 
 /**
  * New list of the topic kinds. A removed kind is replaced, on the items and sources
@@ -131,7 +143,7 @@ const newTopicBody = z.object({
 const textBody = (max: number) => z.object({ text: z.string().trim().min(1).max(max) })
 
 const DETAIL_COLUMNS =
-  'item_id, topic_id, relevance_score, is_commercial, triage_reason, draft_status, draft_error, drafted_at, status, validated_at, publish_at, kind, ' +
+  'item_id, topic_id, relevance_score, is_commercial, triage_reason, draft_status, draft_error, drafted_at, status, validated_at, publish_at, kind, note, ' +
   'item:items (canonical_url, title, source_lang, origin, published_at, discovered_at, fetched_content)'
 
 /** Start of the source text shown on an item's page, to judge it before validating. */
@@ -1017,6 +1029,19 @@ export const topics = new Hono<AppEnv>()
         .eq('topic_id', topicId)
         .eq('item_id', itemId)
         .select('item_id, topic_id, status, validated_at, kind')
+        .maybeSingle()
+      if (error) throw error
+      if (!data) throw new HTTPException(404, { message: 'Item not found in this topic' })
+      if (body.status === undefined && body.note === undefined) return c.json(data)
+    }
+    // The note goes first: a validation in the same request drafts with it.
+    if (body.note !== undefined) {
+      const { data, error } = await c.var.db
+        .from('item_topics')
+        .update({ note: body.note })
+        .eq('topic_id', topicId)
+        .eq('item_id', itemId)
+        .select('item_id, topic_id, status, validated_at, note')
         .maybeSingle()
       if (error) throw error
       if (!data) throw new HTTPException(404, { message: 'Item not found in this topic' })

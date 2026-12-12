@@ -11,7 +11,7 @@ import {
 import type { ComposeModel } from '../compose/model'
 import type { DraftModel } from './model'
 import type { DraftOutput } from './prompt'
-import { draftSystemPrompt } from './prompt'
+import { draftSystemPrompt, draftUserMessage } from './prompt'
 
 const config = parseTopicConfig({
   ai: { editorial_rules: 'Always name the country.', post_rules: 'No hashtags.' },
@@ -149,6 +149,31 @@ describe('draft prompt', () => {
     expect(system).toContain('# Post rules\nNo hashtags.')
     expect(system).not.toContain('# Style rules')
     expect(system.trim().endsWith('No hashtags.')).toBe(true)
+  })
+
+  it('explains the curator note only when the topic has notes on', () => {
+    const off = draftSystemPrompt({ name_en: 'Anything', config: parseTopicConfig({}) })
+    expect(off).not.toContain("# Curator's note")
+    const on = draftSystemPrompt({
+      name_en: 'Anything',
+      config: parseTopicConfig({ ai: { item_notes: true } }),
+    })
+    expect(on).toContain("# Curator's note")
+  })
+
+  it('appends the note after the source content, and nothing without one', () => {
+    const source = {
+      title: 'T',
+      canonical_url: 'https://e.org/a',
+      published_at: null,
+      source_lang: 'en',
+      content: 'Body',
+    }
+    const groups = postGroups(parseTopicConfig({}), [{ channel: 'bluesky', langs: ['fr'] }])
+    expect(draftUserMessage({ ...source, note: '  Leave out the price. ' }, groups)).toMatch(
+      /Body\n\nCurator's note:\nLeave out the price\.$/,
+    )
+    expect(draftUserMessage({ ...source, note: '   ' }, groups)).not.toContain("Curator's note")
   })
 
   it('has no style or topic-specific rule built in', () => {

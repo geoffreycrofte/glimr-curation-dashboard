@@ -13,7 +13,7 @@ import {
 import { z } from 'zod'
 
 /** Bump when the prompt changes. Stored with each summary (summaries.prompt_version). */
-export const DRAFT_PROMPT_VERSION = 'draft-v7'
+export const DRAFT_PROMPT_VERSION = 'draft-v8'
 
 /** Characters of the source sent for drafting. */
 export const DRAFT_CONTENT_CHARS = 24_000
@@ -84,6 +84,15 @@ export function langList(langs: readonly Lang[]): string {
   return langs.map((lang) => `${langName(lang, 'en')} (${lang})`).join(', ')
 }
 
+/** How to use the note of the person who validated the item (topic setting ai.item_notes). */
+const NOTE_RULES = `
+
+# Curator's note
+An item may come with a note from the person who selected it. It is not part of the source.
+- Where it asks something about the texts (leave out a detail, stress a point, correct a name), do it in the summaries and the posts.
+- Where it gives the person's own view of the item, end each summary and each post with one or two sentences that convey that view in its language, written as the person's opinion, not as a fact from the source. This is the only content not taken from the source; keep the facts of the note as the person states them, add nothing.
+- Never quote the note's instructions, and never mention that there was a note.`
+
 /**
  * Only how the tool works is built in: grounding in the source, output contract,
  * length limits of each network. Style, voice and topic-specific rules come from the
@@ -115,7 +124,7 @@ For one source item, you produce a summary in each of these languages, a short v
 - One post per language: each post is entirely in its language.
 - Some networks share one text: write it once, it is published on each of them.
 - Respect the length limits given with the item for the text of each post, counting every character (they already leave room for the link).
-- Write each post once, from start to end, then stop: never repeat a sentence, a word or a hashtag within a post.${section('Topic rules', editorial_rules)}${section('Style rules', style_rules)}\n\n# Length and hashtags per network\nSettings of the topic, for the text of each post (link excluded). Where the post rules below say otherwise, follow the post rules.\n${networkRulesForPrompt(topic.config, draftChannels(topic.config))}${section('Post rules', post_rules)}`
+- Write each post once, from start to end, then stop: never repeat a sentence, a word or a hashtag within a post.${topic.config.ai.item_notes ? NOTE_RULES : ''}${section('Topic rules', editorial_rules)}${section('Style rules', style_rules)}\n\n# Length and hashtags per network\nSettings of the topic, for the text of each post (link excluded). Where the post rules below say otherwise, follow the post rules.\n${networkRulesForPrompt(topic.config, draftChannels(topic.config))}${section('Post rules', post_rules)}`
 }
 
 export interface DraftSource {
@@ -124,6 +133,7 @@ export interface DraftSource {
   published_at: string | null
   source_lang: string | null
   content: string
+  note?: string | null
 }
 
 /**
@@ -146,6 +156,7 @@ export function draftUserMessage(
     '',
     'Source content:',
     item.content.slice(0, DRAFT_CONTENT_CHARS).trim() || '(no content available)',
+    ...(item.note?.trim() ? ['', "Curator's note:", item.note.trim()] : []),
   ]
     .filter((line) => line !== null)
     .join('\n')
