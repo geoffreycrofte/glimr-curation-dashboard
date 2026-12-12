@@ -276,6 +276,17 @@ export const MIN_LEAD_MINUTES = 5
  * Next slot of the topic that no item uses yet, or null when the queue is paused
  * (no daily slot) or full over the horizon.
  */
+/** Day of the week (0 Sunday to 6 Saturday) of a calendar day (YYYY-MM-DD). */
+export function weekdayOf(day: string): number {
+  return new Date(`${day}T12:00:00Z`).getUTCDay()
+}
+
+/** The schedule publishes on this calendar day (YYYY-MM-DD). */
+export function isPublicationDay(schedule: TopicConfig['schedule'], day: string): boolean {
+  // A schedule read without parsing (an older topic) may not have the field yet.
+  return schedule.weekdays?.includes(weekdayOf(day)) ?? true
+}
+
 export function nextFreeSlot(
   schedule: TopicConfig['schedule'],
   taken: readonly (string | Date)[],
@@ -289,6 +300,7 @@ export function nextFreeSlot(
   const today = zonedDay(now, schedule.timezone)
   for (let i = 0; i <= horizonDays; i++) {
     const day = addDays(today, i)
+    if (!isPublicationDay(schedule, day)) continue
     for (const time of times) {
       const slot = zonedTimeToUtc(day, time, schedule.timezone)
       if (slot.getTime() >= earliest && !busy.has(slot.getTime())) return slot

@@ -289,6 +289,15 @@ export const topicConfigSchema = z.object({
       posts_per_day: z.number().int().min(0).max(10).default(2),
       /** Daily publication times, in `timezone`. One item per slot. */
       slots: z.array(timeSlot).max(10).default(['09:00', '16:00']),
+      /**
+       * Days of the week with publication slots (0 Sunday to 6 Saturday), in `timezone`.
+       * Shared by the news watch and Création, like the time zone.
+       */
+      weekdays: z
+        .array(z.number().int().min(0).max(6))
+        .min(1)
+        .max(7)
+        .default([0, 1, 2, 3, 4, 5, 6]),
       /** Weekly newsletter: day (0 Sunday to 6 Saturday) and time, in `timezone`. */
       digest: z
         .object({

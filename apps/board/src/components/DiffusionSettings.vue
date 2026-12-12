@@ -18,7 +18,7 @@ import { contentLangName } from '../lib/langs'
 import Icon from './Icon.vue'
 
 const props = defineProps<{ topicId: string; config: TopicConfig }>()
-const { t } = useI18n()
+const { t, tm, rt } = useI18n()
 const id = useId()
 const queryCache = useQueryCache()
 const { workspaceId } = useWorkspace()
@@ -51,6 +51,11 @@ const TIME_ZONES: string[] = (() => {
 const postsPerDay = ref(0)
 const slotsText = ref('')
 const timezone = ref('')
+/** Days with slots (0 Sunday to 6 Saturday). */
+const weekdays = ref<number[]>([])
+/** Monday first, as in the planning. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0] as const
+const dayNames = computed(() => (tm('settings.weekdays') as unknown[]).map((d) => rt(d as string)))
 /** Languages ticked for each account (key: channel/account_id). */
 const langs = ref<Record<string, Lang[]>>({})
 /** LinkedIn extras, per language. */
@@ -65,6 +70,7 @@ watch(
     postsPerDay.value = config.schedule.posts_per_day
     slotsText.value = config.schedule.slots.join(', ')
     timezone.value = config.schedule.timezone
+    weekdays.value = [...(config.schedule.weekdays ?? WEEK)]
     langs.value = Object.fromEntries(
       config.channels.map((c) => [`${c.channel}/${c.account_id}`, [...c.langs]]),
     )
@@ -188,6 +194,7 @@ const { mutate, isLoading } = useMutation({
         posts_per_day: postsPerDay.value,
         slots: slots.value,
         timezone: timezone.value,
+        weekdays: WEEK.filter((day) => weekdays.value.includes(day)),
       },
       channels: accounts.value
         .filter((row) => langs.value[row.key]?.length)
@@ -215,14 +222,16 @@ const { mutate, isLoading } = useMutation({
 })
 
 function submit() {
-  if (!slotsValid.value || conflicts.value.length) {
+  if (!slotsValid.value || !weekdays.value.length || conflicts.value.length) {
     isError.value = true
     message.value = !slotsValid.value
       ? t('settings.slotsInvalid')
-      : t('settings.accountConflict', {
-          channel: t(`draft.channels.${conflicts.value[0]![0]}`),
-          lang: contentLangName(conflicts.value[0]![1]),
-        })
+      : !weekdays.value.length
+        ? t('settings.publishDaysNone')
+        : t('settings.accountConflict', {
+            channel: t(`draft.channels.${conflicts.value[0]![0]}`),
+            lang: contentLangName(conflicts.value[0]![1]),
+          })
     return
   }
   mutate()
@@ -273,6 +282,16 @@ function submit() {
           <input v-else :id="`${id}-tz`" v-model="timezone" class="field" type="text" required />
         </div>
       </div>
+      <fieldset class="days" :aria-describedby="`${id}-days-hint`">
+        <legend>{{ t('settings.publishDays') }}</legend>
+        <p :id="`${id}-days-hint`" class="hint">{{ t('settings.publishDaysHint') }}</p>
+        <div class="langs">
+          <label v-for="day in WEEK" :key="day" class="check">
+            <input v-model="weekdays" type="checkbox" :value="day" />
+            <span class="day-name">{{ dayNames[day] }}</span>
+          </label>
+        </div>
+      </fieldset>
     </section>
 
     <fieldset class="section-card" :aria-describedby="`${id}-accounts-hint`">
@@ -441,6 +460,28 @@ function submit() {
 
 .per-day .field {
   max-width: 8rem;
+}
+
+.days {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.days legend {
+  padding: 0;
+  font-weight: 650;
+}
+
+/* The names are lowercase in French (they also fit in a sentence): a label starts uppercase. */
+.day-name::first-letter {
+  text-transform: uppercase;
 }
 
 /* Accounts as a bordered list: the account, then its languages, one row each. */
