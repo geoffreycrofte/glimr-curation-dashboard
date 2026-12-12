@@ -42,6 +42,8 @@ export const POST_LIMITS: Record<DraftChannel, number> = {
  */
 export const SOURCE_TEXT_MIN = 600
 export const SOURCE_TEXT_MAX = 60_000
+/** Longest note on an item (instructions and view of the person who validates it). */
+export const ITEM_NOTE_MAX = 2000
 
 /**
  * LinkedIn extras (topic settings and posts). The signature takes room from the post

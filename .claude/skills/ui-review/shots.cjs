@@ -8,6 +8,7 @@ const raw = JSON.parse(fs.readFileSync(`${dir}/config.json`, 'utf8'))
 const config = {
   ...raw,
   output_langs: ['fr', 'en'],
+  ai: { ...raw.ai, item_notes: true },
   modules: { curation: true, engagement: true, compose: true },
   compose: { mode: 'notes', posts_per_day: 1, slots: ['12:00'] },
   page: {
@@ -716,6 +717,7 @@ async function shoot(page, name, path, opts = {}) {
     ['today', '/'],
     ['overview', '/t/t1'],
     ['curation', '/t/t1/curation'],
+    ['curation-note', '/t/t1/curation', { click: 'button.note-trigger', viewport: true }],
     ['curation-validated', '/t/t1/curation?status=validated'],
     ['curation-scheduled', '/t/t1/curation?status=scheduled'],
     [
