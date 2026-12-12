@@ -108,6 +108,36 @@ export function accountFor(
   return config.channels.find((c) => c.channel === channel && c.langs.includes(lang))
 }
 
+/** Length limits of the posts of a workspace: a Mastodon instance can allow more. */
+export function postLimits(mastodonMax?: number | null): Record<DraftChannel, number> {
+  return { ...POST_LIMITS, mastodon: mastodonMax ?? POST_LIMITS.mastodon }
+}
+
+/** A post that can go on the queue: an account publishes it and it fits its network. */
+export function canSchedule(
+  config: TopicConfig,
+  post: { channel: DraftChannel; lang: Lang | null; body: string },
+  url: string,
+  limits: Record<DraftChannel, number>,
+): boolean {
+  return (
+    !!post.lang &&
+    !!accountFor(config, post.channel, post.lang) &&
+    fitsLimit(config, post, url, limits)
+  )
+}
+
+/** The published post (text, link, signature) fits the limit of its network. */
+export function fitsLimit(
+  config: TopicConfig,
+  post: { channel: DraftChannel; lang: Lang | null; body: string },
+  url: string,
+  limits: Record<DraftChannel, number>,
+): boolean {
+  const signature = post.lang ? postSignature(config, post.channel, post.lang) : ''
+  return publishedLength(post.channel, post.body, url, signature) <= limits[post.channel]
+}
+
 /** Channels with at least one account, for the scheduling of an item. */
 export function configuredChannels(config: TopicConfig): DraftChannel[] {
   return [...new Set(config.channels.map((c) => c.channel))]

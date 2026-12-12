@@ -81,7 +81,6 @@ const at = computed(() => props.entry?.publish_at ?? props.composition?.publish_
         v-for="post in entry.posts"
         :key="post.id"
         class="badge"
-        data-dot
         :data-tone="TONES[post.status as keyof typeof TONES]"
       >
         <span

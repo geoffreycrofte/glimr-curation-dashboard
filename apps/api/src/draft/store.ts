@@ -1,4 +1,11 @@
-import { parseTopicConfig, type DraftChannel, type Lang } from '@glimr/shared'
+import {
+  canSchedule,
+  parseTopicConfig,
+  postLimits,
+  type CredentialMeta,
+  type DraftChannel,
+  type Lang,
+} from '@glimr/shared'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { extractArticleText } from '../lib/article-text'
 import { fetchText } from '../lib/fetch-text'
@@ -21,8 +28,57 @@ interface PendingRow {
   topic: { workspace_id: string; name_en: string; config: unknown; monthly_budget_usd: number }
 }
 
+interface NewPost {
+  item_id: string
+  topic_id: string
+  channel: DraftChannel
+  lang: Lang | null
+  body: string
+  first_comment?: string | null
+}
+
 /** Supabase implementation. `db` must use the secret key (jobs only). */
 export function supabaseDraftStore(db: SupabaseClient): DraftStore {
+  /**
+   * New posts of an item already on the queue join it on its slot, like the posts scheduled
+   * with it (same checks as scheduling: an account, a length that fits). The others, and
+   * the posts of an item off the queue, are drafts.
+   */
+  async function onQueue(item: PendingDraft, posts: NewPost[]) {
+    if (!posts.length) return posts
+    const [slotRes, scheduledRes] = await Promise.all([
+      db
+        .from('item_topics')
+        .select('publish_at')
+        .eq('item_id', item.item_id)
+        .eq('topic_id', item.topic_id)
+        .maybeSingle(),
+      db
+        .from('posts')
+        .select('id', { count: 'exact', head: true })
+        .eq('item_id', item.item_id)
+        .eq('topic_id', item.topic_id)
+        .eq('status', 'scheduled'),
+    ])
+    if (slotRes.error) throw slotRes.error
+    if (scheduledRes.error) throw scheduledRes.error
+    const publishAt = slotRes.data?.publish_at as string | null | undefined
+    if (!publishAt || Date.parse(publishAt) <= Date.now() || !scheduledRes.count) return posts
+    const { data: mastodon, error } = await db
+      .from('workspace_credentials')
+      .select('meta')
+      .eq('workspace_id', item.workspace_id)
+      .eq('provider', 'mastodon')
+      .maybeSingle()
+    if (error) throw error
+    const limits = postLimits((mastodon?.meta as CredentialMeta | undefined)?.max_characters)
+    return posts.map((p) =>
+      canSchedule(item.topic_config, p, item.canonical_url, limits)
+        ? { ...p, status: 'scheduled', scheduled_at: publishAt }
+        : p,
+    )
+  }
+
   return {
     async pending({ limit, topicId, itemId }) {
       let query = db
@@ -135,13 +191,16 @@ export function supabaseDraftStore(db: SupabaseClient): DraftStore {
         const fresh = draft.posts.filter((p) => !taken.has(`${p.channel}/${p.lang}`))
         if (fresh.length) {
           const { error } = await db.from('posts').insert(
-            fresh.map((p) => ({
-              item_id: item.item_id,
-              topic_id: item.topic_id,
-              channel: p.channel,
-              lang: p.lang,
-              body: p.body,
-            })),
+            await onQueue(
+              item,
+              fresh.map((p) => ({
+                item_id: item.item_id,
+                topic_id: item.topic_id,
+                channel: p.channel,
+                lang: p.lang,
+                body: p.body,
+              })),
+            ),
           )
           if (error) throw error
         }
@@ -221,7 +280,7 @@ export function supabaseDraftStore(db: SupabaseClient): DraftStore {
           first_comment: firstComments.get(`${p.channel}/${p.lang}`) ?? null,
         }))
       if (posts.length) {
-        const { error } = await db.from('posts').insert(posts)
+        const { error } = await db.from('posts').insert(await onQueue(item, posts))
         if (error) throw error
       }
 
