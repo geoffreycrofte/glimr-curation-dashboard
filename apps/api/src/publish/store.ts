@@ -1,6 +1,7 @@
 import { parseTopicConfig, type CredentialMeta, type DraftChannel, type Lang } from '@glimr/shared'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { listZernioAccounts } from './networks'
+import { parseTokens, zernioToken } from './zernio-oauth'
 import { MEDIA_BUCKET } from '../compose/store'
 import type { DueImage, DuePost, PublishCredentials, PublishStore } from './publish'
 
@@ -117,8 +118,11 @@ export function supabasePublishStore(db: SupabaseClient): PublishStore {
       if (secrets.error) throw secrets.error
       if (rows.error) throw rows.error
       const keys = (secrets.data ?? []) as { provider: string; account: string; secret: string }[]
+      // A Zernio connection made with the button holds OAuth tokens: its access token,
+      // refreshed when needed.
+      const zernio = keys.find((k) => k.provider === 'zernio')?.secret
       const result: PublishCredentials = {
-        zernio: keys.find((k) => k.provider === 'zernio')?.secret,
+        zernio: zernio ? ((await zernioToken(db, workspaceId, zernio)) ?? undefined) : undefined,
         mastodon: {},
         bluesky: {},
         w: {},
@@ -280,9 +284,12 @@ export async function refreshZernioAccounts(db: SupabaseClient, workspaceId: str
     p_workspace_id: workspaceId,
   })
   if (error) throw error
-  const key = ((data ?? []) as { provider: string; secret: string }[]).find(
+  const secret = ((data ?? []) as { provider: string; secret: string }[]).find(
     (r) => r.provider === 'zernio',
   )?.secret
+  if (!secret) return
+  const key = await zernioToken(db, workspaceId, secret)
+  // The connection has ended: zernioToken marked it invalid.
   if (!key) return
   const result = await listZernioAccounts(key)
   const now = new Date().toISOString()
@@ -291,7 +298,11 @@ export async function refreshZernioAccounts(db: SupabaseClient, workspaceId: str
         status: 'ok',
         status_detail: null,
         checked_at: now,
-        meta: { accounts: result.accounts, refreshed_at: now } satisfies CredentialMeta,
+        meta: {
+          ...(parseTokens(secret) ? { oauth: true } : {}),
+          accounts: result.accounts,
+          refreshed_at: now,
+        } satisfies CredentialMeta,
       }
     : result.invalid
       ? { status: 'invalid', status_detail: 'invalid_key', checked_at: now }

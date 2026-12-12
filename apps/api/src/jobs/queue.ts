@@ -38,6 +38,7 @@ import { runPageDomain } from '../newsletter/domains'
 import { runQuestionIdeas } from '../engagement/questions'
 import { runSeriesPlan } from '../series/plan'
 import { runZernioPlatform } from '../publish/platform'
+import { revokeZernioGrants, runZernioOAuth } from '../publish/zernio-oauth'
 import { claudeComposeModel } from '../compose/model'
 import {
   runComposeDraft,
@@ -100,6 +101,10 @@ export type JobMessage =
   | { type: 'engagement-reply'; topicId: string; itemId: string }
   /** Zernio in platform mode: a connection link, or the accounts listed again. */
   | { type: 'zernio-platform'; workspaceId: string }
+  /** "Connect with Zernio": exchanges the code of an authorization (table zernio_oauth_requests). */
+  | { type: 'zernio-oauth'; state: string }
+  /** Revokes at Zernio the authorizations of disconnected or replaced connections. */
+  | { type: 'zernio-revoke' }
   /** Team: an invitation sent by a workspace's owner (table workspace_invitations). */
   | { type: 'invite-member'; invitationId: string }
 
@@ -230,6 +235,16 @@ export async function runJob(message: JobMessage, env: Env): Promise<void> {
     case 'zernio-platform': {
       const result = await runZernioPlatform(db, message.workspaceId)
       console.log(JSON.stringify({ job: 'zernio-platform', result }))
+      return
+    }
+    case 'zernio-oauth': {
+      const result = await runZernioOAuth(db, message.state)
+      console.log(JSON.stringify({ job: 'zernio-oauth', result }))
+      return
+    }
+    case 'zernio-revoke': {
+      const revoked = await revokeZernioGrants(db)
+      console.log(JSON.stringify({ job: 'zernio-revoke', revoked }))
       return
     }
     case 'question-ideas': {

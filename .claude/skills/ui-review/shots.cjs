@@ -784,6 +784,24 @@ async function shoot(page, name, path, opts = {}) {
       { click: 'button.toggle[aria-expanded="false"]:has-text("Gérer")', viewport: true },
     ],
     [
+      'connections-zernio-connect',
+      '/connections',
+      {
+        click: '[data-card]:has(h3:text-is("Zernio")) button.toggle',
+        viewport: true,
+        zernio: 'none',
+      },
+    ],
+    [
+      'connections-zernio-oauth',
+      '/connections',
+      {
+        click: '[data-card]:has(h3:text-is("Zernio")) button.toggle',
+        viewport: true,
+        zernio: 'oauth',
+      },
+    ],
+    [
       'connections-telegram',
       '/connections',
       { click: '[data-card]:has-text("Telegram") button.toggle', viewport: true },
@@ -979,14 +997,24 @@ async function shoot(page, name, path, opts = {}) {
             checked_at: h(-1),
           }
       }
+      // "Connect with Zernio": Glimr's client is set; option zernio: 'none' (no key yet).
+      if (p === '/api/workspaces/w1/zernio-oauth') body = { available: true }
+      if (zernio === 'none' && p === '/api/workspaces/w1/credentials')
+        body = body.filter((c) => c.provider !== 'zernio')
+      if (zernio === 'oauth' && p === '/api/workspaces/w1/credentials')
+        body = body.map((c) =>
+          c.provider === 'zernio' ? { ...c, hint: '', meta: { ...c.meta, oauth: true } } : c,
+        )
       if (body === undefined)
         body = p.includes('newsletter') ? { next_at: null, previews: [], issues: [] } : []
       r.fulfill({ status: 200, body: JSON.stringify(body), contentType: 'application/json' })
     })
     let team = false
     let run = null
+    let zernio = null
     for (const [name, path, opts] of pages) {
       team = !!opts?.team
+      zernio = opts?.zernio ?? null
       run = opts?.run ?? null
       // A shot of something only small screens have (the burger menu).
       if (opts?.mobileOnly && label !== 'mob') continue

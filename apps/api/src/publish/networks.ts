@@ -8,13 +8,20 @@ import {
 } from '@glimr/shared'
 import { USER_AGENT } from '../lib/fetch-text'
 
-/** Checked 2026-10-02 on docs.zernio.com. */
-export const ZERNIO_API = 'https://zernio.com/api/v1'
+/**
+ * Zernio API v2 (docs.zernio.com/resources/migrations/migrating-from-v1, checked
+ * 2026-12-12): same key as v1, `id` instead of `_id`, cursor lists, one error body
+ * (`error.code`), unknown fields refused. v1 stays served until March 7, 2027.
+ */
+export const ZERNIO_API = 'https://api.zernio.com/v2'
 
 export type PublishResult =
   | { ok: true; external_id: string | null; url: string | null }
-  /** retry: a later attempt may work (network down, rate limit, provider error). */
-  | { ok: false; error: string; retry: boolean; invalidCredential?: boolean }
+  /**
+   * retry: a later attempt may work (network down, rate limit, provider error).
+   * pending: the network is still publishing; ask again later with the same key.
+   */
+  | { ok: false; error: string; retry: boolean; invalidCredential?: boolean; pending?: boolean }
 
 /** An image of a composed post (Création), as each network needs it. */
 export interface PublishImage {
@@ -49,6 +56,14 @@ const failure = (error: string, retry: boolean, invalidCredential = false): Publ
   invalidCredential,
 })
 
+/** Zernio is still publishing: the next run asks again with the same key. */
+const stillPublishing = (): PublishResult => ({
+  ok: false,
+  error: errorCode('provider_error', 'zernio'),
+  retry: true,
+  pending: true,
+})
+
 async function send(url: string, init: RequestInit): Promise<Response | null> {
   try {
     return await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) })
@@ -60,23 +75,102 @@ async function send(url: string, init: RequestInit): Promise<Response | null> {
 interface ZernioPlatformEntry {
   platform?: string
   status?: string
-  platformPostUrl?: string
-  errorCategory?: string
+  platformPostUrl?: string | null
+  error?: { category?: string | null } | null
+}
+
+interface ZernioPost {
+  id?: string
+  status?: string
+  platforms?: ZernioPlatformEntry[]
+}
+
+/** v2 error body: `error.code`, and `error.details` for some codes. */
+interface ZernioError {
+  error?: { code?: string; details?: { existingPostId?: string; existingProfileId?: string } }
 }
 
 /** Zernio error categories that a new attempt with the same content cannot fix. */
 const ZERNIO_DISCONNECTED = new Set(['auth_expired', 'account_issue'])
 const ZERNIO_REJECTED = new Set(['user_content', 'platform_rejected', 'user_abuse'])
 
-const zernioHeaders = (apiKey: string) => ({
+export const zernioHeaders = (apiKey: string, extra: Record<string, string> = {}) => ({
   Authorization: `Bearer ${apiKey}`,
   'User-Agent': USER_AGENT,
+  ...extra,
 })
 
+/** How long one run waits for a publish job, before leaving it to the next run. */
+export const ZERNIO_JOB_POLLS = 6
+const ZERNIO_JOB_DELAY_MS = 2000
+
+/** Outcome of a post read on its platform entry (201 answer, or after the job). */
+function zernioOutcome(
+  post: ZernioPost | undefined,
+  platform: string,
+  channel: DraftChannel,
+): PublishResult {
+  const entry = post?.platforms?.find((p) => p.platform === platform) ?? post?.platforms?.[0]
+  const status = entry?.status ?? post?.status
+  if (status === 'failed' || status === 'cancelled') {
+    const category = entry?.error?.category ?? ''
+    if (ZERNIO_DISCONNECTED.has(category))
+      return failure(errorCode('account_disconnected', channel), false)
+    if (ZERNIO_REJECTED.has(category)) return failure(errorCode('post_rejected', channel), false)
+    return failure(errorCode('provider_error', 'zernio'), true)
+  }
+  if (status === 'pending' || status === 'processing' || status === 'uploading')
+    return stillPublishing()
+  return { ok: true, external_id: post?.id ?? null, url: entry?.platformPostUrl ?? null }
+}
+
 /**
- * LinkedIn and Facebook (a Page), published now through Zernio.
- * A post that fails on the network still answers 2xx (207): the outcome is read on the
- * platform entry. Checked 2026-11-11 on docs.zernio.com.
+ * Follows a publish job (GET /v2/jobs/{jobId}) until it ends, then reads the post for its
+ * link. Still running after a few seconds: pending, the next run asks again (the same
+ * idempotency key answers the same job).
+ */
+async function followZernioJob(
+  apiKey: string,
+  jobId: string,
+  postId: string | undefined,
+  platform: string,
+  channel: DraftChannel,
+): Promise<PublishResult> {
+  let job: { status?: string; result?: { postId?: string } } = {}
+  for (let poll = 0; poll < ZERNIO_JOB_POLLS; poll++) {
+    if (poll > 0) await sleep(ZERNIO_JOB_DELAY_MS)
+    const res = await send(`${ZERNIO_API}/jobs/${encodeURIComponent(jobId)}`, {
+      headers: zernioHeaders(apiKey),
+    })
+    if (res?.status === 401 || res?.status === 403)
+      return failure(errorCode('invalid_credential', 'zernio'), false, true)
+    if (!res?.ok) continue
+    job = (await res.json().catch(() => ({}))) as typeof job
+    if (job.status === 'succeeded' || job.status === 'failed') break
+  }
+  if (job.status !== 'succeeded' && job.status !== 'failed') return stillPublishing()
+  const id = job.result?.postId ?? postId
+  if (!id)
+    return job.status === 'succeeded'
+      ? { ok: true, external_id: null, url: null }
+      : failure(errorCode('provider_error', 'zernio'), true)
+  const res = await send(`${ZERNIO_API}/posts/${encodeURIComponent(id)}`, {
+    headers: zernioHeaders(apiKey),
+  })
+  const post = res?.ok ? ((await res.json().catch(() => ({}))) as ZernioPost) : undefined
+  // Published, but the post could not be read again: sent, without its link.
+  if (!post) {
+    return job.status === 'succeeded'
+      ? { ok: true, external_id: id, url: null }
+      : failure(errorCode('provider_error', 'zernio'), true)
+  }
+  return zernioOutcome({ ...post, id: post.id ?? id }, platform, channel)
+}
+
+/**
+ * LinkedIn and Facebook (a Page), published now through Zernio (POST /v2/posts). A post
+ * due now answers 202 with its publish job (`Location: /v2/jobs/job_post_{postId}`), which
+ * is followed until it ends. Checked 2026-12-12 on docs.zernio.com (v2 reference).
  */
 export async function publishWithZernio(
   apiKey: string,
@@ -85,26 +179,22 @@ export async function publishWithZernio(
 ): Promise<PublishResult> {
   const platform = ZERNIO_PLATFORMS[request.channel as ZernioChannel]
   if (!platform) return failure(errorCode('post_rejected', request.channel), false)
-  // First comment: platformSpecificData.firstComment on the LinkedIn entry
-  // (docs.zernio.com/platforms/linkedin/posts, checked 2026-11-14).
-  const entry =
-    request.channel === 'linkedin' && request.firstComment
-      ? { platform, accountId, platformSpecificData: { firstComment: request.firstComment } }
-      : { platform, accountId }
+  // First comment: platformOptions.firstComment (v2 refuses platformSpecificData).
+  const entry = request.firstComment
+    ? { platform, accountId, platformOptions: { firstComment: request.firstComment } }
+    : { platform, accountId }
   const res = await send(`${ZERNIO_API}/posts`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
+    headers: zernioHeaders(apiKey, {
       'Content-Type': 'application/json',
       'Idempotency-Key': request.idempotencyKey,
-      'User-Agent': USER_AGENT,
-    },
+    }),
     body: JSON.stringify({
       content: request.content,
       platforms: [entry],
       publishNow: true,
       // Images by public address, with their text alternative: mediaItems[].altText,
-      // applied on LinkedIn and Facebook (docs.zernio.com/posts/create-post, 2026-11-19).
+      // applied on LinkedIn and Facebook.
       ...(request.images?.length
         ? {
             mediaItems: request.images.map((image) => ({
@@ -117,33 +207,34 @@ export async function publishWithZernio(
     }),
   })
   if (!res) return failure(errorCode('provider_error', 'zernio'), true)
-  const body = (await res.json().catch(() => ({}))) as {
-    post?: { _id?: string; status?: string; platforms?: ZernioPlatformEntry[] }
-    details?: { existingPostId?: string }
-  }
+  const body = (await res.json().catch(() => ({}))) as ZernioPost & ZernioError
 
   if (res.status === 401 || res.status === 403)
     return failure(errorCode('invalid_credential', 'zernio'), false, true)
   if (res.status === 429) return failure(errorCode('rate_limited', 'zernio'), true)
-  // Same content already published to this account in the last 24 hours: ours.
-  if (res.status === 409)
-    return { ok: true, external_id: body.details?.existingPostId ?? null, url: null }
+  if (res.status === 409) {
+    // Same content already on this account in the last 24 hours: ours.
+    if (body.error?.code === 'duplicate_content')
+      return { ok: true, external_id: body.error.details?.existingPostId ?? null, url: null }
+    // The first request with this key still runs: ask again later, with the same key.
+    if (body.error?.code === 'idempotency_conflict') return stillPublishing()
+    if (body.error?.code === 'account_parked')
+      return failure(errorCode('account_disconnected', request.channel), false)
+    return failure(errorCode('provider_error', 'zernio'), true)
+  }
   if (res.status === 404) return failure(errorCode('account_disconnected', request.channel), false)
   if (res.status === 400 || res.status === 422)
     return failure(errorCode('post_rejected', request.channel), false)
   if (!res.ok) return failure(errorCode('provider_error', 'zernio'), true)
 
-  const post = body.post
-  const result = post?.platforms?.find((p) => p.platform === platform) ?? post?.platforms?.[0]
-  if (result?.status === 'failed' || post?.status === 'failed') {
-    const category = result?.errorCategory ?? ''
-    if (ZERNIO_DISCONNECTED.has(category))
-      return failure(errorCode('account_disconnected', request.channel), false)
-    if (ZERNIO_REJECTED.has(category))
-      return failure(errorCode('post_rejected', request.channel), false)
-    return failure(errorCode('provider_error', 'zernio'), true)
+  if (res.status === 202) {
+    const location = res.headers.get('Location') ?? ''
+    const jobId =
+      location.match(/\/jobs\/([^/?#]+)/)?.[1] ?? (body.id ? `job_post_${body.id}` : null)
+    if (!jobId) return failure(errorCode('provider_response', 'zernio'), true)
+    return followZernioJob(apiKey, jobId, body.id, platform, request.channel)
   }
-  return { ok: true, external_id: post?._id ?? null, url: result?.platformPostUrl ?? null }
+  return zernioOutcome(body, platform, request.channel)
 }
 
 export interface MastodonAccount {
@@ -234,44 +325,63 @@ export async function publishToMastodon(
 export type AccountsResult =
   { ok: true; accounts: ZernioAccount[] } | { ok: false; invalid: boolean }
 
-/** Social accounts connected in Zernio, limited to the networks Glimr publishes to. */
-/** Accounts of the key; with `profileId`, only those of that profile (platform mode). */
+/** Zernio's platform name to Glimr's channel. */
+const CHANNEL_OF = new Map(
+  Object.entries(ZERNIO_PLATFORMS).map(([channel, platform]) => [platform, channel]),
+) as Map<string, ZernioChannel>
+
+/** Pages of 100 accounts read at most: more than any workspace connects. */
+const MAX_ACCOUNT_PAGES = 10
+
+/**
+ * Social accounts connected in Zernio, limited to the networks Glimr publishes to
+ * (GET /v2/accounts, cursor pages). With `profileId`, only those of that profile
+ * (platform mode).
+ */
 export async function listZernioAccounts(
   apiKey: string,
   profileId?: string,
 ): Promise<AccountsResult> {
-  const query = profileId ? `?profileId=${encodeURIComponent(profileId)}` : ''
-  const res = await send(`${ZERNIO_API}/accounts${query}`, {
-    headers: zernioHeaders(apiKey),
-  })
-  if (!res) return { ok: false, invalid: false }
-  if (res.status === 401 || res.status === 403) return { ok: false, invalid: true }
-  if (!res.ok) return { ok: false, invalid: false }
-  const body = (await res.json().catch(() => ({}))) as {
-    accounts?: {
-      _id?: string
-      platform?: string
-      username?: string
-      displayName?: string
-      isActive?: boolean
-    }[]
-  }
-  // Zernio's platform name to Glimr's channel (X is "twitter" at Zernio).
-  const channelOf = new Map(
-    Object.entries(ZERNIO_PLATFORMS).map(([channel, platform]) => [platform, channel]),
-  ) as Map<string, ZernioChannel>
-  const accounts = (body.accounts ?? []).flatMap((a): ZernioAccount[] => {
-    const channel = a.platform ? channelOf.get(a.platform) : undefined
-    if (!a._id || !channel) return []
-    return [
-      {
-        id: a._id,
+  const accounts: ZernioAccount[] = []
+  let cursor: string | null = null
+  for (let page = 0; page < MAX_ACCOUNT_PAGES; page++) {
+    const query = new URLSearchParams({ limit: '100' })
+    if (profileId) query.set('profileId', profileId)
+    if (cursor) query.set('cursor', cursor)
+    const res = await send(`${ZERNIO_API}/accounts?${query}`, {
+      headers: zernioHeaders(apiKey),
+    })
+    if (!res) return { ok: false, invalid: false }
+    if (res.status === 401 || res.status === 403) return { ok: false, invalid: true }
+    if (!res.ok) return { ok: false, invalid: false }
+    const body = (await res.json().catch(() => ({}))) as {
+      data?: {
+        id?: string
+        platform?: string
+        username?: string
+        displayName?: string | null
+        status?: string
+        isActive?: boolean
+        isEnabled?: boolean
+      }[]
+      pagination?: { nextCursor?: string | null; hasMore?: boolean }
+    }
+    for (const a of body.data ?? []) {
+      const channel = a.platform ? CHANNEL_OF.get(a.platform) : undefined
+      if (!a.id || !channel) continue
+      accounts.push({
+        id: a.id,
         platform: channel,
-        username: a.username ?? a.displayName ?? a._id,
-        active: a.isActive !== false,
-      },
-    ]
-  })
+        username: a.username || a.displayName || a.id,
+        active:
+          a.isActive !== false &&
+          a.isEnabled !== false &&
+          (a.status === undefined || a.status === 'connected'),
+      })
+    }
+    cursor = body.pagination?.hasMore ? (body.pagination.nextCursor ?? null) : null
+    if (!cursor) break
+  }
   return { ok: true, accounts }
 }
 

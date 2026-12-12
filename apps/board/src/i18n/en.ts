@@ -880,6 +880,17 @@ export default {
     senderLine: '{name} <{email}>',
     refreshBrevo: 'Refresh the lists and senders',
     refreshLists: 'Refresh the lists',
+    zernioOAuth: {
+      hint: 'The simplest way: authorize Glimr in Zernio, no key to copy. You pick the Zernio workspace and the access granted on its page.',
+      reconnectHint: 'Connect Zernio again to resume publishing.',
+      or: 'Or paste a Zernio API key:',
+      connectedHint:
+        'Connected with Zernio, without an API key. Deleting this connection also revokes it in Zernio.',
+      title: 'Connecting to Zernio',
+      exchanging: 'Connecting to Zernio…',
+      connected: 'Zernio is connected.',
+      back: 'Back to connections',
+    },
     detail: {
       no_free_check:
         'This service has no free check: the key will be verified on the first collection of an “Exa search” source. To verify it right away, use “Collect now” on one of these sources.',
@@ -889,6 +900,8 @@ export default {
       rejected_during_newsletter: 'The key was rejected during the last newsletter.',
       ip_not_authorized:
         'Brevo blocks calls from unknown IP addresses. Turn this blocking off in Brevo (Security, Authorised IPs): Glimr runs on Cloudflare, whose addresses change.',
+      zernio_oauth_expired:
+        'The Zernio connection has ended (revoked, or unused for 30 days). Connect Zernio again.',
     },
     providers: {
       anthropic: {
@@ -1132,6 +1145,11 @@ export default {
       'Custom domains are not open on Glimr yet. Your domain is saved: it will be created as soon as they open.',
     domain_failed:
       'Cloudflare could not validate this domain or issue its certificate. Check the records, then run the check again.',
+    zernio_oauth_unavailable:
+      'Connecting with Zernio is not open on Glimr yet. Paste a Zernio API key meanwhile.',
+    zernio_oauth_denied: 'Zernio did not grant access: the connection was refused or cancelled.',
+    zernio_oauth_expired:
+      'The Zernio connection has ended (revoked, or unused for 30 days). Connect Zernio again.',
     unexpected: 'Unexpected error.',
     feed_exists: 'This feed is already a source of this topic.',
     not_a_member: 'This person is not a member of the workspace.',
@@ -1338,6 +1356,11 @@ export default {
         name: 'Stripe, webhook',
         purpose:
           'Signing secret (whsec_…) of the endpoint …/api/stripe/webhook, with the events checkout.session.completed and customer.subscription.*. Checked on the first event.',
+      },
+      zernio_oauth: {
+        name: 'Zernio, “Connect with Zernio” button',
+        purpose:
+          'Glimr’s OAuth client at Zernio, to connect a workspace without an API key. Format: client_id:client_secret. Redirect URI registered at Zernio: https://glimr.cc/connections/zernio, access posts:read posts:write accounts:read.',
       },
       zernio: {
         name: 'Zernio, platform mode',

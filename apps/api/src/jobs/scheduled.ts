@@ -23,6 +23,7 @@ import { supabaseTriageStore } from '../triage/store'
 import { triage } from '../triage/triage'
 import { jobClient } from './client'
 import { networks } from './queue'
+import { refreshIdleZernioTokens, revokeZernioGrants } from '../publish/zernio-oauth'
 
 /** Must match wrangler.jsonc triggers.crons. */
 export const COLLECT_CRON = '7 * * * *'
@@ -70,6 +71,11 @@ export async function runScheduled(controller: ScheduledController, env: Env): P
       if (new Date(controller.scheduledTime).getUTCHours() === INACTIVITY_HOUR_UTC) {
         const inactivity = await runInactivity(db)
         console.log(JSON.stringify({ job: 'inactivity', report: inactivity }))
+        // Zernio connections: kept alive when idle, and those to end revoked.
+        const zernio = await Promise.all([refreshIdleZernioTokens(db), revokeZernioGrants(db)])
+          .then(([refreshed, revoked]) => ({ refreshed, revoked }))
+          .catch((e: Error) => ({ error: e.message }))
+        console.log(JSON.stringify({ job: 'zernio-oauth-upkeep', report: zernio }))
       }
       return
     }
