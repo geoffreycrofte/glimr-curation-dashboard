@@ -768,3 +768,35 @@ Le prompt de rédaction (`draft-v8`) n'explique la note que si le thème l'a act
 La requête de l'utilisateur crée l'état et la paire PKCE (`start_zernio_oauth`, propriétaire seulement, table `zernio_oauth_requests` avec RLS : les membres lisent le statut, jamais le vérificateur ni le code), puis le board rend le code (`finish_zernio_oauth`, même personne, 30 minutes) et un job l'échange avec le secret du client. Les jetons sont la clé Zernio de l'espace, dans le Vault comme une clé collée (`meta.oauth`) : partout où la clé est lue, le jeton d'accès (une heure) est rafraîchi cinq minutes avant sa fin. Les jetons de rafraîchissement tournent : l'écriture compare l'ancien secret (`set_zernio_oauth_for_jobs`), et un passage qui perd la course prend celui que l'autre a écrit. Une connexion qui ne sert pas est rafraîchie chaque semaine par la tâche quotidienne, sans quoi elle expirerait au bout de 30 jours. Supprimer la connexion, ou en faire une nouvelle, révoque l'ancienne chez Zernio (`private.zernio_revocations`, job `zernio-revoke`, cinq essais). Une connexion révoquée côté Zernio passe en clé refusée avec « Reconnectez Zernio ».
 
 Le mode plateforme (clé de Glimr, un profil par espace) ne change pas de principe.
+
+## 2026-12-13 : offres resserrées, options payantes, quota de recherches
+
+**Coûts de référence** (relevés en production sur 30 jours et dans `docs/studies/tarifs-concurrence.md`) : un thème actif coûte environ 1,5 $ d'IA et de recherche par mois ; une recherche Exa 0,007 $ ; un compte LinkedIn ou Facebook par Zernio 6 $ au lancement (3 $ de 11 à 100 comptes) ; une image IA environ 0,04 $ ; Stripe environ 1,5 % + 0,25 €. Les quotas sont calculés pour qu'un mois entièrement consommé reste payé ; l'usage réel en est loin.
+
+**Offres** (réglables dans l'admin, valeurs posées par la migration `20261213000000_plan_addons.sql`) :
+
+|                                                | Perso    | Essential | Pro |
+| ---------------------------------------------- | -------- | --------- | --- |
+| Thèmes                                         | 1        | 2         | 4   |
+| Comptes LinkedIn ou Facebook (Zernio de Glimr) | vos clés | 2         | 4   |
+| Tokens par mois                                | vos clés | 3 M       | 8 M |
+| Recherches web par mois                        | vos clés | 200       | 600 |
+| Images IA par mois                             | vos clés | 60        | 120 |
+| Newsletter                                     | non      | oui       | oui |
+| Conversations                                  | non      | oui       | oui |
+| Serveur MCP                                    | non      | non       | oui |
+| Options                                        | non      | non       | oui |
+
+Pro passe de 15 M à 8 M tokens : au pire (tout consommé, Zernio au prix de lancement), environ 45 $ de coûts pour 49 € HT ; Essential environ 20 $ pour 19 € HT, à surveiller tant que Zernio coûte 6 $ par compte.
+
+**Fonctions par offre** (`PLAN_FEATURES`) : la newsletter (envoi, page publique, inscriptions) et l'outil Conversations à partir d'Essential, le serveur MCP sur Pro. Les jobs les sautent (collecte des sources de Conversations, envoi des newsletters, page publique en 404, MCP en 403 `plan_feature:mcp`) ; le board affiche à la place un encadré qui renvoie aux offres. Pendant l'essai, l'offre choisie pour l'essai compte.
+
+**Options** (`public.addons`, achetées à l'unité sur le même abonnement Stripe, réservées aux offres `plans.addons_allowed`, Pro par défaut, pour viser les équipes et les sociétés) :
+
+- Thème en plus : 1 thème, 1 compte LinkedIn ou Facebook, 2 M tokens, 150 recherches, 30 images ; 19 € par mois ou 180 € par an. Coût au pire environ 12 €, marge de 35 % au pire, autour de 80 % en usage réel.
+- Personne en plus : 1 place ; 15 € par mois ou 144 € par an. Coût quasi nul : c'est ce qu'une société paie pour son équipe.
+- 10 unités au plus par espace ; au-delà, offre sur mesure.
+
+Le propriétaire règle les quantités dans son profil ; l'API refuse de descendre sous l'usage (thèmes existants, membres et invitations) ; un job change les lignes de l'abonnement (`proration_behavior: always_invoice`, `payment_behavior: error_if_incomplete` : la différence est facturée tout de suite, un paiement refusé ne change rien). Les quantités viennent toujours de l'abonnement (`workspaces.addons`, réglé par le job et par le webhook) et s'ajoutent aux limites de l'offre dans les fonctions de limites. L'offre est désormais lue sur la ligne d'abonnement dont le prix est celui d'une offre, plus sur la première.
+
+**Quota de recherches** : compteur à part des tokens (`plans.monthly_searches`, recherches Exa faites avec la clé de Glimr ce mois-ci), pour qu'un bouton pressé en boucle ne vide pas l'IA du mois. Au-delà, la clé Exa de Glimr n'est plus donnée aux jobs et l'erreur dit `search_quota_reached`. « Collecter maintenant » attend en plus 15 minutes par source de recherche web (2 minutes pour les autres) entre deux demandes.

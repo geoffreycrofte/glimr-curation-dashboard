@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { usePlanFeatures } from '../lib/plan-features'
+import PlanLock from './PlanLock.vue'
 import type { OAuthGrant } from '@supabase/supabase-js'
 import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -6,6 +8,7 @@ import { supabase } from '../lib/supabase'
 import Icon from './Icon.vue'
 
 const { t, tm, rt, d } = useI18n()
+const { features } = usePlanFeatures()
 const id = useId()
 const url = `${window.location.origin}/mcp`
 const local = /^(localhost|127\.|\[::1\])/.test(window.location.hostname)
@@ -51,7 +54,8 @@ async function revoke(grant: OAuthGrant) {
   <section class="section-card mcp" :aria-labelledby="`${id}-title`">
     <h2 :id="`${id}-title`" class="section-title">{{ t('connections.mcpTitle') }}</h2>
     <p>{{ t('connections.mcpIntro') }}</p>
-    <div class="url-block">
+    <PlanLock v-if="features && !features.mcp" feature="mcp" />
+    <div v-else class="url-block">
       <div class="url-row">
         <span class="label">{{ t('connections.mcpUrl') }}</span>
         <code>{{ url }}</code>

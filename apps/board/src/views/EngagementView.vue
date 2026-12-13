@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PlanLock from '../components/PlanLock.vue'
+import { usePlanFeatures } from '../lib/plan-features'
 import type { ItemTopicStatus } from '@glimr/shared'
 import { useQuery } from '@pinia/colada'
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
@@ -15,6 +17,7 @@ import ToolSettingsLink from '../components/ToolSettingsLink.vue'
 
 const props = defineProps<{ topicId: string }>()
 const { t } = useI18n()
+const { features } = usePlanFeatures()
 const route = useRoute()
 const router = useRouter()
 const topicName = useTopicName(() => props.topicId)
@@ -59,7 +62,8 @@ const announcement = ref('')
     </div>
   </div>
 
-  <p v-if="engagementOff" class="notice" role="note">
+  <PlanLock v-if="features && !features.conversations" feature="conversations" />
+  <p v-else-if="engagementOff" class="notice" role="note">
     {{ t('engagement.off') }}
     <RouterLink :to="{ name: 'settings', params: { topicId } }">{{
       t('modules.turnOn')

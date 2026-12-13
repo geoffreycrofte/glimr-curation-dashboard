@@ -118,7 +118,7 @@ export interface StripeSubscription {
   trial_end?: number | null
   metadata: Record<string, string>
   items: {
-    data: { price: { id: string }; current_period_end?: number }[]
+    data: { id?: string; price: { id: string }; quantity?: number; current_period_end?: number }[]
   }
 }
 

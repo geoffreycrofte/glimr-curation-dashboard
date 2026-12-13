@@ -28,6 +28,7 @@ const custom = reactive({
   max_members: props.limits.max_members ?? ('' as number | ''),
   monthly_images: props.limits.monthly_images ?? ('' as number | ''),
   monthly_tokens: props.limits.monthly_tokens ?? ('' as number | ''),
+  monthly_searches: props.limits.monthly_searches ?? ('' as number | ''),
 })
 const saving = ref(false)
 
@@ -45,6 +46,7 @@ async function save() {
             max_members: value(custom.max_members),
             monthly_images: value(custom.monthly_images),
             monthly_tokens: value(custom.monthly_tokens),
+            monthly_searches: value(custom.monthly_searches),
           }
         : {},
     )
@@ -117,6 +119,15 @@ async function save() {
         type="number"
         min="1"
         step="100000"
+      />
+      <label :for="`${id}-searches`">{{ t('admin.plans.monthlySearches') }}</label>
+      <input
+        :id="`${id}-searches`"
+        v-model.number="custom.monthly_searches"
+        class="field"
+        type="number"
+        min="1"
+        step="50"
       />
     </fieldset>
     <button

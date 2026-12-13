@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
+import { ADDON_KEYS, addonBelowUsage, addonQuantities, type Addon } from '@glimr/shared'
 import type { AppEnv } from '../env'
 import { parseJson } from '../lib/validation'
 
@@ -25,7 +26,58 @@ const billingBody = z.discriminatedUnion('kind', [
       .regex(/^\/[^/\\]/)
       .max(300),
   }),
+  z.object({
+    kind: z.literal('addons'),
+    /** Units wanted of each add-on (0: none). */
+    addons: z.record(z.enum(ADDON_KEYS), z.number().int().min(0).max(1000)),
+    return_path: z
+      .string()
+      .regex(/^\/[^/\\]/)
+      .max(300),
+  }),
 ])
+
+/**
+ * Add-ons are bought by a paying workspace whose offer sells them, within the units one
+ * workspace may buy, and never below what it uses (read with the person's rights).
+ */
+async function checkAddons(
+  db: AppEnv['Variables']['db'],
+  workspaceId: string,
+  wanted: Partial<Record<string, number>>,
+) {
+  const [{ data: plan, error: planError }, { data: catalog, error: catalogError }] =
+    await Promise.all([
+      db.rpc('workspace_plan', { p_workspace_id: workspaceId }).maybeSingle(),
+      db.from('addons').select('key, topics, members, max_quantity').returns<Addon[]>(),
+    ])
+  if (planError?.code === '42501' || !plan)
+    throw new HTTPException(404, { message: 'Workspace not found' })
+  if (planError) throw planError
+  if (catalogError) throw catalogError
+  const row = plan as Record<string, unknown>
+  if (!row.addons_allowed || !row.subscribed || row.billing_status !== 'active')
+    throw new HTTPException(409, { message: 'addons_unavailable' })
+  const next = addonQuantities(wanted)
+  for (const addon of catalog ?? []) {
+    if (next[addon.key] > addon.max_quantity)
+      throw new HTTPException(400, { message: `addon_max_quantity:${addon.key}` })
+  }
+  const num = (v: unknown) => (v === null || v === undefined ? null : Number(v))
+  const below = addonBelowUsage(
+    {
+      max_topics: num(row.max_topics),
+      max_members: num(row.max_members),
+      topics: Number(row.topics),
+      members: Number(row.members),
+      pending_invitations: Number(row.pending_invitations ?? 0),
+      addons: row.addons as Record<string, number>,
+    },
+    catalog ?? [],
+    next,
+  )
+  if (below) throw new HTTPException(409, { message: `addon_below_usage:${below}` })
+}
 
 /** Mounted under /workspaces. RLS: only an owner can update a workspace. */
 export const workspaces = new Hono<AppEnv>()
@@ -140,6 +192,11 @@ export const workspaces = new Hono<AppEnv>()
       current_period_end: row.current_period_end,
       active: row.active,
       subscribed: row.subscribed,
+      monthly_searches: num(row.monthly_searches),
+      month_searches: Number(row.month_searches ?? 0),
+      addons: addonQuantities(row.addons as Record<string, number> | null),
+      addons_allowed: Boolean(row.addons_allowed),
+      pending_invitations: Number(row.pending_invitations ?? 0),
     })
   })
 
@@ -163,6 +220,7 @@ export const workspaces = new Hono<AppEnv>()
   .post('/:workspaceId/billing', async (c) => {
     const body = await parseJson(billingBody, c.req.raw)
     const origin = new URL(c.req.url).origin
+    if (body.kind === 'addons') await checkAddons(c.var.db, c.req.param('workspaceId'), body.addons)
     const { data, error } = await c.var.db
       .from('billing_requests')
       .insert({
@@ -170,6 +228,7 @@ export const workspaces = new Hono<AppEnv>()
         kind: body.kind,
         plan: body.kind === 'checkout' ? body.plan : null,
         billing_interval: body.kind === 'checkout' ? body.interval : null,
+        addons: body.kind === 'addons' ? addonQuantities(body.addons) : null,
         // The board's own address: Stripe never sends the person elsewhere.
         return_url: `${origin}${body.return_path}`,
       })
