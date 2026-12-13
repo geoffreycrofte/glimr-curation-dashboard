@@ -1514,6 +1514,11 @@ export default {
         'In Stripe, one product per option, with one recurring price per period, billed per unit and excluding tax (price_…).',
       saved: 'Option {name} saved.',
     },
+    priceCheck: {
+      open: 'Try on Stripe',
+      opening: 'Opening Stripe…',
+      hint: '“Try on Stripe” opens the payment page a customer would get with this price, as typed, saved or not. Check the amount, the period and the VAT, then go back without paying.',
+    },
     plans: {
       title: 'Offers',
       intro:

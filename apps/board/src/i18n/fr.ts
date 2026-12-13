@@ -1537,6 +1537,11 @@ export default {
         'Dans Stripe, un produit par option, avec un prix récurrent par période, facturé à l’unité et hors taxes (price_…).',
       saved: 'Option {name} enregistrée.',
     },
+    priceCheck: {
+      open: 'Tester sur Stripe',
+      opening: 'Ouverture de Stripe…',
+      hint: '« Tester sur Stripe » ouvre la page de paiement qu’aurait un client avec ce prix, tel qu’il est saisi, enregistré ou non. Vérifiez le montant, la période et la TVA, puis revenez en arrière sans payer.',
+    },
     plans: {
       title: 'Offres',
       intro:

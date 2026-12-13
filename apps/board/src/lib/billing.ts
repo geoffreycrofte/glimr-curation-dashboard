@@ -31,3 +31,25 @@ export async function goToBilling(
     return err instanceof ApiError ? err.message : 'unexpected'
   }
 }
+
+/**
+ * Admin: opens the Checkout page a customer would get for this Stripe price, to see that it
+ * works (amount, period, tax). Never paid: Stripe sends the admin back to `returnPath`.
+ */
+export async function goToPriceCheck(price: string, returnPath: string): Promise<string | null> {
+  try {
+    const { id } = await api.adminPriceCheck(price, returnPath)
+    for (let attempt = 0; attempt < 30; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, attempt < 5 ? 600 : 1500))
+      const check = await api.adminPriceCheckStatus(id)
+      if (check.status === 'ready' && check.url) {
+        window.location.assign(check.url)
+        return null
+      }
+      if (check.status === 'failed') return check.error ?? 'provider_error'
+    }
+    return 'timeout'
+  } catch (err) {
+    return err instanceof ApiError ? err.message : 'unexpected'
+  }
+}

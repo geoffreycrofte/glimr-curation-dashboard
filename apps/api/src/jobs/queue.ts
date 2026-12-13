@@ -8,6 +8,7 @@ import { draft } from '../draft/draft'
 import { claudeEngagementModel } from '../engagement/model'
 import { supabaseEngagementStore } from '../engagement/store'
 import { runBillingRequest } from '../billing/billing'
+import { runPriceCheck } from '../billing/price-check'
 import { runReplyDraft } from '../engagement/reply'
 import { triageConversations } from '../engagement/triage'
 import type { ImageAspect, Lang } from '@glimr/shared'
@@ -97,6 +98,8 @@ export type JobMessage =
   | { type: 'plan-series'; seriesId: string }
   /** Payment: opens the Stripe page asked from the board (table billing_requests). */
   | { type: 'billing'; requestId: string }
+  /** Admin: opens the Checkout page of a Stripe price, to try it (table price_checks). */
+  | { type: 'price-check'; checkId: string }
   /** Reply to a conversation, drafted on request (the person posts it themself). */
   | { type: 'engagement-reply'; topicId: string; itemId: string }
   /** Zernio in platform mode: a connection link, or the accounts listed again. */
@@ -288,6 +291,10 @@ export async function runJob(message: JobMessage, env: Env): Promise<void> {
     }
     case 'billing': {
       await runBillingRequest(db, message.requestId)
+      return
+    }
+    case 'price-check': {
+      await runPriceCheck(db, message.checkId)
       return
     }
     case 'invite-member': {

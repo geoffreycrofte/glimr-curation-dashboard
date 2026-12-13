@@ -10,6 +10,7 @@ import { useI18n } from 'vue-i18n'
 import { api, type AdminPlan } from '../../lib/api'
 import { describeError } from '../../lib/errors'
 import { toast } from '../../lib/toast'
+import PriceCheckButton from './PriceCheckButton.vue'
 
 const { t, n } = useI18n()
 const id = useId()
@@ -261,6 +262,10 @@ async function save(key: Plan) {
                   spellcheck="false"
                   :aria-describedby="`${id}-stripe`"
                 />
+                <PriceCheckButton
+                  :price="fields[p.key]!.stripe_price_month"
+                  :describedby="`${id}-check`"
+                />
               </div>
               <div class="form-row">
                 <label :for="`${id}-${p.key}-spy`">{{ t('admin.plans.perYearShort') }}</label>
@@ -273,6 +278,10 @@ async function save(key: Plan) {
                   placeholder="price_…"
                   spellcheck="false"
                   :aria-describedby="`${id}-stripe`"
+                />
+                <PriceCheckButton
+                  :price="fields[p.key]!.stripe_price_year"
+                  :describedby="`${id}-check`"
                 />
               </div>
             </div>
@@ -295,6 +304,7 @@ async function save(key: Plan) {
     </ul>
     <p :id="`${id}-empty`" class="hint">{{ t('admin.plans.emptyHint') }}</p>
     <p :id="`${id}-stripe`" class="hint">{{ t('admin.plans.stripeHint') }}</p>
+    <p :id="`${id}-check`" class="hint">{{ t('admin.priceCheck.hint') }}</p>
   </section>
 </template>
 
