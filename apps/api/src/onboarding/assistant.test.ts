@@ -32,6 +32,8 @@ const emptyProposal: Proposal = {
   post_rules: null,
   posts_per_day: null,
   slots: null,
+  news_queries: null,
+  conversation_queries: null,
 }
 
 interface FakeState {
@@ -113,6 +115,15 @@ describe('onboarding prompt', () => {
     const engagement = onboardingSystemPrompt({ ...context, tools: ['engagement'] })
     expect(engagement).toContain('reply helps')
     expect(engagement).not.toContain('posts per day')
+  })
+
+  it('proposes the searches of the chosen tools only', () => {
+    const both = onboardingSystemPrompt({ ...context, tools: ['curation', 'engagement'] })
+    expect(both).toContain('news_queries')
+    expect(both).toContain('conversation_queries')
+    const compose = onboardingSystemPrompt({ ...context, tools: ['compose'] })
+    expect(compose).not.toContain('news_queries')
+    expect(compose).not.toContain('conversation_queries')
   })
 
   it('writes in the interface language', () => {

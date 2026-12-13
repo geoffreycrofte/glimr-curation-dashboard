@@ -769,6 +769,14 @@ La requête de l'utilisateur crée l'état et la paire PKCE (`start_zernio_oauth
 
 Le mode plateforme (clé de Glimr, un profil par espace) ne change pas de principe.
 
+## 2026-12-13 : l'onboarding crée aussi les sources et le rythme complet
+
+La conversation de création couvrait le produit, les outils, les réseaux, les critères, les langues, deux réglages de rythme et le budget, mais laissait le thème sans source de veille : la veille restait vide jusqu'aux réglages. Elle gagne une étape « Où Glimr doit-il chercher ? » (veille ou conversations) : les sites ou flux à suivre (une adresse par ligne ; l'API trouve le flux que la page déclare, jamais deviné), les recherches web de la veille (Exa, 4 au plus) et les recherches de conversations (3 au plus, sur chaque plateforme choisie). L'assistant propose ces recherches sans les demander (`news_queries`, `conversation_queries`, prompt `onboarding-v4`) ; sans assistant, elles partent du nom du sujet. Elles sont créées juste après le thème ; une source refusée est sautée, et la liste « Pour bien démarrer » réclame toujours des sources s'il n'y en a aucune.
+
+L'étape Rythme reprend les jours de publication et le fuseau (celui du navigateur par défaut), et le rythme propre de la Création quand elle est choisie.
+
+Restent hors de la conversation, car ils demandent une connexion ou un compte externe : les clés (IA, recherche), les comptes de publication, l'envoi de la newsletter et la page publique. La liste « Pour bien démarrer » les reprend après la création. Les réglages avancés (seuils, catégories, signatures, images, intervalles de collecte) gardent leurs valeurs par défaut et se règlent ensuite.
+
 ## 2026-12-13 : offres resserrées, options payantes, quota de recherches
 
 **Coûts de référence** (relevés en production sur 30 jours et dans `docs/studies/tarifs-concurrence.md`) : un thème actif coûte environ 1,5 $ d'IA et de recherche par mois ; une recherche Exa 0,007 $ ; un compte LinkedIn ou Facebook par Zernio 6 $ au lancement (3 $ de 11 à 100 comptes) ; une image IA environ 0,04 $ ; Stripe environ 1,5 % + 0,25 €. Les quotas sont calculés pour qu'un mois entièrement consommé reste payé ; l'usage réel en est loin.

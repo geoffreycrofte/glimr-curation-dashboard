@@ -18,6 +18,11 @@ import {
   applyProposal,
   injectOnboardingDraft,
   LISTEN_PLATFORMS,
+  lines,
+  MAX_CONVERSATION_QUERIES,
+  MAX_FEEDS,
+  MAX_NEWS_QUERIES,
+  parseFeeds,
   parseSlots,
   publishChoices,
   PUBLISH_CHANNELS,
@@ -30,12 +35,23 @@ import {
   TOOLS,
   type PublishChoice,
   type ThreadStep,
+  WEEK,
 } from '../../lib/onboarding'
+
+const TIME_ZONES: string[] = (() => {
+  try {
+    return (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf(
+      'timeZone',
+    )
+  } catch {
+    return []
+  }
+})()
 
 const props = defineProps<{ workspaceId: string; withAssistant: boolean }>()
 const emit = defineEmits<{ review: [] }>()
 
-const { t, locale } = useI18n()
+const { t, tm, rt, locale } = useI18n()
 const id = useId()
 const draft = injectOnboardingDraft()
 
@@ -88,6 +104,13 @@ const publish = computed({
   get: () => publishChoices(draft),
   set: (v) => setPublishChoices(draft, v),
 })
+const dayNames = computed(() =>
+  (tm('settings.weekdays') as unknown[]).map((name) => rt(name as string)),
+)
+const chosenDays = () =>
+  draft.weekdays.length === 7
+    ? ''
+    : list(WEEK.filter((d) => draft.weekdays.includes(d)).map((d) => dayNames.value[d]!))
 const mentionsX = computed(() => /^\s*(x|twitter)(\.com)?\s*$/i.test(draft.otherNetworkName))
 
 // What the assistant knows already: never asked again.
@@ -139,12 +162,40 @@ function summary(step: ThreadStep): string {
       return draft.styleRules.trim() || t('onboarding.thread.skipped')
     case 'langs':
       return list(draft.langs.map((lang) => contentLangName(lang)))
-    case 'rhythm':
-      return t(
-        'onboarding.thread.rhythmSummary',
-        { slots: list(parseSlots(draft.slots) ?? []) },
-        draft.postsPerDay,
-      )
+    case 'sources': {
+      const searches =
+        (draft.curation ? lines(draft.newsQueries).length : 0) +
+        (draft.engagement ? lines(draft.conversationQueries).length : 0)
+      const text = [
+        ...(draft.curation
+          ? [t('onboarding.thread.sources.feedsCount', lines(draft.feeds).length)]
+          : []),
+        t('onboarding.thread.sources.searchesCount', searches),
+      ].join(', ')
+      return text.charAt(0).toUpperCase() + text.slice(1)
+    }
+    case 'rhythm': {
+      const days = chosenDays()
+      return [
+        draft.curation
+          ? t(
+              'onboarding.thread.rhythmSummary',
+              { slots: list(parseSlots(draft.slots) ?? []) },
+              draft.postsPerDay,
+            )
+          : null,
+        draft.composeInterest
+          ? t(
+              'onboarding.thread.rhythmComposeSummary',
+              { slots: list(parseSlots(draft.composeSlots) ?? []) },
+              draft.composePostsPerDay,
+            )
+          : null,
+        days ? t('onboarding.thread.rhythmDays', { days }) : null,
+      ]
+        .filter(Boolean)
+        .join('. ')
+    }
     case 'budget':
       return t('onboarding.thread.budgetSummary', { amount: draft.budget })
   }
@@ -173,8 +224,13 @@ function validate(step: ThreadStep): string {
         : ''
     case 'langs':
       return draft.langs.length ? '' : t('newTopic.langsRequired')
+    case 'sources':
+      return parseFeeds(draft.feeds) ? '' : t('onboarding.errors.feeds')
     case 'rhythm':
-      return parseSlots(draft.slots) ? '' : t('settings.slotsInvalid')
+      if (draft.curation && !parseSlots(draft.slots)) return t('settings.slotsInvalid')
+      if (draft.composeInterest && !parseSlots(draft.composeSlots))
+        return t('settings.slotsInvalid')
+      return draft.weekdays.length ? '' : t('settings.publishDaysNone')
     case 'budget':
       return typeof draft.budget === 'number' && draft.budget >= 0
         ? ''
@@ -212,6 +268,12 @@ function skip(step: ThreadStep, clear: () => void) {
 async function next() {
   const step = current.value
   if (!step) return focusIn(`#${id}-review`)
+  // Searches start from the name of the subject when the assistant proposed none.
+  if (step === 'sources') {
+    if (draft.curation && !draft.newsQueries.trim()) draft.newsQueries = draft.name.trim()
+    if (draft.engagement && !draft.conversationQueries.trim())
+      draft.conversationQueries = draft.name.trim()
+  }
   if (step === 'assistant') return // the assistant's field takes the focus itself
   await focusIn(`#${formId(step)} input, #${formId(step)} textarea, #${formId(step)} select`)
 }
@@ -510,6 +572,101 @@ const open = (step: ThreadStep) => step === current.value || step === editing.va
           </ChoiceList>
         </template>
 
+        <template v-else-if="step === 'sources'">
+          <fieldset class="rhythm">
+            <legend class="bubble legend">{{ t('onboarding.thread.q.sources') }}</legend>
+            <div class="compose">
+              <div v-if="draft.curation" class="form-row">
+                <label :for="`${formId(step)}-feeds`">{{
+                  t('onboarding.thread.sources.feeds')
+                }}</label>
+                <textarea
+                  :id="`${formId(step)}-feeds`"
+                  v-model="draft.feeds"
+                  class="field"
+                  rows="3"
+                  inputmode="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="https://"
+                  :aria-invalid="!!errorFor(step) || undefined"
+                  :aria-describedby="`${formId(step)}-feeds-hint${errorFor(step) ? ` ${formId(step)}-error` : ''}`"
+                ></textarea>
+                <p :id="`${formId(step)}-feeds-hint`" class="hint">
+                  {{ t('onboarding.thread.sources.feedsHint', { max: MAX_FEEDS }) }}
+                </p>
+              </div>
+              <div v-if="draft.curation" class="form-row">
+                <label :for="`${formId(step)}-news`">{{
+                  t('onboarding.thread.sources.newsQueries')
+                }}</label>
+                <textarea
+                  :id="`${formId(step)}-news`"
+                  v-model="draft.newsQueries"
+                  class="field"
+                  rows="3"
+                  autocomplete="off"
+                  :aria-describedby="`${formId(step)}-news-hint`"
+                ></textarea>
+                <p :id="`${formId(step)}-news-hint`" class="hint">
+                  {{ t('onboarding.thread.sources.newsQueriesHint', { max: MAX_NEWS_QUERIES }) }}
+                  <template v-if="draft.proposed.includes('newsQueries')">
+                    {{ t('onboarding.thread.sources.proposed') }}
+                  </template>
+                </p>
+              </div>
+              <div v-if="draft.engagement" class="form-row">
+                <label :for="`${formId(step)}-conversations`">{{
+                  t('onboarding.thread.sources.conversationQueries')
+                }}</label>
+                <textarea
+                  :id="`${formId(step)}-conversations`"
+                  v-model="draft.conversationQueries"
+                  class="field"
+                  rows="2"
+                  autocomplete="off"
+                  :aria-describedby="`${formId(step)}-conversations-hint`"
+                ></textarea>
+                <p :id="`${formId(step)}-conversations-hint`" class="hint">
+                  {{
+                    t('onboarding.thread.sources.conversationQueriesHint', {
+                      max: MAX_CONVERSATION_QUERIES,
+                    })
+                  }}
+                  <template v-if="draft.proposed.includes('conversationQueries')">
+                    {{ t('onboarding.thread.sources.proposed') }}
+                  </template>
+                </p>
+              </div>
+              <p v-if="errorFor(step)" :id="`${formId(step)}-error`" class="error" role="alert">
+                {{ errorFor(step) }}
+              </p>
+              <div class="actions">
+                <button type="submit" class="button" data-variant="primary">
+                  {{ t('onboarding.thread.ok') }}
+                </button>
+                <button
+                  v-if="editing !== step"
+                  type="button"
+                  class="button"
+                  @click="
+                    skip(step, () => {
+                      draft.feeds = ''
+                      draft.newsQueries = ''
+                      draft.conversationQueries = ''
+                    })
+                  "
+                >
+                  {{ t('onboarding.thread.later') }}
+                </button>
+                <button v-else type="button" class="button" @click="cancelChange(step)">
+                  {{ t('common.cancel') }}
+                </button>
+              </div>
+            </div>
+          </fieldset>
+        </template>
+
         <template v-else-if="step === 'langs'">
           <p class="bubble" data-from="assistant">
             <span class="text">{{ t('onboarding.thread.q.langs') }}</span>
@@ -545,9 +702,13 @@ const open = (step: ThreadStep) => step === current.value || step === editing.va
           <fieldset class="rhythm">
             <legend class="bubble legend">{{ t('onboarding.thread.q.rhythm') }}</legend>
             <div class="compose">
-              <div class="pair">
+              <div v-if="draft.curation" class="pair">
                 <div class="form-row">
-                  <label :for="`${formId(step)}-per-day`">{{ t('settings.postsPerDay') }}</label>
+                  <label :for="`${formId(step)}-per-day`">{{
+                    draft.composeInterest
+                      ? t('onboarding.thread.curationPostsPerDay')
+                      : t('settings.postsPerDay')
+                  }}</label>
                   <input
                     :id="`${formId(step)}-per-day`"
                     v-model.number="draft.postsPerDay"
@@ -559,7 +720,11 @@ const open = (step: ThreadStep) => step === current.value || step === editing.va
                   />
                 </div>
                 <div class="form-row">
-                  <label :for="`${formId(step)}-slots`">{{ t('settings.slots') }}</label>
+                  <label :for="`${formId(step)}-slots`">{{
+                    draft.composeInterest
+                      ? t('onboarding.thread.curationSlots')
+                      : t('settings.slots')
+                  }}</label>
                   <input
                     :id="`${formId(step)}-slots`"
                     v-model="draft.slots"
@@ -574,6 +739,69 @@ const open = (step: ThreadStep) => step === current.value || step === editing.va
                     {{ t('settings.slotsHint') }}
                   </p>
                 </div>
+              </div>
+              <div v-if="draft.composeInterest" class="pair">
+                <div class="form-row">
+                  <label :for="`${formId(step)}-compose-per-day`">{{
+                    t('onboarding.thread.composePostsPerDay')
+                  }}</label>
+                  <input
+                    :id="`${formId(step)}-compose-per-day`"
+                    v-model.number="draft.composePostsPerDay"
+                    class="field small"
+                    type="number"
+                    min="0"
+                    max="10"
+                    step="1"
+                  />
+                </div>
+                <div class="form-row">
+                  <label :for="`${formId(step)}-compose-slots`">{{
+                    t('onboarding.thread.composeSlots')
+                  }}</label>
+                  <input
+                    :id="`${formId(step)}-compose-slots`"
+                    v-model="draft.composeSlots"
+                    class="field"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    :aria-describedby="`${formId(step)}-compose-slots-hint`"
+                  />
+                  <p :id="`${formId(step)}-compose-slots-hint`" class="hint">
+                    {{ t('settings.slotsHint') }}
+                  </p>
+                </div>
+              </div>
+              <fieldset class="days">
+                <legend>{{ t('settings.publishDays') }}</legend>
+                <div class="day-list">
+                  <label v-for="day in WEEK" :key="day" class="check">
+                    <input v-model="draft.weekdays" type="checkbox" :value="day" />
+                    <span class="day-name">{{ dayNames[day] }}</span>
+                  </label>
+                </div>
+              </fieldset>
+              <div class="form-row">
+                <label :for="`${formId(step)}-tz`">{{ t('settings.timezone') }}</label>
+                <select
+                  v-if="TIME_ZONES.length"
+                  :id="`${formId(step)}-tz`"
+                  v-model="draft.timezone"
+                  class="field"
+                >
+                  <option v-if="!TIME_ZONES.includes(draft.timezone)" :value="draft.timezone">
+                    {{ draft.timezone }}
+                  </option>
+                  <option v-for="zone in TIME_ZONES" :key="zone" :value="zone">{{ zone }}</option>
+                </select>
+                <input
+                  v-else
+                  :id="`${formId(step)}-tz`"
+                  v-model="draft.timezone"
+                  class="field"
+                  type="text"
+                />
               </div>
               <p v-if="errorFor(step)" :id="`${formId(step)}-error`" class="error" role="alert">
                 {{ errorFor(step) }}
@@ -680,6 +908,42 @@ const open = (step: ThreadStep) => step === current.value || step === editing.va
   min-height: 2.25rem;
   padding-block: var(--space-1);
   font-size: 0.875rem;
+}
+
+.days {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.days legend {
+  padding: 0;
+  font-weight: 650;
+}
+
+.day-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-accent-text);
+}
+
+/* French day names are lowercase (they fit in a sentence): a label starts uppercase. */
+.day-name::first-letter {
+  text-transform: uppercase;
 }
 
 .other {

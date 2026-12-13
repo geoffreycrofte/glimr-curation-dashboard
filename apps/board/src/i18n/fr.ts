@@ -2361,6 +2361,7 @@ export default {
         description: 'Qu’est-ce que c’est, en une ou deux phrases ?',
         audience: 'À qui cela s’adresse-t-il ?',
         voice: 'Quel ton pour vos posts ?',
+        sources: 'Où Glimr doit-il chercher ?',
         langs: 'Dans quelles langues publier ?',
         rhythm: 'À quel rythme publier ?',
         budget: 'Quel budget mensuel pour l’IA de ce thème ?',
@@ -2384,6 +2385,26 @@ export default {
       rhythmSummary:
         'Aucun post par jour | Un post par jour, à {slots} | {n} posts par jour, à {slots}',
       budgetSummary: '{amount} $ par mois',
+      sources: {
+        feeds: 'Sites ou flux RSS à suivre',
+        feedsHint:
+          'Facultatif. Une adresse par ligne, {max} au maximum. Glimr trouve le flux que le site déclare.',
+        newsQueries: 'Recherches web de la veille',
+        newsQueriesHint: 'Une recherche par ligne, {max} au maximum, faite par Exa.',
+        conversationQueries: 'Recherches de conversations',
+        conversationQueriesHint:
+          'Une recherche par ligne, {max} au maximum, faite sur chaque plateforme choisie.',
+        proposed: 'Proposées par l’assistant : gardez, modifiez ou effacez.',
+        feedsCount: 'aucun site | un site | {n} sites',
+        searchesCount: 'aucune recherche | une recherche | {n} recherches',
+      },
+      rhythmComposeSummary:
+        'Création : aucun post par jour | Création : un post par jour, à {slots} | Création : {n} posts par jour, à {slots}',
+      rhythmDays: 'Publication les {days}',
+      curationPostsPerDay: 'Posts de la veille par jour',
+      curationSlots: 'Créneaux de la veille',
+      composePostsPerDay: 'Posts de la création par jour',
+      composeSlots: 'Créneaux de la création',
       change: 'Modifier',
       changeLabel: 'Modifier votre réponse : {question}',
       end: 'C’est tout ! Relisez le récapitulatif, puis créez le thème.',
@@ -2432,6 +2453,7 @@ export default {
       styleHint:
         'Par exemple : « phrases courtes, tutoiement, pas d’emoji ». L’IA s’en sert pour rédiger.',
       rhythm: 'Rythme',
+      sources: 'Sources',
       budget: 'Budget',
       budgetLabel: 'Plafond mensuel (en dollars US)',
       budgetHint: 'Au-delà, Glimr ne fait plus appel à l’IA pour ce thème jusqu’au mois suivant.',
@@ -2445,6 +2467,7 @@ export default {
       tools: 'Choisissez au moins une activité. Vous pourrez en ajouter d’autres plus tard.',
       otherNetwork: 'Indiquez le nom du réseau, ou décochez « Un autre réseau ».',
       url: 'Cette adresse de site n’est pas valide.',
+      feeds: 'Une adresse de site ou de flux n’est pas valide : une adresse par ligne.',
     },
   },
   newTopic: {
