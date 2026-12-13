@@ -787,13 +787,13 @@ Le mode plateforme (clé de Glimr, un profil par espace) ne change pas de princi
 | Serveur MCP                                    | non      | non       | oui |
 | Options                                        | non      | non       | oui |
 
-Pro passe de 15 M à 8 M tokens : au pire (tout consommé, Zernio au prix de lancement), environ 45 $ de coûts pour 49 € HT ; Essential environ 20 $ pour 19 € HT, à surveiller tant que Zernio coûte 6 $ par compte.
+Pro passe de 15 M à 8 M tokens : au pire (tout consommé, Zernio au prix de lancement), environ 45 $ de coûts pour 49 € HT. Essential passe de 19 € à 24 € par mois (de 180 € à 228 € par an) : au pire environ 20 $ de coûts, qu'il ne couvrait pas à 19 €. Un thème coûte ainsi à peu près pareil sur toutes les offres : 9,50 € à 12 € sur Essential, 9,75 € à 12,25 € sur Pro. Les abonnements déjà pris gardent leur prix Stripe (l'offre se relit alors dans les métadonnées de l'abonnement).
 
 **Fonctions par offre** (`PLAN_FEATURES`) : la newsletter (envoi, page publique, inscriptions) et l'outil Conversations à partir d'Essential, le serveur MCP sur Pro. Les jobs les sautent (collecte des sources de Conversations, envoi des newsletters, page publique en 404, MCP en 403 `plan_feature:mcp`) ; le board affiche à la place un encadré qui renvoie aux offres. Pendant l'essai, l'offre choisie pour l'essai compte.
 
 **Options** (`public.addons`, achetées à l'unité sur le même abonnement Stripe, réservées aux offres `plans.addons_allowed`, Pro par défaut, pour viser les équipes et les sociétés) :
 
-- Thème en plus : 1 thème, 1 compte LinkedIn ou Facebook, 2 M tokens, 150 recherches, 30 images ; 19 € par mois ou 180 € par an. Coût au pire environ 12 €, marge de 35 % au pire, autour de 80 % en usage réel.
+- Thème en plus : 1 thème, 1 compte LinkedIn ou Facebook, 1,5 M tokens, 100 recherches, 20 images ; 12 € par mois ou 120 € par an. Règle : une unité en plus coûte à peu près un thème de l'offre qu'elle complète (49 € pour 4 sur Pro), jamais plus qu'une offre plus petite, sinon ouvrir un second espace Essential serait plus avantageux. Coût au pire environ 9 € (le compte Zernio ne coûte que s'il est connecté), autour de 2 € à 8 € en usage réel.
 - Personne en plus : 1 place ; 15 € par mois ou 144 € par an. Coût quasi nul : c'est ce qu'une société paie pour son équipe.
 - 10 unités au plus par espace ; au-delà, offre sur mesure.
 

@@ -27,13 +27,14 @@ create table public.addons (
 );
 create index addons_updated_by_idx on public.addons (updated_by);
 
--- Prices and contents decided 2026-12-13 (docs/DECISIONS.md): a topic brings what Pro gives
--- per topic; a person costs Glimr nothing but is what a company pays for.
+-- Prices and contents decided 2026-12-13 (docs/DECISIONS.md): a topic costs about what a
+-- topic of Pro costs (49 € for 4), with about what Pro gives per topic; a person costs Glimr
+-- nothing but is what a company pays for.
 insert into public.addons
   (key, topics, social_accounts, members, monthly_tokens, monthly_images, monthly_searches,
    price_month_eur, price_year_eur)
 values
-  ('extra_topic', 1, 1, 0, 2000000, 30, 150, 19, 180),
+  ('extra_topic', 1, 1, 0, 1500000, 20, 100, 12, 120),
   ('extra_member', 0, 0, 1, 0, 0, 0, 15, 144);
 
 alter table public.addons enable row level security;
@@ -63,8 +64,11 @@ grant update (monthly_searches) on public.plans to authenticated;
 -- The offers, tightened (2026-12-13): fewer topics, as many LinkedIn or Facebook accounts as
 -- topics, and quotas a fully used month still pays for (Zernio, AI, images, search).
 update public.plans set max_topics = 1 where key = 'own_keys';
+-- Essential at 24 € a month, 228 € a year: its margin holds when a month is fully used, and
+-- a topic costs the same on every offer (about 10 to 12 €). Its Stripe prices change with it
+-- (admin space); subscriptions at the old price keep it.
 update public.plans set max_topics = 2, max_social_accounts = 2, monthly_tokens = 3000000,
-  monthly_images = 60, monthly_searches = 200
+  monthly_images = 60, monthly_searches = 200, price_month_eur = 24, price_year_eur = 228
   where key = 'essential';
 update public.plans set max_topics = 4, max_social_accounts = 4, monthly_tokens = 8000000,
   monthly_images = 120, monthly_searches = 600
