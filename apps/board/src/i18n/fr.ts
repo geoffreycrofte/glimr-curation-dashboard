@@ -541,7 +541,7 @@ export default {
     loadError: 'Les offres n’ont pas pu être chargées. Réessayez dans un instant.',
     period: 'Paiement',
     yearly: 'À l’année',
-    yearlySaving: 'environ 20 % de moins',
+    yearlySaving: '2 mois offerts',
     monthly: 'Au mois',
     perMonth: 'par mois',
     billedYearly: 'Facturé {total} par an, hors taxes.',
