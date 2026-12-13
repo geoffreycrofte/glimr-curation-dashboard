@@ -15,6 +15,7 @@ import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
 import Icon from './Icon.vue'
 import BillingOverlay from './BillingOverlay.vue'
+import AddonsManager from './AddonsManager.vue'
 import PlanPicker from './PlanPicker.vue'
 
 const props = defineProps<{ workspaceId: string; isOwner: boolean }>()
@@ -169,7 +170,27 @@ onMounted(() => {
           plan.billing_status === 'trialing' ? t('plans.trialTokensHint') : t('plans.tokensHint')
         }}
       </p>
+      <template v-if="plan.monthly_searches !== null">
+        <p class="tokens">
+          {{ t('plans.searches', { used: plan.month_searches, max: plan.monthly_searches }) }}
+        </p>
+        <meter
+          class="meter"
+          min="0"
+          :max="plan.monthly_searches"
+          :low="plan.monthly_searches * 0.7"
+          :high="plan.monthly_searches * 0.9"
+          :optimum="0"
+          :value="plan.month_searches"
+          :aria-label="
+            t('plans.searches', { used: plan.month_searches, max: plan.monthly_searches })
+          "
+        ></meter>
+        <p class="hint">{{ t('plans.searchesHint') }}</p>
+      </template>
     </template>
+
+    <AddonsManager :workspace-id="workspaceId" :plan="plan" :is-owner="isOwner" />
 
     <div v-if="isOwner && plan.plan !== 'custom'" class="actions">
       <button
@@ -207,7 +228,7 @@ onMounted(() => {
     <p class="hint">{{ t('plans.change') }}</p>
     <BillingOverlay
       :open="!!overlay"
-      :kind="overlay?.input.kind ?? 'checkout'"
+      :kind="overlay?.input.kind === 'portal' ? 'portal' : 'checkout'"
       :error="overlay?.error ?? null"
       @retry="overlay && openBilling(overlay.input)"
       @close="overlay = null"

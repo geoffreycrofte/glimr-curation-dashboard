@@ -1,5 +1,7 @@
 import {
   blueskySourceConfigSchema,
+  collectCooldownLeft,
+  collectCooldownMinutes,
   engagementSourceConfigSchemas,
   exaSourceConfigSchema,
   githubSourceConfigSchema,
@@ -201,15 +203,33 @@ export const sources = new Hono<AppEnv>()
    * with the secret key. The board polls until last_run_at moves.
    */
   .post('/:sourceId/collect', async (c) => {
-    const { data, error } = await c.var.db
+    const { data: source, error: readError } = await c.var.db
       .from('sources')
-      .update({ run_requested_at: new Date().toISOString() })
+      .select('id, type, run_requested_at')
       .eq('topic_id', c.req.param('topicId')!)
       .eq('id', c.req.param('sourceId'))
+      .maybeSingle()
+    if (readError) throw readError
+    if (!source) throw new HTTPException(404, { message: 'Source not found' })
+    const left = collectCooldownLeft(source)
+    if (left > 0) throw new HTTPException(429, { message: `collect_cooldown:${left}` })
+    // Only if no other request got in since the read (two clicks at once run once).
+    const update = c.var.db
+      .from('sources')
+      .update({ run_requested_at: new Date().toISOString() })
+      .eq('id', source.id)
+    const { data, error } = await (
+      source.run_requested_at
+        ? update.eq('run_requested_at', source.run_requested_at)
+        : update.is('run_requested_at', null)
+    )
       .select(SOURCE_COLUMNS)
       .maybeSingle()
     if (error) throw error
-    if (!data) throw new HTTPException(404, { message: 'Source not found' })
+    if (!data)
+      throw new HTTPException(429, {
+        message: `collect_cooldown:${collectCooldownMinutes(source.type)}`,
+      })
     await c.env.JOBS.send({ type: 'collect-source', sourceId: data.id })
     return c.json(data, 202)
   })

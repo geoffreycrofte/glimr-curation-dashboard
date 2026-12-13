@@ -70,7 +70,9 @@ async function loadPage(db: SupabaseClient, slug: string): Promise<PageRow | nul
   if (!isPageSlug(slug)) return null
   const { data, error } = await db.rpc('newsletter_page', { p_slug: slug })
   if (error) throw error
-  return (data as PageRow | null) ?? null
+  const row = (data as PageRow | null) ?? null
+  // The newsletter comes with Essential and above: on a smaller offer, no public page.
+  return row && planFeatures(row.plan).newsletter ? row : null
 }
 
 /** Languages that have a page: the topic writes in them and a list is chosen for them. */

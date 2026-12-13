@@ -563,9 +563,23 @@ export default {
     members: 'Seul dans l’espace | {n} personnes dans l’espace',
     images: '{n} image générée par IA par mois | {n} images générées par IA par mois',
     page: 'Page publique de la newsletter, avec ses archives',
+    searches: '{n} recherche web par mois | {n} recherches web par mois',
+    conversations: 'Conversations où aider, avec une réponse proposée',
+    newsletter: 'Newsletter, avec sa page publique et ses archives',
+    mcp: 'Serveur MCP : Glimr dans votre assistant IA',
+    addonsIncluded: 'Thèmes et personnes en plus, en option',
+    everythingPerso: 'Veille, Création, calendrier et flux',
+    addons: {
+      title: 'Options de l’offre Pro',
+      intro:
+        'Pour les équipes qui grandissent : ajoutez des thèmes ou des personnes à l’unité, sans changer d’offre. Facturé sur le même abonnement, au prorata.',
+      perMonth: '{price} par mois',
+      perYear: 'ou {price} par an',
+      max: 'Jusqu’à {n} en plus. Au-delà, parlons d’une offre sur mesure.',
+    },
     pageBranding: 'Page de newsletter à vos couleurs',
     customDomain: 'Page de newsletter à vos couleurs, sur votre domaine, sans mention Glimr',
-    everything: 'Veille, conversations, Création, calendrier, newsletter et flux',
+    everything: 'Veille, Création, calendrier, newsletter et flux',
     ask: 'Demander un accès',
     fromProfile: 'Choisir dans mon profil',
     choose: 'Essayer cette offre',
@@ -604,8 +618,44 @@ export default {
         'Tarifs relevés en novembre 2026 sur les sites des éditeurs, à l’année, en dollars hors taxes : à titre indicatif. Les noms cités appartiennent à leurs éditeurs.',
     },
   },
+  addons: {
+    title: 'Options',
+    intro: 'Ajoutez des thèmes ou des personnes à votre offre, à l’unité.',
+    afterSubscribing: 'Les options s’ajoutent une fois l’abonnement en place.',
+    names: {
+      extra_topic: 'Thème en plus',
+      extra_member: 'Personne en plus',
+    },
+    contents: {
+      extra_topic:
+        'Un thème, {accounts} compte LinkedIn ou Facebook, {tokens} tokens, {searches} recherches web et {images} images IA de plus par mois.',
+      extra_member: 'Une place de plus dans l’espace de travail.',
+    },
+    unitPrice: {
+      month: '{price} par mois l’unité, hors taxes',
+      year: '{price} par an l’unité, hors taxes',
+    },
+    owned: '{n} en plus | {n} en plus',
+    less: 'Retirer : {name}',
+    more: 'Ajouter : {name}',
+    total: {
+      month: 'Options : {price} par mois, hors taxes',
+      year: 'Options : {price} par an, hors taxes',
+    },
+    proration:
+      'Stripe facture tout de suite la différence au prorata de la période en cours ; un retrait la crédite sur vos prochaines factures.',
+    below: {
+      extra_topic: 'Vous utilisez ces thèmes : supprimez-en un avant de retirer l’option.',
+      extra_member:
+        'Ces places sont occupées (personnes ou invitations) : libérez-en une avant de retirer l’option.',
+    },
+    save: 'Mettre à jour les options',
+    saving: 'Mise à jour…',
+    saved: 'Options mises à jour.',
+  },
   plans: {
     label: 'Offre',
+    seeOffers: 'Voir les offres',
     names: {
       own_keys: 'Perso',
       essential: 'Essential',
@@ -618,7 +668,11 @@ export default {
     tokens: 'Tokens ce mois-ci : {used} sur {max}',
     tokensHint:
       'Glimr fournit l’IA et la recherche. Une rédaction compte davantage qu’un tri : elle coûte plus. Le compteur repart le 1er du mois.',
-    change: 'Pour une offre sur mesure (plus de thèmes, une équipe), contactez Glimr.',
+    searches: 'Recherches web ce mois-ci : {used} sur {max}',
+    searchesHint:
+      'Chaque recherche web (collecte d’une recherche, recherche de sources pour une création) compte une fois. Le compteur repart le 1er du mois.',
+    change:
+      'Pour aller au-delà des options (plus de 10 thèmes ou personnes en plus), contactez Glimr pour une offre sur mesure.',
     trialTokensHint:
       'Pendant l’essai, Glimr fournit un nombre réduit de tokens. Le quota complet arrive avec l’abonnement.',
   },
@@ -1120,6 +1174,18 @@ export default {
       'Stripe a refusé d’ouvrir la page de paiement (code : {detail}). Réessayez dans un instant ; si cela continue, contactez Glimr.',
     token_quota_reached:
       'Les tokens du mois sont épuisés : l’IA et la recherche reprennent le 1er du mois prochain.',
+    search_quota_reached:
+      'Les recherches web du mois sont épuisées : elles reprennent le 1er du mois prochain. Une option Thème en plus en ajoute.',
+    collect_cooldown: 'Collecte déjà demandée il y a un instant : réessayez dans {detail} min.',
+    plan_feature: 'Cette fonction n’est pas dans votre offre.',
+    planFeatures: {
+      newsletter: 'La newsletter vient avec l’offre Essential et au-delà.',
+      conversations: 'L’outil Conversations vient avec l’offre Essential et au-delà.',
+      mcp: 'Le serveur MCP vient avec l’offre Pro.',
+    },
+    addons_unavailable: 'Les options s’ajoutent à une offre Pro dont l’abonnement est en place.',
+    addon_below_usage: 'Vous utilisez déjà ces unités : libérez-en avant de les retirer.',
+    addon_max_quantity: 'Au-delà de ce nombre, contactez Glimr pour une offre sur mesure.',
     plan_account_limit:
       'Votre offre ne permet pas d’autre compte LinkedIn ou Facebook connecté par Glimr. Pour en ajouter, il faut une offre plus élevée, ou votre propre clé Zernio.',
     plan_topic_limit:
@@ -1453,13 +1519,31 @@ export default {
     statsCaption: 'Coûts par espace en {month}',
     colTopics: 'Thèmes',
     colPlan: 'Offre',
+    addons: {
+      title: 'Options',
+      intro:
+        'Ce qu’ajoute une unité de chaque option, ses prix et ses prix Stripe. Les offres qui vendent les options se règlent sur chaque offre ci-dessus.',
+      perUnit: 'Par unité',
+      fields: {
+        topics: 'Thèmes',
+        social_accounts: 'Comptes LinkedIn et Facebook',
+        members: 'Membres',
+        monthly_tokens: 'Tokens par mois',
+        monthly_searches: 'Recherches web par mois',
+        monthly_images: 'Images IA par mois',
+        max_quantity: 'Unités au maximum par espace',
+      },
+      stripeHint:
+        'Dans Stripe, un produit par option, avec un prix récurrent par période, facturé à l’unité et hors taxes (price_…).',
+      saved: 'Option {name} enregistrée.',
+    },
     plans: {
       title: 'Offres',
       intro:
         'Les limites de chaque offre, appliquées à tous les espaces qui l’ont. L’offre sur mesure se règle espace par espace, dans l’onglet Espaces de travail.',
       groups: {
         limits: 'Limites',
-        tokens: 'Tokens',
+        tokens: 'IA et recherche',
         prices: 'Prix en euros HT',
         stripe: 'Prix Stripe',
       },
@@ -1476,6 +1560,8 @@ export default {
       maxMembers: 'Membres de l’espace',
       monthlyImages: 'Images IA par mois',
       monthlyTokens: 'Tokens par mois',
+      monthlySearches: 'Recherches web par mois',
+      addonsAllowed: 'Vend les options (thèmes et personnes en plus)',
       stripeHint:
         'Identifiants des prix créés dans Stripe (price_…). Sans eux, l’offre ne peut pas être payée dans cette période.',
       emptyHint:
@@ -2275,6 +2361,7 @@ export default {
         description: 'Qu’est-ce que c’est, en une ou deux phrases ?',
         audience: 'À qui cela s’adresse-t-il ?',
         voice: 'Quel ton pour vos posts ?',
+        sources: 'Où Glimr doit-il chercher ?',
         langs: 'Dans quelles langues publier ?',
         rhythm: 'À quel rythme publier ?',
         budget: 'Quel budget mensuel pour l’IA de ce thème ?',
@@ -2298,6 +2385,26 @@ export default {
       rhythmSummary:
         'Aucun post par jour | Un post par jour, à {slots} | {n} posts par jour, à {slots}',
       budgetSummary: '{amount} $ par mois',
+      sources: {
+        feeds: 'Sites ou flux RSS à suivre',
+        feedsHint:
+          'Facultatif. Une adresse par ligne, {max} au maximum. Glimr trouve le flux que le site déclare.',
+        newsQueries: 'Recherches web de la veille',
+        newsQueriesHint: 'Une recherche par ligne, {max} au maximum, faite par Exa.',
+        conversationQueries: 'Recherches de conversations',
+        conversationQueriesHint:
+          'Une recherche par ligne, {max} au maximum, faite sur chaque plateforme choisie.',
+        proposed: 'Proposées par l’assistant : gardez, modifiez ou effacez.',
+        feedsCount: 'aucun site | un site | {n} sites',
+        searchesCount: 'aucune recherche | une recherche | {n} recherches',
+      },
+      rhythmComposeSummary:
+        'Création : aucun post par jour | Création : un post par jour, à {slots} | Création : {n} posts par jour, à {slots}',
+      rhythmDays: 'Publication les {days}',
+      curationPostsPerDay: 'Posts de la veille par jour',
+      curationSlots: 'Créneaux de la veille',
+      composePostsPerDay: 'Posts de la création par jour',
+      composeSlots: 'Créneaux de la création',
       change: 'Modifier',
       changeLabel: 'Modifier votre réponse : {question}',
       end: 'C’est tout ! Relisez le récapitulatif, puis créez le thème.',
@@ -2346,6 +2453,7 @@ export default {
       styleHint:
         'Par exemple : « phrases courtes, tutoiement, pas d’emoji ». L’IA s’en sert pour rédiger.',
       rhythm: 'Rythme',
+      sources: 'Sources',
       budget: 'Budget',
       budgetLabel: 'Plafond mensuel (en dollars US)',
       budgetHint: 'Au-delà, Glimr ne fait plus appel à l’IA pour ce thème jusqu’au mois suivant.',
@@ -2359,6 +2467,7 @@ export default {
       tools: 'Choisissez au moins une activité. Vous pourrez en ajouter d’autres plus tard.',
       otherNetwork: 'Indiquez le nom du réseau, ou décochez « Un autre réseau ».',
       url: 'Cette adresse de site n’est pas valide.',
+      feeds: 'Une adresse de site ou de flux n’est pas valide : une adresse par ligne.',
     },
   },
   newTopic: {

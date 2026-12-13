@@ -6,11 +6,16 @@ import { api, type TopicWithConfig } from '../lib/api'
 import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
 import ContentLangsPicker from './ContentLangsPicker.vue'
+import { usePlanFeatures } from '../lib/plan-features'
 
 const props = defineProps<{ topic: TopicWithConfig }>()
 const { t } = useI18n()
 const id = useId()
 const queryCache = useQueryCache()
+const { features } = usePlanFeatures()
+/** A tool the offer lacks can be turned off, not on. */
+const locked = (key: string) =>
+  key === 'engagement' && !!features.value && !features.value.conversations
 
 const nameFr = ref(props.topic.name_fr)
 const nameEn = ref(props.topic.name_en)
@@ -109,10 +114,14 @@ function submit() {
           :id="`${id}-${tool.key}`"
           v-model="tool.model.value"
           type="checkbox"
+          :disabled="locked(tool.key) && !tool.model.value"
           :aria-describedby="`${id}-${tool.key}-hint`"
         />
         <label :for="`${id}-${tool.key}`">{{ t(`modules.${tool.key}`) }}</label>
-        <p :id="`${id}-${tool.key}-hint`" class="hint">{{ t(`modules.${tool.key}Hint`) }}</p>
+        <p :id="`${id}-${tool.key}-hint`" class="hint">
+          {{ t(`modules.${tool.key}Hint`) }}
+          <template v-if="locked(tool.key)">{{ t('errors.planFeatures.conversations') }}</template>
+        </p>
       </div>
     </fieldset>
     <div class="section-actions">

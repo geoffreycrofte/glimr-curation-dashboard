@@ -7,6 +7,7 @@ import type { IconName } from '../components/Icon.vue'
 import { api } from './api'
 import { settingsLocation } from './settings-scope'
 import { useTopicSummary } from './topic-summary'
+import { usePlanFeatures } from './plan-features'
 import { useWorkspace } from './workspace'
 
 export type ChecklistTool = 'curation' | 'engagement' | 'compose'
@@ -35,8 +36,11 @@ export function useSetupChecklist(
   const { t } = useI18n()
   const { workspaceId } = useWorkspace()
   const { topic, modules } = useTopicSummary(() => toValue(topicId))
+  const { features } = usePlanFeatures()
   const on = (m: ChecklistTool) => {
     const only = toValue(tool)
+    // Conversations outside the offer: no steps for it.
+    if (m === 'engagement' && features.value?.conversations === false) return false
     return !!modules.value?.[m] && (only === null || only === m)
   }
 
@@ -150,7 +154,7 @@ export function useSetupChecklist(
           action: t('checklist.choose'),
           icon: channel,
         })
-      if (config.target_newsletter)
+      if (config.target_newsletter && features.value?.newsletter !== false)
         list.push({
           key: 'newsletter',
           label: t('checklist.newsletter'),

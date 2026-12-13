@@ -1,10 +1,17 @@
-import { PLANS, PLATFORM_PROVIDERS, PROVIDERS, type PlatformProvider } from '@glimr/shared'
+import {
+  ADDON_KEYS,
+  PLANS,
+  PLATFORM_PROVIDERS,
+  PROVIDERS,
+  type PlatformProvider,
+} from '@glimr/shared'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import { z } from 'zod'
 import type { AppEnv } from '../env'
 import { checkCredential } from '../lib/check-credential'
 import { checkResendKey } from '../lib/resend'
+import { ADDON_COLUMNS } from '../billing/addons'
 import { checkStripeKey } from '../billing/stripe'
 import { checkCloudflareKey } from '../newsletter/domains'
 import { checkOAuthClient } from '../publish/zernio-oauth'
@@ -56,16 +63,32 @@ const limitsBody = z.object({
   monthly_tokens: z.number().int().min(1).max(10_000_000_000).nullable(),
   max_members: z.number().int().min(1).max(1000).nullable(),
   monthly_images: z.number().int().min(0).max(100_000).nullable(),
+  monthly_searches: z.number().int().min(1).max(1_000_000).nullable(),
 })
+const stripePriceId = z.union([z.string().regex(/^price_[A-Za-z0-9]+$/), z.literal('')])
 const planBody = limitsBody.extend({
+  addons_allowed: z.boolean(),
   price_month_eur: z.number().min(0).max(100_000).nullable(),
   price_year_eur: z.number().min(0).max(1_000_000).nullable(),
-  stripe_price_month: z.union([z.string().regex(/^price_[A-Za-z0-9]+$/), z.literal('')]),
-  stripe_price_year: z.union([z.string().regex(/^price_[A-Za-z0-9]+$/), z.literal('')]),
+  stripe_price_month: stripePriceId,
+  stripe_price_year: stripePriceId,
   trial_tokens: z.number().int().min(1).max(10_000_000_000).nullable(),
 })
 const PLAN_COLUMNS =
-  'key, max_topics, max_social_accounts, monthly_tokens, max_members, monthly_images, price_month_eur, price_year_eur, stripe_price_month, stripe_price_year, trial_tokens, updated_at'
+  'key, max_topics, max_social_accounts, monthly_tokens, max_members, monthly_images, monthly_searches, addons_allowed, price_month_eur, price_year_eur, stripe_price_month, stripe_price_year, trial_tokens, updated_at'
+const addonBody = z.object({
+  topics: z.number().int().min(0).max(1000),
+  social_accounts: z.number().int().min(0).max(1000),
+  members: z.number().int().min(0).max(1000),
+  monthly_tokens: z.number().int().min(0).max(10_000_000_000),
+  monthly_images: z.number().int().min(0).max(100_000),
+  monthly_searches: z.number().int().min(0).max(1_000_000),
+  max_quantity: z.number().int().min(1).max(1000),
+  price_month_eur: z.number().min(0).max(100_000).nullable(),
+  price_year_eur: z.number().min(0).max(1_000_000).nullable(),
+  stripe_price_month: stripePriceId,
+  stripe_price_year: stripePriceId,
+})
 const workspacePlanBody = z.object({
   plan: z.enum(PLANS),
   /** Only for the custom plan. */
@@ -213,6 +236,36 @@ export const admin = new Hono<AppEnv>()
     if (error) throw error
     // RLS: only platform admins update plans; anyone else updates nothing.
     if (!data) throw new HTTPException(404, { message: 'Plan not found' })
+    return c.json(data)
+  })
+
+  /** The add-ons, their contents and their prices. */
+  .get('/addons', async (c) => {
+    const { data, error } = await c.var.db.from('addons').select(ADDON_COLUMNS)
+    if (error) throw error
+    return c.json(ADDON_KEYS.map((key) => data.find((a) => a.key === key)).filter(Boolean))
+  })
+
+  .patch('/addons/:key', async (c) => {
+    const key = c.req.param('key')
+    if (!(ADDON_KEYS as readonly string[]).includes(key))
+      throw new HTTPException(404, { message: 'Add-on not found' })
+    const body = await parseJson(addonBody, c.req.raw)
+    const { data, error } = await c.var.db
+      .from('addons')
+      .update({
+        ...body,
+        stripe_price_month: body.stripe_price_month || null,
+        stripe_price_year: body.stripe_price_year || null,
+        updated_at: new Date().toISOString(),
+        updated_by: c.var.user.id,
+      })
+      .eq('key', key)
+      .select(ADDON_COLUMNS)
+      .maybeSingle()
+    if (error) throw error
+    // RLS: only platform admins update add-ons.
+    if (!data) throw new HTTPException(404, { message: 'Add-on not found' })
     return c.json(data)
   })
 

@@ -124,6 +124,10 @@ function price(plan: PublicPlan) {
               <Icon name="check" :size="18" class="check" />
               <span>{{ t('pricing.tokens', { tokens: tokens(plan.monthly_tokens) }) }}</span>
             </li>
+            <li v-if="plan.monthly_searches !== null">
+              <Icon name="check" :size="18" class="check" />
+              <span>{{ t('pricing.searches', plan.monthly_searches) }}</span>
+            </li>
             <li v-if="plan.max_social_accounts !== null">
               <Icon name="check" :size="18" class="check" />
               <span>{{ t('pricing.accounts', plan.max_social_accounts) }}</span>
@@ -140,16 +144,32 @@ function price(plan: PublicPlan) {
           <li>
             <Icon name="check" :size="18" class="check" />
             <span>{{
+              PLAN_FEATURES[plan.key].newsletter
+                ? t('pricing.everything')
+                : t('pricing.everythingPerso')
+            }}</span>
+          </li>
+          <li v-if="PLAN_FEATURES[plan.key].conversations">
+            <Icon name="check" :size="18" class="check" />
+            <span>{{ t('pricing.conversations') }}</span>
+          </li>
+          <li v-if="PLAN_FEATURES[plan.key].newsletter">
+            <Icon name="check" :size="18" class="check" />
+            <span>{{
               PLAN_FEATURES[plan.key].custom_domain
                 ? t('pricing.customDomain')
                 : PLAN_FEATURES[plan.key].page_branding
                   ? t('pricing.pageBranding')
-                  : t('pricing.page')
+                  : t('pricing.newsletter')
             }}</span>
           </li>
-          <li>
+          <li v-if="PLAN_FEATURES[plan.key].mcp">
             <Icon name="check" :size="18" class="check" />
-            <span>{{ t('pricing.everything') }}</span>
+            <span>{{ t('pricing.mcp') }}</span>
+          </li>
+          <li v-if="plan.addons_allowed">
+            <Icon name="plus" :size="18" class="check" />
+            <span>{{ t('pricing.addonsIncluded') }}</span>
           </li>
         </ul>
         <RouterLink

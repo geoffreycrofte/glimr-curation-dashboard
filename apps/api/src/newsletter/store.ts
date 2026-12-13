@@ -1,5 +1,6 @@
 import {
   parseTopicConfig,
+  planFeatures,
   type BrevoSender,
   type CredentialMeta,
   type NewsletterProvider,
@@ -28,12 +29,27 @@ export function supabaseDigestStore(db: SupabaseClient): DigestStore {
     async topics(topicId) {
       let query = db
         .from('topics')
-        .select('id, workspace_id, slug, name_fr, name_en, config')
+        .select(
+          'id, workspace_id, slug, name_fr, name_en, config, workspace:workspaces!inner (plan)',
+        )
         .eq('active', true)
       if (topicId) query = query.eq('id', topicId)
-      const { data, error } = await query
+      const { data, error } = await query.returns<
+        {
+          id: string
+          workspace_id: string
+          slug: string
+          name_fr: string
+          name_en: string
+          config: unknown
+          workspace: { plan: string }
+        }[]
+      >()
       if (error) throw error
-      return data.map((t) => ({ ...t, config: parseTopicConfig(t.config) }))
+      // The newsletter comes with Essential and above: smaller offers send none.
+      return data
+        .filter((t) => planFeatures(t.workspace.plan).newsletter)
+        .map(({ workspace: _workspace, ...t }) => ({ ...t, config: parseTopicConfig(t.config) }))
     },
 
     async issueExists(topicId, lang, periodTo) {

@@ -7,7 +7,7 @@
  * One collection at a time: the button waits while one runs, wherever it was started.
  */
 import type { LastRun, Source, TopicModule } from '@glimr/shared'
-import { runPending } from '@glimr/shared'
+import { collectCooldownLeft, runPending } from '@glimr/shared'
 import { useQuery, useQueryCache } from '@pinia/colada'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -89,12 +89,23 @@ watch(
 onBeforeUnmount(() => clearInterval(poller))
 
 const failedToStart = ref(false)
+/** Every source was asked a moment ago: minutes before the next try (web searches cost). */
+const cooldown = ref(0)
 async function start() {
   if (running.value || !active.value.length) return
-  starting.value = true
   failedToStart.value = false
+  cooldown.value = 0
+  // Sources asked a moment ago wait; the others run.
+  const ready = active.value.filter((s) => collectCooldownLeft(s) === 0)
+  if (!ready.length) {
+    cooldown.value = Math.min(...active.value.map((s) => collectCooldownLeft(s)))
+    emit('announce', t('errors.collect_cooldown', { detail: cooldown.value }))
+    return
+  }
+  starting.value = true
   try {
-    await Promise.all(active.value.map((s) => api.collectNow(props.topicId, s.id)))
+    const results = await Promise.allSettled(ready.map((s) => api.collectNow(props.topicId, s.id)))
+    if (results.every((r) => r.status === 'rejected')) throw new Error('collect_failed')
     emit('announce', t(`collect.stage.search.${props.module}`))
     await Promise.all([
       refetch(),
@@ -230,6 +241,9 @@ function summary(r: LastRun): string {
         <RouterLink :to="sourcesLink">{{ t(`collect.manageSources.${module}`) }}</RouterLink>
       </div>
       <p v-if="failedToStart" class="error">{{ t('collect.failedToStart') }}</p>
+      <p v-else-if="cooldown" class="hint">
+        {{ t('errors.collect_cooldown', { detail: cooldown }) }}
+      </p>
     </template>
   </section>
 </template>
