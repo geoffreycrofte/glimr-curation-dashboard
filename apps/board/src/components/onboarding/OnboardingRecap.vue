@@ -161,10 +161,10 @@ async function createSources(topicId: string) {
   const common = { default_kind: null, interval_hours: null }
   if (draft.curation) {
     for (const url of (parseFeeds(draft.feeds) ?? []).slice(0, MAX_FEEDS)) {
-      const result = await api.addRss(topicId, { url }).catch(() => null)
+      const result = await api.addRss(topicId, { url, ...common }).catch(() => null)
       // A page that declares several feeds: the first one it declares.
       const first = result?.status === 'choose' ? result.candidates[0] : undefined
-      if (first) await api.addRss(topicId, { url: first.url }).catch(() => undefined)
+      if (first) await api.addRss(topicId, { url: first.url, ...common }).catch(() => undefined)
     }
     for (const query of lines(draft.newsQueries).slice(0, MAX_NEWS_QUERIES))
       await api

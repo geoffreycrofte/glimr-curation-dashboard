@@ -56,6 +56,8 @@ export interface CollectStore {
    * when the key is saved: this is how its key becomes "checked".
    */
   markCredentialOk(workspaceId: string, provider: Provider): Promise<void>
+  /** Why a key is missing: a quota of Glimr's offers, or a key to set in Connexions. */
+  missingKeyError?(workspaceId: string, provider: string): Promise<string>
   /** Items (or conversations) of a topic's tool still to sort (status `new`). */
   toSort(topicId: string, module: CollectSource['module']): Promise<number>
   /** Links the rows to the topic for the tool of their source. */
@@ -235,6 +237,8 @@ export async function collect(deps: {
       report.error = err instanceof SourceError ? err.message : 'unexpected'
       if (!(err instanceof SourceError)) console.error(`collect ${source.id}`, err)
       const parsed = parseErrorCode(report.error)
+      if (parsed?.code === 'missing_credential' && parsed.detail && deps.store.missingKeyError)
+        report.error = await deps.store.missingKeyError(source.workspace_id, parsed.detail)
       if (parsed?.code === 'invalid_credential' && parsed.detail) {
         await deps.store.markCredentialInvalid(source.workspace_id, parsed.detail as Provider)
       }

@@ -6,7 +6,8 @@
  * defines the topic goes to the AI assistant; without it, those are open questions.
  * The focus always goes to the next question; nothing is saved before the summary.
  */
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, watchEffect } from 'vue'
+import { usePlanFeatures } from '../../lib/plan-features'
 import { useI18n } from 'vue-i18n'
 import ContentLangsPicker from '../ContentLangsPicker.vue'
 import OnboardingChat from '../OnboardingChat.vue'
@@ -67,20 +68,30 @@ const errorFor = (step: ThreadStep) => (error.value?.step === step ? error.value
 const formId = (step: ThreadStep) => `${id}-${step}`
 
 // Options of the closed questions ---------------------------------------------------------
+// The offer decides: no Conversations nor newsletter below Essential.
+const { features } = usePlanFeatures()
+watchEffect(() => {
+  if (features.value && !features.value.conversations) draft.engagement = false
+  if (features.value && !features.value.newsletter) draft.newsletter = false
+})
 const toolOptions = computed(() =>
-  TOOLS.map((tool) => ({
-    value: tool,
-    label: t(`onboarding.goal.${tool}`),
-    hint: t(`onboarding.goal.${tool}Hint`),
-  })),
+  TOOLS.filter((tool) => tool !== 'engagement' || features.value?.conversations !== false).map(
+    (tool) => ({
+      value: tool,
+      label: t(`onboarding.goal.${tool}`),
+      hint: t(`onboarding.goal.${tool}Hint`),
+    }),
+  ),
 )
 const publishOptions = computed(() =>
-  [...PUBLISH_CHANNELS, ...PUBLISH_EXTRAS].map((value) => ({
-    value: value as PublishChoice,
-    label: (PUBLISH_CHANNELS as readonly string[]).includes(value)
-      ? t(`onboarding.networks.channels.${value}`)
-      : t(`onboarding.networks.${value}`),
-  })),
+  [...PUBLISH_CHANNELS, ...PUBLISH_EXTRAS]
+    .filter((value) => value !== 'newsletter' || features.value?.newsletter !== false)
+    .map((value) => ({
+      value: value as PublishChoice,
+      label: (PUBLISH_CHANNELS as readonly string[]).includes(value)
+        ? t(`onboarding.networks.channels.${value}`)
+        : t(`onboarding.networks.${value}`),
+    })),
 )
 const listenOptions = computed(() =>
   LISTEN_PLATFORMS.map((value) => ({

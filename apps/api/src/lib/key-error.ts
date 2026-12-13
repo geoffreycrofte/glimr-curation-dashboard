@@ -16,7 +16,15 @@ export async function missingKeyError(
       p_workspace_id: workspaceId,
     })
     if (error) throw error
-    if ((data as { provided: boolean }[] | null)?.[0]?.provided) return 'token_quota_reached'
+    const status = (
+      data as { provided: boolean; available: boolean; searches_available: boolean }[] | null
+    )?.[0]
+    if (status?.provided) {
+      // The tokens left, but not the month's searches: say which quota ran out.
+      if (provider === 'exa' && status.available && !status.searches_available)
+        return 'search_quota_reached'
+      return 'token_quota_reached'
+    }
   }
   return errorCode('missing_credential', provider)
 }

@@ -38,6 +38,24 @@ export const PAGE_MAX_LINKS = 6
 
 /** Interval bounds, in hours: 1 hour to 90 days. */
 export const MIN_INTERVAL_HOURS = 1
+
+/**
+ * Minutes between two "collect now" of one source: a web search (Exa) costs, the others only
+ * load the sources' sites. Keeps a button pressed again and again from spending the month.
+ */
+export function collectCooldownMinutes(type: string): number {
+  return type === 'exa' ? 15 : 2
+}
+
+/** Minutes left before "collect now" can run again (0: it can). */
+export function collectCooldownLeft(
+  source: { type: string; run_requested_at: string | null },
+  now = Date.now(),
+): number {
+  if (!source.run_requested_at) return 0
+  const ready = Date.parse(source.run_requested_at) + collectCooldownMinutes(source.type) * 60_000
+  return Math.max(0, Math.ceil((ready - now) / 60_000))
+}
 export const MAX_INTERVAL_HOURS = 2160
 /** Items left to sort beyond which scheduled collection waits; null: no limit. */
 export const BACKLOG_LIMIT_MIN = 10

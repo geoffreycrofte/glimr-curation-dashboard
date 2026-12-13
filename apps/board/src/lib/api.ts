@@ -23,6 +23,8 @@ import type {
   WorkspacePlan,
   PageDomain,
   PublicPlan,
+  Addon,
+  AddonKey,
   BillingInterval,
   SearchScope,
   LastRun,
@@ -487,6 +489,14 @@ export interface AdminPlan extends PlanLimits {
   stripe_price_month: string
   stripe_price_year: string
   trial_tokens: number | null
+  addons_allowed: boolean
+  updated_at: string
+}
+
+/** Admin space: an add-on, its contents and its Stripe prices. */
+export interface AdminAddon extends Addon {
+  stripe_price_month: string | null
+  stripe_price_year: string | null
   updated_at: string
 }
 
@@ -548,7 +558,8 @@ export const api = {
     workspaceId: string,
     input:
       | { kind: 'checkout'; plan: Plan; interval: BillingInterval; return_path: string }
-      | { kind: 'portal'; return_path: string },
+      | { kind: 'portal'; return_path: string }
+      | { kind: 'addons'; addons: Record<AddonKey, number>; return_path: string },
   ) =>
     request<{ id: string; status: string }>(
       `/workspaces/${workspaceId}/billing`,
@@ -561,7 +572,12 @@ export const api = {
       url: string | null
       error: string | null
     }>(`/workspaces/${workspaceId}/billing/${requestId}`),
+  /** The add-ons and their prices (no sign-in needed). */
+  publicAddons: () => request<Addon[]>('/addons'),
   adminPlans: () => request<AdminPlan[]>('/admin/plans'),
+  adminAddons: () => request<AdminAddon[]>('/admin/addons'),
+  adminUpdateAddon: (key: AddonKey, body: Omit<AdminAddon, 'key' | 'updated_at'>) =>
+    request<AdminAddon>(`/admin/addons/${key}`, json('PATCH', body)),
   adminUpdatePlan: (key: Plan, limits: Omit<AdminPlan, 'key' | 'updated_at'>) =>
     request<AdminPlan>(`/admin/plans/${key}`, json('PATCH', limits)),
   adminSetWorkspacePlan: (workspaceId: string, plan: Plan, limits: Partial<PlanLimits> = {}) =>

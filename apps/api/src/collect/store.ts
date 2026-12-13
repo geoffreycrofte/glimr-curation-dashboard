@@ -1,4 +1,6 @@
+import { missingKeyError } from '../lib/key-error'
 import {
+  planFeatures,
   normalizeAccount,
   PROVIDERS,
   parseTopicConfig,
@@ -10,7 +12,7 @@ import type { CollectStore, IngestStats } from './collect'
 import type { CollectSecrets, CollectSource } from './types'
 
 interface SourceRow extends Omit<CollectSource, 'workspace_id' | 'topic_config'> {
-  topic: { workspace_id: string; active: boolean; config: unknown }
+  topic: { workspace_id: string; active: boolean; config: unknown; workspace: { plan: string } }
 }
 
 /** Supabase implementation. `db` must use the secret key (jobs only). */
@@ -21,18 +23,24 @@ export function supabaseCollectStore(db: SupabaseClient): CollectStore {
         .from('sources')
         .select(
           'id, topic_id, module, type, label, config, active, default_kind, interval_hours, last_run_at, run_requested_at, ' +
-            'topic:topics!inner (workspace_id, active, config)',
+            'topic:topics!inner (workspace_id, active, config, workspace:workspaces!inner (plan))',
         )
         .eq('active', true)
         .eq('topic.active', true)
         .returns<SourceRow[]>()
       if (error) throw error
-      return data.map(({ topic, ...source }) => ({
+      // Conversations come with Essential and above: smaller offers do not search them.
+      const allowed = data.filter(
+        (s) => s.module !== 'engagement' || planFeatures(s.topic.workspace.plan).conversations,
+      )
+      return allowed.map(({ topic, ...source }) => ({
         ...source,
         workspace_id: topic.workspace_id,
         topic_config: parseTopicConfig(topic.config),
       }))
     },
+
+    missingKeyError: (workspaceId, provider) => missingKeyError(db, workspaceId, provider),
 
     async credentials(workspaceId) {
       const { data, error } = await db.rpc('workspace_credentials_for_jobs', {

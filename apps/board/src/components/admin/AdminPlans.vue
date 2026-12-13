@@ -21,7 +21,7 @@ const { data: plans } = useQuery({ key: ['admin', 'plans'], query: api.adminPlan
 type Fields = Record<
   keyof PlanLimits | 'price_month_eur' | 'price_year_eur' | 'trial_tokens',
   number | ''
-> & { stripe_price_month: string; stripe_price_year: string }
+> & { stripe_price_month: string; stripe_price_year: string; addons_allowed: boolean }
 const fields = reactive<Partial<Record<Plan, Fields>>>({})
 watch(
   plans,
@@ -33,11 +33,13 @@ watch(
         max_members: p.max_members ?? '',
         monthly_images: p.monthly_images ?? '',
         monthly_tokens: p.monthly_tokens ?? '',
+        monthly_searches: p.monthly_searches ?? '',
         price_month_eur: p.price_month_eur ?? '',
         price_year_eur: p.price_year_eur ?? '',
         trial_tokens: p.trial_tokens ?? '',
         stripe_price_month: p.stripe_price_month,
         stripe_price_year: p.stripe_price_year,
+        addons_allowed: p.addons_allowed,
       }
     }
   },
@@ -76,6 +78,8 @@ async function save(key: Plan) {
       price_month_eur: value(f.price_month_eur),
       price_year_eur: value(f.price_year_eur),
       trial_tokens: key === 'own_keys' ? null : value(f.trial_tokens),
+      monthly_searches: key === 'own_keys' ? null : value(f.monthly_searches),
+      addons_allowed: f.addons_allowed,
       stripe_price_month: f.stripe_price_month.trim(),
       stripe_price_year: f.stripe_price_year.trim(),
     })
@@ -157,6 +161,10 @@ async function save(key: Plan) {
                   :aria-describedby="`${id}-empty`"
                 />
               </div>
+              <label class="check-row">
+                <input v-model="fields[p.key]!.addons_allowed" type="checkbox" />
+                {{ t('admin.plans.addonsAllowed') }}
+              </label>
             </div>
 
             <div
@@ -189,6 +197,20 @@ async function save(key: Plan) {
                   type="number"
                   min="1"
                   step="100000"
+                />
+              </div>
+              <div class="form-row">
+                <label :for="`${id}-${p.key}-searches`">{{
+                  t('admin.plans.monthlySearches')
+                }}</label>
+                <input
+                  :id="`${id}-${p.key}-searches`"
+                  v-model.number="fields[p.key]!.monthly_searches"
+                  class="field"
+                  type="number"
+                  min="1"
+                  step="50"
+                  :aria-describedby="`${id}-empty`"
                 />
               </div>
             </div>
@@ -343,6 +365,12 @@ async function save(key: Plan) {
 
 .group .field {
   width: 100%;
+}
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .mono {

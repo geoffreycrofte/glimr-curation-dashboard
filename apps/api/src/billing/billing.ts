@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { addonPrices, addonsOfSubscription, runAddonsRequest } from './addons'
 import {
   billingStatusOf,
   periodEndOf,
@@ -22,8 +23,9 @@ export async function stripeKeys(db: SupabaseClient) {
 interface RequestRow {
   id: string
   workspace_id: string
-  kind: 'checkout' | 'portal'
+  kind: 'checkout' | 'portal' | 'addons'
   plan: string | null
+  addons: Record<string, number> | null
   billing_interval: 'month' | 'year' | null
   return_url: string
   status: string
@@ -32,6 +34,8 @@ interface RequestRow {
     billing_status: string
     trial_ends_at: string | null
     stripe_customer_id: string | null
+    stripe_subscription_id: string | null
+    billing_interval: string | null
   }
 }
 
@@ -56,20 +60,22 @@ export async function runBillingRequest(db: SupabaseClient, id: string, fetchImp
   const { data: row, error } = await db
     .from('billing_requests')
     .select(
-      'id, workspace_id, kind, plan, billing_interval, return_url, status, created_by, ' +
-        'workspace:workspaces!inner (billing_status, trial_ends_at, stripe_customer_id)',
+      'id, workspace_id, kind, plan, addons, billing_interval, return_url, status, created_by, ' +
+        'workspace:workspaces!inner (billing_status, trial_ends_at, stripe_customer_id, ' +
+        'stripe_subscription_id, billing_interval)',
     )
     .eq('id', id)
     .maybeSingle<RequestRow>()
   if (error) throw error
   if (!row || row.status !== 'pending') return
 
-  const finish = async (patch: { url?: string; error?: string }) => {
+  // Ready: with the Stripe page's address, or without one once add-ons are changed.
+  const finish = async (patch: { url?: string; error?: string; done?: boolean }) => {
     const { error: updateError } = await db
       .from('billing_requests')
       .update(
-        patch.url
-          ? { status: 'ready', url: patch.url }
+        patch.url || patch.done
+          ? { status: 'ready', url: patch.url ?? null }
           : { status: 'failed', error: patch.error ?? 'provider_error' },
       )
       .eq('id', id)
@@ -90,6 +96,13 @@ export async function runBillingRequest(db: SupabaseClient, id: string, fetchImp
       }),
     )
     return finish({ error: `stripe_refused:${result.error}` })
+  }
+
+  if (row.kind === 'addons') {
+    const outcome = await runAddonsRequest(db, secret, row, fetchImpl)
+    if (outcome.ok) return finish({ done: true })
+    if (outcome.refused && !outcome.refused.ok) return refused(outcome.refused)
+    return finish({ error: outcome.error })
   }
 
   if (row.kind === 'portal') {
@@ -200,8 +213,13 @@ async function applySubscription(
   if (!workspaceId) return 'unknown_workspace'
   const status = deleted ? 'expired' : billingStatusOf(sub)
   if (!status) return 'ignored'
-  // The price says the offer, also after a change in the customer portal.
-  const fromPrice = await planOfPrice(db, sub.items.data[0]?.price.id)
+  // The price says the offer, also after a change in the customer portal. Add-ons are items
+  // of the same subscription: the offer is the item whose price is an offer's.
+  let fromPrice: Awaited<ReturnType<typeof planOfPrice>> = null
+  for (const item of sub.items.data) {
+    fromPrice = await planOfPrice(db, item.price.id)
+    if (fromPrice) break
+  }
   const { error } = await db.rpc('apply_billing_for_jobs', {
     p_workspace_id: workspaceId,
     p_status: status,
@@ -213,6 +231,12 @@ async function applySubscription(
     p_trial_end: deleted ? null : trialEndOf(sub),
   })
   if (error) throw error
+  // The add-ons follow the subscription; an ended one keeps none.
+  const { error: addonsError } = await db.rpc('set_workspace_addons_for_jobs', {
+    p_workspace_id: workspaceId,
+    p_addons: status === 'expired' ? {} : addonsOfSubscription(sub, await addonPrices(db)),
+  })
+  if (addonsError) throw addonsError
   return status
 }
 

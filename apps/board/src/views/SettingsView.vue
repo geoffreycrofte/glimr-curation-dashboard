@@ -10,6 +10,8 @@ import BudgetSection from '../components/BudgetSection.vue'
 import DiffusionSettings from '../components/DiffusionSettings.vue'
 import FeedSettings from '../components/FeedSettings.vue'
 import NewsletterSettings from '../components/NewsletterSettings.vue'
+import PlanLock from '../components/PlanLock.vue'
+import { usePlanFeatures } from '../lib/plan-features'
 import NewsletterPageSettings from '../components/NewsletterPageSettings.vue'
 import PageDomainSettings from '../components/PageDomainSettings.vue'
 import ProductSettings from '../components/ProductSettings.vue'
@@ -46,6 +48,7 @@ const props = withDefaults(defineProps<{ topicId: string; scope?: SettingsScope 
   scope: 'topic',
 })
 const { t, locale } = useI18n()
+const { features } = usePlanFeatures()
 const id = useId()
 const queryCache = useQueryCache()
 const topicName = useTopicName(() => props.topicId)
@@ -423,10 +426,12 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
       <DiffusionSettings :topic-id="topicId" :config="topic.config" />
     </TabsContent>
     <TabsContent value="newsletter" class="subpanel">
-      <NewsletterSettings :topic-id="topicId" :config="topic.config" />
+      <PlanLock v-if="features && !features.newsletter" feature="newsletter" />
+      <NewsletterSettings v-else :topic-id="topicId" :config="topic.config" />
     </TabsContent>
     <TabsContent value="page" class="subpanel">
-      <div class="section-stack">
+      <PlanLock v-if="features && !features.newsletter" feature="newsletter" />
+      <div v-else class="section-stack">
         <NewsletterPageSettings :key="topic.id" :topic="topic" />
         <PageDomainSettings :key="`domain-${topic.id}`" :topic="topic" />
       </div>
@@ -435,7 +440,8 @@ usePageDetail(() => t(`settings.tabs.${tab.value}`))
       <FeedSettings :topic-id="topicId" :config="topic.config" :feed-key="topic.feed_key" />
     </TabsContent>
     <TabsContent value="conversations" class="subpanel">
-      <EngagementSettings :key="topic.id" :topic="topic" />
+      <PlanLock v-if="features && !features.conversations" feature="conversations" />
+      <EngagementSettings v-else :key="topic.id" :topic="topic" />
     </TabsContent>
     <TabsContent value="compose" class="subpanel">
       <ComposeSettings :key="topic.id" :topic="topic" />

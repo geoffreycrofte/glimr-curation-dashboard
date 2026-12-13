@@ -562,9 +562,23 @@ export default {
     members: 'Just you in the workspace | {n} people in the workspace',
     images: '{n} AI-generated image per month | {n} AI-generated images per month',
     page: 'Newsletter public page, with its archive',
+    searches: '{n} web search per month | {n} web searches per month',
+    conversations: 'Conversations to help in, with a suggested reply',
+    newsletter: 'Newsletter, with its public page and archive',
+    mcp: 'MCP server: Glimr in your AI assistant',
+    addonsIncluded: 'Extra topics and people, as options',
+    everythingPerso: 'News watch, Création, calendar and feeds',
+    addons: {
+      title: 'Pro options',
+      intro:
+        'For growing teams: add topics or people one by one, without changing offers. Billed on the same subscription, prorated.',
+      perMonth: '{price} per month',
+      perYear: 'or {price} per year',
+      max: 'Up to {n} more. Beyond that, let’s talk about a custom offer.',
+    },
     pageBranding: 'Newsletter page in your colors',
     customDomain: 'Newsletter page in your colors, on your own domain, no Glimr line',
-    everything: 'News watch, conversations, Création, calendar, newsletter and feeds',
+    everything: 'News watch, Création, calendar, newsletter and feeds',
     ask: 'Ask for access',
     fromProfile: 'Choose in my profile',
     choose: 'Try this offer',
@@ -602,8 +616,44 @@ export default {
         'Prices read in November 2026 on the vendors’ sites, yearly, in US dollars before tax: for guidance only. The names quoted belong to their owners.',
     },
   },
+  addons: {
+    title: 'Options',
+    intro: 'Add topics or people to your offer, one by one.',
+    afterSubscribing: 'Options can be added once the subscription is in place.',
+    names: {
+      extra_topic: 'Extra topic',
+      extra_member: 'Extra person',
+    },
+    contents: {
+      extra_topic:
+        'One topic, {accounts} more LinkedIn or Facebook account, {tokens} tokens, {searches} web searches and {images} AI images per month.',
+      extra_member: 'One more seat in the workspace.',
+    },
+    unitPrice: {
+      month: '{price} per month each, excluding tax',
+      year: '{price} per year each, excluding tax',
+    },
+    owned: '{n} extra | {n} extra',
+    less: 'Remove: {name}',
+    more: 'Add: {name}',
+    total: {
+      month: 'Options: {price} per month, excluding tax',
+      year: 'Options: {price} per year, excluding tax',
+    },
+    proration:
+      'Stripe invoices the prorated difference for the current period right away; removing one credits your next invoices.',
+    below: {
+      extra_topic: 'You use these topics: delete one before removing the option.',
+      extra_member:
+        'These seats are taken (people or invitations): free one before removing the option.',
+    },
+    save: 'Update options',
+    saving: 'Updating…',
+    saved: 'Options updated.',
+  },
   plans: {
     label: 'Offer',
+    seeOffers: 'See the offers',
     names: {
       own_keys: 'Perso',
       essential: 'Essential',
@@ -616,7 +666,11 @@ export default {
     tokens: 'Tokens this month: {used} of {max}',
     tokensHint:
       'Glimr provides the AI and the search. Drafting counts more than triage: it costs more. The counter resets on the 1st of the month.',
-    change: 'For a custom offer (more topics, a team), contact Glimr.',
+    searches: 'Web searches this month: {used} of {max}',
+    searchesHint:
+      'Each web search (a search source collecting, finding sources for a creation) counts once. The counter resets on the 1st of the month.',
+    change:
+      'To go beyond the options (more than 10 extra topics or people), contact Glimr for a custom offer.',
     trialTokensHint:
       'During the trial, Glimr provides a reduced number of tokens. The full quota comes with the subscription.',
   },
@@ -1109,6 +1163,18 @@ export default {
       'Stripe refused to open the payment page (code: {detail}). Try again in a moment; if it goes on, contact Glimr.',
     token_quota_reached:
       'This month’s tokens are used up: AI and search resume on the 1st of next month.',
+    search_quota_reached:
+      'This month’s web searches are used up: they resume on the 1st of next month. An Extra topic option adds more.',
+    collect_cooldown: 'Collection was asked for a moment ago: try again in {detail} min.',
+    plan_feature: 'This feature is not in your offer.',
+    planFeatures: {
+      newsletter: 'The newsletter comes with the Essential offer and above.',
+      conversations: 'The Conversations tool comes with the Essential offer and above.',
+      mcp: 'The MCP server comes with the Pro offer.',
+    },
+    addons_unavailable: 'Options are added to a Pro offer with its subscription in place.',
+    addon_below_usage: 'You already use these units: free some before removing them.',
+    addon_max_quantity: 'Beyond this number, contact Glimr for a custom offer.',
     plan_account_limit:
       'Your offer allows no other LinkedIn or Facebook account connected through Glimr. To add one, you need a higher offer, or your own Zernio key.',
     plan_topic_limit:
@@ -1430,13 +1496,31 @@ export default {
     statsCaption: 'Costs per workspace in {month}',
     colTopics: 'Topics',
     colPlan: 'Offer',
+    addons: {
+      title: 'Options',
+      intro:
+        'What one unit of each option adds, its prices and its Stripe prices. Which offers sell options is set on each offer above.',
+      perUnit: 'Per unit',
+      fields: {
+        topics: 'Topics',
+        social_accounts: 'LinkedIn and Facebook accounts',
+        members: 'Members',
+        monthly_tokens: 'Tokens per month',
+        monthly_searches: 'Web searches per month',
+        monthly_images: 'AI images per month',
+        max_quantity: 'Most units per workspace',
+      },
+      stripeHint:
+        'In Stripe, one product per option, with one recurring price per period, billed per unit and excluding tax (price_…).',
+      saved: 'Option {name} saved.',
+    },
     plans: {
       title: 'Offers',
       intro:
         'The limits of each offer, applied to every workspace that has it. The custom offer is set workspace by workspace, in the Workspaces tab.',
       groups: {
         limits: 'Limits',
-        tokens: 'Tokens',
+        tokens: 'AI and search',
         prices: 'Prices in euros excl. tax',
         stripe: 'Stripe prices',
       },
@@ -1453,6 +1537,8 @@ export default {
       maxMembers: 'Workspace members',
       monthlyImages: 'AI images per month',
       monthlyTokens: 'Tokens per month',
+      monthlySearches: 'Web searches per month',
+      addonsAllowed: 'Sells options (extra topics and people)',
       stripeHint:
         'Ids of the prices created in Stripe (price_…). Without them, the offer cannot be paid for that period.',
       emptyHint:

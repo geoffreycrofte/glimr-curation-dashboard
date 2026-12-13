@@ -1,4 +1,4 @@
-import { ITEM_TOPIC_STATUSES, KIND_KEY, langSchema } from '@glimr/shared'
+import { ITEM_TOPIC_STATUSES, KIND_KEY, langSchema, planFeatures } from '@glimr/shared'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { CfWorkerJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/cfworker'
@@ -361,6 +361,16 @@ export async function handleMcp(
   // Stateless: GET (server-sent stream) and DELETE (session end) are not offered.
   if (request.method !== 'POST')
     return new Response(null, { status: 405, headers: { ...CORS, Allow: 'POST' } })
+
+  // The MCP server comes with Pro: one of the person's workspaces must be on such an offer.
+  const userDb = createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  })
+  const { data: workspaces, error: wsError } = await userDb.from('workspaces').select('plan')
+  if (wsError) throw wsError
+  if (!(workspaces ?? []).some((w: { plan: string }) => planFeatures(w.plan).mcp))
+    return Response.json({ error: 'plan_feature:mcp' }, { status: 403, headers: CORS })
 
   return serveMcp(request, callApi(token))
 }

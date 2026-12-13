@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AdminAffiliates from '../components/admin/AdminAffiliates.vue'
+import AdminAddons from '../components/admin/AdminAddons.vue'
 import AdminPlans from '../components/admin/AdminPlans.vue'
 import AdminWorkspacePlan from '../components/admin/AdminWorkspacePlan.vue'
 import Icon from '../components/Icon.vue'
@@ -503,6 +504,7 @@ const usd = (value: number) => n(value, { style: 'currency', currency: 'USD' })
     </TabsContent>
     <TabsContent value="offers" class="tab-panel">
       <AdminPlans />
+      <AdminAddons />
     </TabsContent>
     <TabsContent value="costs" class="tab-panel">
       <section class="section-card block" :aria-labelledby="`${id}-costs`">
