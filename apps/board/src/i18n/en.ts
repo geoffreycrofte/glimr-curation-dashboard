@@ -475,7 +475,7 @@ export default {
     addSources: 'Add sources',
     network: 'Choose the {network} account that publishes',
     choose: 'Choose the account',
-    sort: 'Sort your first 10 items',
+    sort: 'Sort your first {count} items',
     openWatch: 'Open the news watch',
     schedule: 'Schedule your first post',
     openValidated: 'See the validated items',

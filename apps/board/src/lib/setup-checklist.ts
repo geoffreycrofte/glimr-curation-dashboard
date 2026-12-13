@@ -20,6 +20,9 @@ export interface ChecklistLine {
   icon: IconName
 }
 
+/** Items to sort (validate, reject…) for the step `sort` of the checklist to be done. */
+const FIRST_SORT = 2
+
 /**
  * Setup steps of a topic, derived from its real state (keys, sources, runs, items sorted…),
  * never ticked by hand, so they cannot lie. `tool`: the steps of that tool, shown on its
@@ -159,8 +162,8 @@ export function useSetupChecklist(
       list.push(
         {
           key: 'sort',
-          label: t('checklist.sort'),
-          done: sorted >= 10,
+          label: t('checklist.sort', { count: FIRST_SORT }),
+          done: sorted >= FIRST_SORT,
           to: view('board'),
           action: t('checklist.openWatch'),
           icon: 'list-check',
