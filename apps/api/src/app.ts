@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
 import type { AppEnv } from './env'
+import { ADDON_KEYS } from '@glimr/shared'
+import { ADDON_PUBLIC_COLUMNS } from './billing/addons'
 import { handleStripeWebhook } from './billing/billing'
 import { jobClient } from './jobs/client'
 import { requireUser } from './middleware/auth'
@@ -33,6 +35,7 @@ const PUBLIC_PATHS = new Set([
   '/api/access-requests',
   '/api/stripe/webhook',
   '/api/plans',
+  '/api/addons',
 ])
 app.use('/*', async (c, next) => (PUBLIC_PATHS.has(c.req.path) ? next() : requireUser(c, next)))
 app.route('/access-requests', accessRequests)
@@ -44,10 +47,19 @@ app.get('/plans', async (c) => {
   const { data, error } = await db
     .from('plans')
     .select(
-      'key, max_topics, max_social_accounts, monthly_tokens, max_members, monthly_images, price_month_eur, price_year_eur, trial_tokens',
+      'key, max_topics, max_social_accounts, monthly_tokens, max_members, monthly_images, monthly_searches, price_month_eur, price_year_eur, trial_tokens, addons_allowed',
     )
   if (error) throw error
   return c.json(data)
+})
+// The add-ons and their prices, for the pricing page and the profile.
+app.get('/addons', async (c) => {
+  const db = createClient(c.env.SUPABASE_URL, c.env.SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data, error } = await db.from('addons').select(ADDON_PUBLIC_COLUMNS)
+  if (error) throw error
+  return c.json(ADDON_KEYS.map((key) => data.find((a) => a.key === key)).filter(Boolean))
 })
 
 // Stripe calls it, not a person: the signature proves it, then the job client applies it.

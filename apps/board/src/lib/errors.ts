@@ -58,6 +58,17 @@ export function describeError(value: string, t: Translate): DescribedError {
   // Gemini's image models answer 429 when the key's project has no quota for them.
   if (parsed.code === 'rate_limited' && provider === 'google') key = 'errors.rateLimitedGoogle'
   if (parsed.code === 'channel_not_configured' && !parsed.detail) key = 'errors.noChannel'
+  // Which feature, which add-on: a sentence of its own.
+  if (
+    parsed.code === 'plan_feature' &&
+    ['newsletter', 'conversations', 'mcp'].includes(params.detail ?? '')
+  )
+    key = `errors.planFeatures.${parsed.detail}`
+  if (
+    parsed.code === 'addon_below_usage' &&
+    ['extra_topic', 'extra_member'].includes(params.detail ?? '')
+  )
+    key = `addons.below.${parsed.detail}`
   const text = t(key, params)
   if (parsed.code === 'account_disconnected') return { text, provider: 'zernio' }
   const fixable = ['missing_credential', 'invalid_credential', 'rate_limited'].includes(parsed.code)

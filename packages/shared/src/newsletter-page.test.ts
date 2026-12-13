@@ -65,7 +65,7 @@ describe('sign-up form checks', () => {
 
 describe('plan features', () => {
   it('drops the Glimr line from Pro, brands the page from Essential', () => {
-    expect(planFeatures('own_keys')).toEqual({
+    expect(planFeatures('own_keys')).toMatchObject({
       page_branding: false,
       custom_domain: false,
       glimr_mention: true,

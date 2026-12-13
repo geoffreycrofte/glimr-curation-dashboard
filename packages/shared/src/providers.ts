@@ -218,6 +218,12 @@ export const ERROR_CODES = [
   'insufficient_content',
   'budget_exceeded',
   'token_quota_reached', // plans where Glimr provides the AI: the month's tokens are used up
+  'search_quota_reached', // plans where Glimr provides the search: the month's searches are used up
+  'collect_cooldown', // :minutes left (collect now was asked for this source a moment ago)
+  'plan_feature', // :feature (newsletter, conversations, mcp: not in the workspace's offer)
+  'addons_unavailable', // the offer sells no add-ons, or the workspace has no subscription
+  'addon_below_usage', // :addon (fewer units than what the workspace uses)
+  'addon_max_quantity', // :addon (more units than one workspace may buy)
   'plan_topic_limit', // the plan allows no more topics
   'plan_account_limit', // the plan allows no more LinkedIn or Facebook accounts through Glimr
   'billing_inactive', // trial over or subscription stopped: pay to go on
