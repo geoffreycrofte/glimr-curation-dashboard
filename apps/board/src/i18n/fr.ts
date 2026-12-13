@@ -474,7 +474,7 @@ export default {
     addSources: 'Ajouter des sources',
     network: 'Choisir le compte {network} qui publie',
     choose: 'Choisir le compte',
-    sort: 'Trier vos 10 premiers éléments',
+    sort: 'Trier vos {count} premiers éléments',
     openWatch: 'Ouvrir la veille',
     schedule: 'Programmer votre premier post',
     openValidated: 'Voir les éléments validés',

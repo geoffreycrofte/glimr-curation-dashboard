@@ -173,7 +173,7 @@ La personne arrive sur l'**Aperçu** du thème (nouvelle page, section 3), pas s
 | ---------------------------------------------- | ---------------------------------------------------------------------------- |
 | Connecter l'IA (Anthropic)                     | clé vérifiée dans l'espace, ou IA fournie par Glimr                          |
 | Connecter LinkedIn (une ligne par réseau visé) | un compte de ce réseau est choisi dans `channels`                            |
-| Trier vos 10 premiers éléments                 | 10 éléments validés ou rejetés                                               |
+| Trier vos 2 premiers éléments                  | 2 éléments validés ou rejetés                                                |
 | Programmer votre premier post                  | un post `scheduled`                                                          |
 | Régler la newsletter                           | expéditeur et liste réglés (si visée)                                        |
 | Examiner vos premières conversations           | une conversation passée « À répondre » ou « Écartée » (si l'outil est actif) |
