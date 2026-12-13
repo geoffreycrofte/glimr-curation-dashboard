@@ -805,6 +805,11 @@ async function shoot(page, name, path, opts = {}) {
     await page.waitForTimeout(300)
     await target.evaluate((el) => el.closest('section')?.scrollIntoView())
   }
+  // Then a second click, in what the first opened (a menu item, say).
+  if (opts.thenClick) {
+    await page.locator(opts.thenClick).first().click()
+    await page.waitForTimeout(400)
+  }
   // Types into a field and leaves it, to show the automatic save.
   if (opts.type) {
     const field = page.locator(opts.type).first()
@@ -841,6 +846,20 @@ async function shoot(page, name, path, opts = {}) {
     ['curation', '/t/t1/curation'],
     ['curation-note', '/t/t1/curation', { click: 'button.note-trigger', viewport: true }],
     ['curation-validated', '/t/t1/curation?status=validated'],
+    [
+      'curation-validated-menu',
+      '/t/t1/curation?status=validated',
+      { click: ':nth-match(button.more, 2)', viewport: true },
+    ],
+    [
+      'curation-validated-schedule',
+      '/t/t1/curation?status=validated',
+      {
+        click: ':nth-match(button.more, 2)',
+        thenClick: '[role="menuitem"]:has-text("Programmer")',
+        viewport: true,
+      },
+    ],
     ['curation-scheduled', '/t/t1/curation?status=scheduled'],
     [
       'curation-search',
@@ -868,6 +887,8 @@ async function shoot(page, name, path, opts = {}) {
     ],
     ['item', '/t/t1/items/i1'],
     ['item-new', '/t/t1/items/i0'],
+    // Sent from a card (a post too long): the page opens at that post.
+    ['item-post', '/t/t1/items/i1?post=bluesky/fr', { viewport: true }],
     ['engagement', '/t/t1/engagement'],
     ['engagement-searching', '/t/t1/engagement', { run: 'collecting', viewport: true }],
     ['engagement-sorting', '/t/t1/engagement', { run: 'sorting', viewport: true }],
