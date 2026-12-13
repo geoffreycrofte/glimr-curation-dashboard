@@ -169,6 +169,8 @@ export interface OnboardingProposal {
   post_rules: string | null
   posts_per_day: number | null
   slots: string[] | null
+  news_queries: string[] | null
+  conversation_queries: string[] | null
 }
 
 export interface OnboardingSession {

@@ -48,6 +48,17 @@ export interface OnboardingDraft {
   postRules: string
   postsPerDay: number
   slots: string
+  /** Days with slots (0 Sunday to 6 Saturday) and their time zone. */
+  weekdays: number[]
+  timezone: string
+  /** Création: its own rhythm. */
+  composePostsPerDay: number
+  composeSlots: string
+  // Sources, one per line: sites or feeds of the news watch, its web searches, and the
+  // searches of the conversations.
+  feeds: string
+  newsQueries: string
+  conversationQueries: string
   budget: number
   // Conversation
   /** Session of the onboarding assistant, resumed on reload. */
@@ -75,6 +86,7 @@ export type ThreadStep =
   | 'description'
   | 'audience'
   | 'voice'
+  | 'sources'
   | 'langs'
   | 'rhythm'
   | 'budget'
@@ -93,8 +105,9 @@ export function threadSteps(draft: OnboardingDraft, withAssistant: boolean): Thr
           'audience',
           ...(draft.curation || draft.composeInterest ? (['voice'] as const) : []),
         ] as const)),
+    ...(draft.curation || draft.engagement ? (['sources'] as const) : []),
     'langs',
-    ...(draft.curation ? (['rhythm'] as const) : []),
+    ...(draft.curation || draft.composeInterest ? (['rhythm'] as const) : []),
     'budget',
   ]
 }
@@ -148,10 +161,56 @@ export const PROPOSED_FIELDS = [
   'postRules',
   'postsPerDay',
   'slots',
+  'newsQueries',
+  'conversationQueries',
 ] as const
 export type ProposedField = (typeof PROPOSED_FIELDS)[number]
 
 const STORAGE_KEY = 'glimr.onboarding'
+
+/** Days of the week, Monday first (0 is Sunday), as in the settings. */
+export const WEEK = [1, 2, 3, 4, 5, 6, 0] as const
+
+/** Time zone of the browser: the first guess for the slots (Europe/Luxembourg otherwise). */
+function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Luxembourg'
+  } catch {
+    return 'Europe/Luxembourg'
+  }
+}
+
+/** Sources created with the topic: at most this many of each kind. */
+export const MAX_FEEDS = 10
+export const MAX_NEWS_QUERIES = 4
+export const MAX_CONVERSATION_QUERIES = 3
+
+/** One entry per line, without blanks or repeats (a search can hold commas). */
+export function lines(text: string): string[] {
+  return [
+    ...new Set(
+      text
+        .split('\n')
+        .map((line) => line.trim())
+        .filter(Boolean),
+    ),
+  ]
+}
+
+/** Sites or feeds, one per line, as URLs; null when a line is not an address. */
+export function parseFeeds(text: string): string[] | null {
+  const urls: string[] = []
+  for (const line of lines(text)) {
+    try {
+      const url = new URL(siteUrl(line))
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return null
+      urls.push(url.toString())
+    } catch {
+      return null
+    }
+  }
+  return urls
+}
 
 export function emptyDraft(): OnboardingDraft {
   return {
@@ -178,6 +237,13 @@ export function emptyDraft(): OnboardingDraft {
     postRules: '',
     postsPerDay: 2,
     slots: '09:00, 16:00',
+    weekdays: [...WEEK],
+    timezone: browserTimeZone(),
+    composePostsPerDay: 1,
+    composeSlots: '12:00',
+    feeds: '',
+    newsQueries: '',
+    conversationQueries: '',
     budget: 10,
     sessionId: '',
     assistantOff: false,
@@ -249,6 +315,10 @@ export function applyProposal(draft: OnboardingDraft, proposal: Partial<Onboardi
     set('postsPerDay', Math.max(0, Math.min(10, Math.round(proposal.posts_per_day))))
   const slots = (proposal.slots ?? []).join(', ')
   set('slots', slots && parseSlots(slots) ? slots : null)
+  const searches = (values: string[] | null | undefined, max: number) =>
+    [...new Set((values ?? []).map((v) => v.trim()).filter(Boolean))].slice(0, max).join('\n')
+  set('newsQueries', searches(proposal.news_queries, MAX_NEWS_QUERIES))
+  set('conversationQueries', searches(proposal.conversation_queries, MAX_CONVERSATION_QUERIES))
   draft.proposed = PROPOSED_FIELDS.filter((field) => proposed.has(field))
 }
 
@@ -304,6 +374,19 @@ export function draftConfig(draft: OnboardingDraft) {
       post_rules: draft.postRules.trim(),
     },
     engagement: { criteria: draft.engagementCriteria.trim() },
-    schedule: { posts_per_day: draft.postsPerDay, slots: parseSlots(draft.slots) ?? [] },
+    schedule: {
+      posts_per_day: draft.postsPerDay,
+      slots: parseSlots(draft.slots) ?? [],
+      weekdays: WEEK.filter((day) => draft.weekdays.includes(day)),
+      timezone: draft.timezone,
+    },
+    ...(draft.composeInterest
+      ? {
+          compose: {
+            posts_per_day: draft.composePostsPerDay,
+            slots: parseSlots(draft.composeSlots) ?? [],
+          },
+        }
+      : {}),
   }
 }

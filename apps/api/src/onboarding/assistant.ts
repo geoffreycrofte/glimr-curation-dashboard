@@ -8,7 +8,7 @@ import { fetchText } from '../lib/fetch-text'
 
 /** Glimr pays for this conversation: the current Opus, at low effort (a short exchange). */
 export const ONBOARDING_MODEL = 'claude-opus-5-5'
-export const ONBOARDING_PROMPT_VERSION = 'onboarding-v3'
+export const ONBOARDING_PROMPT_VERSION = 'onboarding-v4'
 /** The exchange stops after this many questions, whatever is left. */
 export const MAX_QUESTIONS = 6
 /** Characters of the site's home page given to the assistant. */
@@ -71,6 +71,16 @@ export const proposalSchema = z.object({
   post_rules: text('Rules for the posts (length, hashtags, mentions…), as stated'),
   posts_per_day: z.number().int().min(0).max(10).nullable().describe('Posts per day'),
   slots: z.array(z.string()).nullable().describe('Daily publication times, HH:MM'),
+  news_queries: z
+    .array(z.string())
+    .nullable()
+    .describe('Two to four web searches that find news of the subject (news watch)'),
+  conversation_queries: z
+    .array(z.string())
+    .nullable()
+    .describe(
+      'One to three short keyword searches that find conversations where the person can help',
+    ),
 })
 export type Proposal = z.infer<typeof proposalSchema>
 
@@ -98,15 +108,26 @@ export function onboardingSystemPrompt(context: OnboardingContext): string {
     ...(engagement ? ['when a reply helps in a conversation'] : []),
     ...(curation || compose ? ['tone and style of the posts, and rules for the posts'] : []),
   ]
+  const searches = [
+    ...(curation ? ['news_queries (web searches that find news of the subject)'] : []),
+    ...(engagement
+      ? ['conversation_queries (short keywords people use when they ask for help on it)']
+      : []),
+  ]
   return `You help a person set up a topic in Glimr, a tool that makes a product or a subject known: it collects the news of the subject${curation ? ', drafts social posts and a newsletter' : ''}${compose ? ", writes the person's own posts from their notes" : ''}${engagement ? ', and finds online conversations where the person can help' : ''}.
 
-Your job is to fill these settings through a short conversation: ${fields.join('; ')}.
+Your job is to fill these settings through a short conversation: ${fields.join('; ')}.${
+    searches.length
+      ? `
+Also propose, without asking for them, ${searches.join(' and ')}: from what you know of the subject, in the languages of its audience. The person reviews them next, with the sites they follow.`
+      : ''
+  }
 
 # How to ask
 - Write in ${langName(context.ui_lang, 'en')}, the language of the person.
 - One question at a time, short. Offer two to four quick replies when the answer is a choice; otherwise none.
 - Never ask what you already know from the context below (name, website, tools, networks).
-- Never ask about languages, publication rhythm or budget: they are quick choices that come right after you. Still propose output_langs from the language of the website and of the answers.
+- Never ask about languages, sources, publication rhythm or budget: they are quick choices that come right after you. Still propose output_langs from the language of the website and of the answers.
 - When the website text is given, start by saying in two sentences what you understood, and ask whether it is right.
 - Never invent a fact about the product, a source address or a figure. Propose settings only from what the person said or the website says.
 - Return the full proposal at every turn: keep earlier values unless the person corrects them; null for what is still unknown.

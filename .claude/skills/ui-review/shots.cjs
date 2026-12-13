@@ -664,9 +664,50 @@ const aiSearch = {
     },
   ],
 }
+/** A creation draft answered up to some steps (both tools, Création, assistant proposals). */
+function onboardingDraft(extra) {
+  return {
+    name: 'Accessibilité numérique',
+    url: 'https://example.org',
+    curation: true,
+    engagement: true,
+    composeInterest: true,
+    channels: ['linkedin', 'bluesky'],
+    listen: ['hackernews', 'bluesky'],
+    description: 'Un guide de l’accessibilité numérique.',
+    audience: 'Équipes produit et développeurs.',
+    langs: ['fr', 'en'],
+    newsQueries:
+      'actualité accessibilité numérique RGAA\nWCAG 3.0 nouveautés\nEuropean Accessibility Act application',
+    conversationQueries: 'accessibility audit\nscreen reader help',
+    proposed: ['newsQueries', 'conversationQueries', 'description', 'audience'],
+    weekdays: [1, 2, 3, 4, 5],
+    answered: [
+      'name',
+      'url',
+      'tools',
+      'publish',
+      'listen',
+      'assistant',
+      'description',
+      'audience',
+      'voice',
+      ...extra,
+    ],
+  }
+}
+
 async function shoot(page, name, path, opts = {}) {
   // A page left open: the clock moves on by this many minutes after loading.
   if (opts.laterMinutes) await page.clock.install()
+  // A topic being created: its draft, as the creation conversation keeps it.
+  if (opts.draft) {
+    await page.goto(base + '/', { waitUntil: 'networkidle' })
+    await page.evaluate(
+      (d) => sessionStorage.setItem('glimr.onboarding', d),
+      JSON.stringify(opts.draft),
+    )
+  }
   await page.goto(base + path, { waitUntil: 'networkidle' })
   await page.waitForTimeout(500)
   if (opts.laterMinutes) {
@@ -845,6 +886,18 @@ async function shoot(page, name, path, opts = {}) {
     ['out-legal-email', '/legal?signedout', { click: 'button.reveal', viewport: true }],
     ['new-topic', '/topics/new'],
     ['adjust-topic', '/t/t1/adjust'],
+    // Last: the draft stays in the tab's session.
+    ['new-topic-sources', '/topics/new', { team: true, draft: onboardingDraft([]) }],
+    [
+      'new-topic-rhythm',
+      '/topics/new',
+      { team: true, draft: onboardingDraft(['sources', 'langs']) },
+    ],
+    [
+      'new-topic-review',
+      '/topics/new?step=review',
+      { team: true, draft: onboardingDraft(['sources', 'langs', 'rhythm', 'budget']) },
+    ],
   ].filter(([n]) => !only || only.split(',').includes(n))
   for (const [label, ctxOpts] of [
     ['desk', { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1 }],
@@ -978,7 +1031,7 @@ async function shoot(page, name, path, opts = {}) {
             ],
           }
         if (p === '/api/workspaces/w1/plan')
-          body = { ...body, plan: 'pro', max_members: 2, members: 1 }
+          body = { ...body, plan: 'pro', max_members: 2, members: 1, plan_chosen_at: h(-24) }
         if (p === '/api/workspaces/w1/members')
           body = [{ user_id: 'u1', email: 'g@example.org', role: 'owner', is_me: true }]
         if (p === '/api/workspaces/w1/invitations')

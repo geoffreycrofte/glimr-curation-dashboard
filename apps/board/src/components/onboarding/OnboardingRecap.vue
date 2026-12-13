@@ -18,6 +18,11 @@ import {
   draftConfig,
   injectOnboardingDraft,
   LISTEN_PLATFORMS,
+  lines,
+  MAX_CONVERSATION_QUERIES,
+  MAX_FEEDS,
+  MAX_NEWS_QUERIES,
+  parseFeeds,
   parseSlots,
   publishChoices,
   PUBLISH_CHANNELS,
@@ -29,12 +34,25 @@ import {
   TOOLS,
   type ProposedField,
   type PublishChoice,
+  WEEK,
 } from '../../lib/onboarding'
 import { useWorkspace } from '../../lib/workspace'
 
 const emit = defineEmits<{ back: []; restart: []; created: [] }>()
 
-const { t } = useI18n()
+const { t, tm, rt } = useI18n()
+const dayNames = computed(() =>
+  (tm('settings.weekdays') as unknown[]).map((name) => rt(name as string)),
+)
+const TIME_ZONES: string[] = (() => {
+  try {
+    return (Intl as unknown as { supportedValuesOf(k: string): string[] }).supportedValuesOf(
+      'timeZone',
+    )
+  } catch {
+    return []
+  }
+})()
 const id = useId()
 const router = useRouter()
 const queryCache = useQueryCache()
@@ -88,6 +106,12 @@ function validate() {
   if (!draft.langs.length) list.push({ field: `${id}-langs`, message: t('newTopic.langsRequired') })
   if (draft.curation && !parseSlots(draft.slots))
     list.push({ field: `${id}-slots`, message: t('settings.slotsInvalid') })
+  if (draft.composeInterest && !parseSlots(draft.composeSlots))
+    list.push({ field: `${id}-compose-slots`, message: t('settings.slotsInvalid') })
+  if ((draft.curation || draft.composeInterest) && !draft.weekdays.length)
+    list.push({ field: `${id}-days`, message: t('settings.publishDaysNone') })
+  if (draft.curation && !parseFeeds(draft.feeds))
+    list.push({ field: `${id}-feeds`, message: t('onboarding.errors.feeds') })
   if (draft.url.trim()) {
     try {
       new URL(siteUrl(draft.url))
@@ -126,6 +150,37 @@ async function openTopic(topicId: string) {
   }
 }
 
+/**
+ * The sources chosen in the conversation, once the topic exists: sites or feeds (Glimr
+ * finds the feed a site declares; one it cannot read is left for the Sources settings),
+ * web searches of the news watch, and conversation searches on each platform. A source
+ * that fails is skipped: the setup checklist still asks for sources when none was added.
+ */
+async function createSources(topicId: string) {
+  const name = draft.name.trim()
+  const common = { default_kind: null, interval_hours: null }
+  if (draft.curation) {
+    for (const url of (parseFeeds(draft.feeds) ?? []).slice(0, MAX_FEEDS)) {
+      const result = await api.addRss(topicId, { url }).catch(() => null)
+      // A page that declares several feeds: the first one it declares.
+      const first = result?.status === 'choose' ? result.candidates[0] : undefined
+      if (first) await api.addRss(topicId, { url: first.url }).catch(() => undefined)
+    }
+    for (const query of lines(draft.newsQueries).slice(0, MAX_NEWS_QUERIES))
+      await api
+        .addSearchSource(topicId, { type: 'exa', label: query, config: { query }, ...common })
+        .catch(() => undefined)
+  }
+  if (draft.engagement) {
+    const queries = lines(draft.conversationQueries).slice(0, MAX_CONVERSATION_QUERIES)
+    for (const platform of draft.listen)
+      for (const query of queries.length ? queries : [name])
+        await api
+          .addSearchSource(topicId, { type: platform, label: query, config: { query }, ...common })
+          .catch(() => undefined)
+  }
+}
+
 async function create() {
   errors.value = validate()
   if (errors.value.length) {
@@ -152,17 +207,7 @@ async function create() {
     // What the person ticked that is set up apart from the config: a public feed, and
     // the first conversation searches (the name of what they promote).
     if (draft.curation && draft.feed) await api.setFeed(topic.id, true).catch(() => undefined)
-    for (const platform of draft.engagement ? draft.listen : []) {
-      await api
-        .addSearchSource(topic.id, {
-          type: platform,
-          label: draft.name.trim(),
-          config: { query: draft.name.trim() },
-          default_kind: null,
-          interval_hours: null,
-        })
-        .catch(() => undefined)
-    }
+    await createSources(topic.id)
     await queryCache.invalidateQueries({ key: ['topics'] })
     await openTopic(topic.id)
   } catch (err) {
@@ -445,12 +490,81 @@ async function create() {
       </div>
     </section>
 
-    <section v-if="draft.curation" :aria-labelledby="`${id}-rhythm`">
+    <section v-if="draft.curation || draft.engagement" :aria-labelledby="`${id}-sources`">
+      <h2 :id="`${id}-sources`">{{ t('onboarding.review.sources') }}</h2>
+      <div v-if="draft.curation" class="form-row">
+        <label :for="`${id}-feeds`">{{ t('onboarding.thread.sources.feeds') }}</label>
+        <textarea
+          :id="`${id}-feeds`"
+          v-model="draft.feeds"
+          class="field"
+          rows="3"
+          inputmode="url"
+          autocomplete="off"
+          spellcheck="false"
+          :aria-invalid="!!errorFor(`${id}-feeds`) || undefined"
+          :aria-describedby="`${id}-feeds-hint`"
+        ></textarea>
+        <p :id="`${id}-feeds-hint`" class="hint">
+          {{ t('onboarding.thread.sources.feedsHint', { max: MAX_FEEDS }) }}
+        </p>
+      </div>
+      <div v-if="draft.curation" class="form-row">
+        <label :for="`${id}-news-queries`">
+          {{ t('onboarding.thread.sources.newsQueries') }}
+          <span v-if="isProposed('newsQueries')" class="proposed">{{
+            t('onboarding.review.proposed')
+          }}</span>
+        </label>
+        <textarea
+          :id="`${id}-news-queries`"
+          v-model="draft.newsQueries"
+          class="field"
+          rows="3"
+          autocomplete="off"
+          :aria-describedby="`${id}-news-queries-hint`"
+          @input="edited('newsQueries')"
+        ></textarea>
+        <p :id="`${id}-news-queries-hint`" class="hint">
+          {{ t('onboarding.thread.sources.newsQueriesHint', { max: MAX_NEWS_QUERIES }) }}
+        </p>
+      </div>
+      <div v-if="draft.engagement" class="form-row">
+        <label :for="`${id}-conversation-queries`">
+          {{ t('onboarding.thread.sources.conversationQueries') }}
+          <span v-if="isProposed('conversationQueries')" class="proposed">{{
+            t('onboarding.review.proposed')
+          }}</span>
+        </label>
+        <textarea
+          :id="`${id}-conversation-queries`"
+          v-model="draft.conversationQueries"
+          class="field"
+          rows="2"
+          autocomplete="off"
+          :aria-describedby="`${id}-conversation-queries-hint`"
+          @input="edited('conversationQueries')"
+        ></textarea>
+        <p :id="`${id}-conversation-queries-hint`" class="hint">
+          {{
+            t('onboarding.thread.sources.conversationQueriesHint', {
+              max: MAX_CONVERSATION_QUERIES,
+            })
+          }}
+        </p>
+      </div>
+    </section>
+
+    <section v-if="draft.curation || draft.composeInterest" :aria-labelledby="`${id}-rhythm`">
       <h2 :id="`${id}-rhythm`">{{ t('onboarding.review.rhythm') }}</h2>
-      <div class="pair">
+      <div v-if="draft.curation" class="pair">
         <div class="form-row">
           <label :for="`${id}-per-day`">
-            {{ t('settings.postsPerDay') }}
+            {{
+              draft.composeInterest
+                ? t('onboarding.thread.curationPostsPerDay')
+                : t('settings.postsPerDay')
+            }}
             <span v-if="isProposed('postsPerDay')" class="proposed">{{
               t('onboarding.review.proposed')
             }}</span>
@@ -468,7 +582,7 @@ async function create() {
         </div>
         <div class="form-row">
           <label :for="`${id}-slots`">
-            {{ t('settings.slots') }}
+            {{ draft.composeInterest ? t('onboarding.thread.curationSlots') : t('settings.slots') }}
             <span v-if="isProposed('slots')" class="proposed">{{
               t('onboarding.review.proposed')
             }}</span>
@@ -486,6 +600,55 @@ async function create() {
           />
           <p :id="`${id}-slots-hint`" class="hint">{{ t('settings.slotsHint') }}</p>
         </div>
+      </div>
+      <div v-if="draft.composeInterest" class="pair">
+        <div class="form-row">
+          <label :for="`${id}-compose-per-day`">{{
+            t('onboarding.thread.composePostsPerDay')
+          }}</label>
+          <input
+            :id="`${id}-compose-per-day`"
+            v-model.number="draft.composePostsPerDay"
+            class="field small"
+            type="number"
+            min="0"
+            max="10"
+            step="1"
+          />
+        </div>
+        <div class="form-row">
+          <label :for="`${id}-compose-slots`">{{ t('onboarding.thread.composeSlots') }}</label>
+          <input
+            :id="`${id}-compose-slots`"
+            v-model="draft.composeSlots"
+            class="field"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            :aria-invalid="!!errorFor(`${id}-compose-slots`) || undefined"
+            :aria-describedby="`${id}-compose-slots-hint`"
+          />
+          <p :id="`${id}-compose-slots-hint`" class="hint">{{ t('settings.slotsHint') }}</p>
+        </div>
+      </div>
+      <fieldset :id="`${id}-days`" class="days" tabindex="-1">
+        <legend>{{ t('settings.publishDays') }}</legend>
+        <div class="day-list">
+          <label v-for="day in WEEK" :key="day" class="check">
+            <input v-model="draft.weekdays" type="checkbox" :value="day" />
+            <span class="day-name">{{ dayNames[day] }}</span>
+          </label>
+        </div>
+      </fieldset>
+      <div class="form-row">
+        <label :for="`${id}-tz`">{{ t('settings.timezone') }}</label>
+        <select v-if="TIME_ZONES.length" :id="`${id}-tz`" v-model="draft.timezone" class="field">
+          <option v-if="!TIME_ZONES.includes(draft.timezone)" :value="draft.timezone">
+            {{ draft.timezone }}
+          </option>
+          <option v-for="zone in TIME_ZONES" :key="zone" :value="zone">{{ zone }}</option>
+        </select>
+        <input v-else :id="`${id}-tz`" v-model="draft.timezone" class="field" type="text" />
       </div>
     </section>
 
@@ -545,6 +708,42 @@ async function create() {
 
 .review section h2 {
   margin: 0;
+}
+
+.days {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.days legend {
+  padding: 0;
+  font-weight: 650;
+}
+
+.day-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-5);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-accent-text);
+}
+
+/* French day names are lowercase (they fit in a sentence): a label starts uppercase. */
+.day-name::first-letter {
+  text-transform: uppercase;
 }
 
 /* Where a value comes from: the assistant proposed it, the person has not edited it. */
