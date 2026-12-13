@@ -1598,6 +1598,11 @@ export default {
     confirmRetryTitle: 'Schedule the failed posts again?',
     confirmScheduleText:
       'The posts join the queue and go out on the next free slot. Until then, you can remove them from the queue.',
+    confirmScheduleAt:
+      'The posts will be scheduled for {when}. Until then, you can remove them from the queue if needed.',
+    slotToday: 'today at {time}',
+    slotTomorrow: 'tomorrow at {time}',
+    slotOn: '{date} at {time}',
     confirmSchedule: 'Schedule',
     quickLabel: 'Publish this item',
     scheduled: 'Scheduled for {date}.',
@@ -2463,6 +2468,8 @@ export default {
     label: 'More actions for “{title}”',
     create: 'Create from this article',
     series: 'Create a series on this subject',
+    schedule: 'Schedule',
+    publishNow: 'Publish now',
   },
   reject: {
     justThis: 'Just this one',

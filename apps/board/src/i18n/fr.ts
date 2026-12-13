@@ -1621,6 +1621,11 @@ export default {
     confirmRetryTitle: 'Programmer de nouveau les posts en échec ?',
     confirmScheduleText:
       'Les posts rejoignent la file et partent au prochain créneau libre. D’ici là, vous pouvez les retirer de la file.',
+    confirmScheduleAt:
+      'Les posts seront programmés pour {when}. D’ici là, vous pourrez les retirer de la file si besoin.',
+    slotToday: 'aujourd’hui à {time}',
+    slotTomorrow: 'demain à {time}',
+    slotOn: 'le {date} à {time}',
     confirmSchedule: 'Programmer',
     quickLabel: 'Diffuser cet élément',
     scheduled: 'Programmé le {date}.',
@@ -2496,6 +2501,8 @@ export default {
     label: 'Autres actions pour « {title} »',
     create: 'Créer depuis cet article',
     series: 'Créer une série sur ce thème',
+    schedule: 'Programmer',
+    publishNow: 'Publier maintenant',
   },
   reject: {
     justThis: 'Juste celui-là',

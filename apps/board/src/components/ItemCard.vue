@@ -13,7 +13,7 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from 'reka-ui'
-import { useQuery } from '@pinia/colada'
+import { useQuery, useQueryCache } from '@pinia/colada'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -22,8 +22,10 @@ import { startComposition } from '../lib/compose-start'
 import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
 import { useTopicKinds } from '../lib/kinds'
+import { useNextSlot } from '../lib/next-slot'
 import Icon from './Icon.vue'
 import NoteField from './NoteField.vue'
+import PublishDrawer, { type PublishWhen } from './PublishDrawer.vue'
 
 const props = defineProps<{ item: BoardItem; busy: boolean }>()
 const emit = defineEmits<{
@@ -83,6 +85,59 @@ async function createFrom() {
     starting.value = false
   }
 }
+// "…" of a validated item, its posts drafted: schedule or publish now, after a drawer.
+const canPublish = computed(
+  () =>
+    props.item.status === 'validated' &&
+    props.item.draft_status === 'ready' &&
+    !props.item.publish_at &&
+    (topic.value?.config.channels.length ?? 0) > 0,
+)
+const { phrase: nextSlot } = useNextSlot(
+  () => props.item.topic_id,
+  () => props.item.publish_at,
+)
+const drawerOpen = ref(false)
+const drawerAction = ref<PublishWhen | null>(null)
+function askPublish(when: PublishWhen) {
+  drawerAction.value = when
+  drawerOpen.value = true
+}
+const queryCache = useQueryCache()
+const publishing = ref(false)
+async function publish(when: PublishWhen) {
+  publishing.value = true
+  try {
+    const result = await api.schedule(props.item.topic_id, props.item.item_id, when)
+    toast(
+      when === 'now'
+        ? t('diffusion.publishing')
+        : t('diffusion.scheduled', {
+            date: d(new Date(result.publish_at), {
+              dateStyle: 'full',
+              timeStyle: 'short',
+              timeZone: topic.value?.config.schedule.timezone,
+            }),
+          }),
+    )
+    await queryCache.invalidateQueries({ key: ['queue', props.item.topic_id] })
+    await queryCache.invalidateQueries({ key: ['items', props.item.topic_id] })
+  } catch (err) {
+    const message = (err as Error).message
+    toast(describeError(message, t).text)
+    // A post too long: open the item at that post, to shorten it.
+    const post = /^post_too_long:(.+)$/.exec(message)?.[1]
+    if (post)
+      void router.push({
+        name: 'item',
+        params: { topicId: props.item.topic_id, itemId: props.item.item_id },
+        query: { post },
+      })
+  } finally {
+    publishing.value = false
+  }
+}
+
 function seriesFrom() {
   void router.push({
     name: 'series',
@@ -290,14 +345,14 @@ const actions = computed(() =>
               </PopoverPortal>
             </PopoverRoot>
           </template>
-          <!-- More: start a post or a series in Création from this item. -->
-          <DropdownMenuRoot v-if="canCompose">
+          <!-- More: publish a validated item, start a post or a series in Création from it. -->
+          <DropdownMenuRoot v-if="canCompose || canPublish">
             <DropdownMenuTrigger as-child>
               <button
                 type="button"
                 class="button more"
                 data-size="small"
-                :disabled="busy || starting"
+                :disabled="busy || starting || publishing"
                 :aria-label="t('itemMenu.label', { title: item.title })"
               >
                 <Icon name="more" />
@@ -305,15 +360,32 @@ const actions = computed(() =>
             </DropdownMenuTrigger>
             <DropdownMenuPortal>
               <DropdownMenuContent class="menu" align="end" :side-offset="6">
-                <DropdownMenuItem class="menu-item" @select="createFrom()">
-                  {{ t('itemMenu.create') }}
-                </DropdownMenuItem>
-                <DropdownMenuItem class="menu-item" @select="seriesFrom()">
-                  {{ t('itemMenu.series') }}
-                </DropdownMenuItem>
+                <template v-if="canPublish">
+                  <DropdownMenuItem class="menu-item" @select="askPublish('next_slot')">
+                    {{ t('itemMenu.schedule') }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="menu-item" @select="askPublish('now')">
+                    {{ t('itemMenu.publishNow') }}
+                  </DropdownMenuItem>
+                </template>
+                <template v-if="canCompose">
+                  <DropdownMenuItem class="menu-item" @select="createFrom()">
+                    {{ t('itemMenu.create') }}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="menu-item" @select="seriesFrom()">
+                    {{ t('itemMenu.series') }}
+                  </DropdownMenuItem>
+                </template>
               </DropdownMenuContent>
             </DropdownMenuPortal>
           </DropdownMenuRoot>
+          <PublishDrawer
+            v-if="canPublish"
+            v-model:open="drawerOpen"
+            :action="drawerAction"
+            :slot-label="nextSlot"
+            @confirm="publish"
+          />
         </div>
       </div>
     </div>

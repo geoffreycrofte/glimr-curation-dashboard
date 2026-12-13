@@ -29,8 +29,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from 'reka-ui'
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import FirstCommentEditor from '../components/FirstCommentEditor.vue'
 import ComposeFromIdea from '../components/compose/ComposeFromIdea.vue'
 import ItemNote from '../components/ItemNote.vue'
@@ -46,6 +47,7 @@ import { useWorkspace } from '../lib/workspace'
 import { toast } from '../lib/toast'
 import { contentLangName } from '../lib/langs'
 import { usePageDetail } from '../lib/page-title'
+import { useNextSlot } from '../lib/next-slot'
 import KeyLink from '../components/KeyLink.vue'
 
 const props = defineProps<{ topicId: string; itemId: string }>()
@@ -325,10 +327,52 @@ const diffusionError = ref(false)
 function diffusionFailed(err: Error) {
   diffusionError.value = true
   diffusionMessage.value = describeError(err.message, t).text
-  // Asked from the floating island: bring the error into view, with its context.
-  if (fromIsland) diffusionHeading.value?.scrollIntoView({ block: 'start' })
+  // A post too long: straight to its text, to shorten it; the message then shows as a
+  // toast, its place being out of view. Else, asked from the floating island, bring the
+  // error into view, with its context.
+  const tooLong = /^post_too_long:(.+)$/.exec(err.message)?.[1]
+  if (tooLong && goToPost(tooLong)) toast(diffusionMessage.value)
+  else if (fromIsland) diffusionHeading.value?.scrollIntoView({ block: 'start' })
   fromIsland = false
 }
+
+/** Scrolls to the text of a post ("linkedin/fr") and focuses it; false when not shown. */
+function goToPost(post: string, smooth = true): boolean {
+  const field = document.querySelector<HTMLElement>(`[data-post="${CSS.escape(post)}"] textarea`)
+  if (!field) return false
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  field.scrollIntoView({ block: 'center', behavior: smooth && !reduce ? 'smooth' : 'auto' })
+  field.focus({ preventScroll: true })
+  return true
+}
+
+/** Sent from a card ("?post=linkedin/fr", a post too long): once the posts are shown, go to it. */
+const route = useRoute()
+const router = useRouter()
+watch(
+  () => [route.query.post, posts.value.length] as const,
+  async ([post, count]) => {
+    if (typeof post !== 'string' || !count) return
+    await nextTick()
+    // Instant, and once more when the page has settled: what loads above it (first
+    // comments, summaries) pushes the post down.
+    if (!goToPost(post, false)) return
+    void router.replace({ query: { ...route.query, post: undefined } })
+    setTimeout(() => {
+      const field = document.activeElement
+      if (!(field instanceof HTMLTextAreaElement)) return
+      const box = field.getBoundingClientRect()
+      if (box.top < 0 || box.bottom > window.innerHeight) field.scrollIntoView({ block: 'center' })
+    }, 600)
+  },
+  { immediate: true, flush: 'post' },
+)
+
+/** When "schedule" would send the posts, said in the confirmation drawer. */
+const { phrase: nextSlot } = useNextSlot(
+  () => props.topicId,
+  () => detail.value?.publish_at,
+)
 
 /** Diffusion section and its heading: the floating island hides over the one, focuses the other. */
 const diffusionSection = ref<HTMLElement | null>(null)
@@ -856,7 +900,12 @@ usePageDetail(() => detail.value?.item.title)
           }}
         </h3>
         <div class="pair">
-          <div v-for="post in postsOf(channel)" :key="post.id" class="post">
+          <div
+            v-for="post in postsOf(channel)"
+            :key="post.id"
+            class="post"
+            :data-post="`${channel}/${post.lang}`"
+          >
             <!-- Where the post stands, before its text. -->
             <p class="post-status" :data-status="post.status">
               <span class="badge" data-dot :data-tone="postTone(post)">{{
@@ -969,6 +1018,7 @@ usePageDetail(() => detail.value?.item.title)
       :busy="scheduling"
       :target="diffusionSection"
       :fallback-focus="diffusionHeading"
+      :slot-label="nextSlot"
       @confirm="quickPublish"
     />
   </template>
