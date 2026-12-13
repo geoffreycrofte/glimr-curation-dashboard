@@ -11,6 +11,7 @@ import { useI18n } from 'vue-i18n'
 import { api, type AdminAddon } from '../../lib/api'
 import { describeError } from '../../lib/errors'
 import { toast } from '../../lib/toast'
+import PriceCheckButton from './PriceCheckButton.vue'
 
 const { t } = useI18n()
 const id = useId()
@@ -158,6 +159,10 @@ async function save(key: AddonKey) {
                   spellcheck="false"
                   :aria-describedby="`${id}-stripe`"
                 />
+                <PriceCheckButton
+                  :price="fields[a.key]!.stripe_price_month"
+                  :describedby="`${id}-check`"
+                />
               </div>
               <div class="form-row">
                 <label :for="`${id}-${a.key}-spy`">{{ t('admin.plans.perYearShort') }}</label>
@@ -170,6 +175,10 @@ async function save(key: AddonKey) {
                   placeholder="price_…"
                   spellcheck="false"
                   :aria-describedby="`${id}-stripe`"
+                />
+                <PriceCheckButton
+                  :price="fields[a.key]!.stripe_price_year"
+                  :describedby="`${id}-check`"
                 />
               </div>
             </div>
@@ -190,6 +199,7 @@ async function save(key: AddonKey) {
       </li>
     </ul>
     <p :id="`${id}-stripe`" class="hint">{{ t('admin.addons.stripeHint') }}</p>
+    <p :id="`${id}-check`" class="hint">{{ t('admin.priceCheck.hint') }}</p>
   </section>
 </template>
 

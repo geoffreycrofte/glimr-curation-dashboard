@@ -578,6 +578,19 @@ export const api = {
   adminAddons: () => request<AdminAddon[]>('/admin/addons'),
   adminUpdateAddon: (key: AddonKey, body: Omit<AdminAddon, 'key' | 'updated_at'>) =>
     request<AdminAddon>(`/admin/addons/${key}`, json('PATCH', body)),
+  /** Asks for the Checkout page of a Stripe price, to try it; a job prepares it. */
+  adminPriceCheck: (price: string, return_path: string) =>
+    request<{ id: string; status: string }>(
+      '/admin/price-checks',
+      json('POST', { price, return_path }),
+    ),
+  adminPriceCheckStatus: (checkId: string) =>
+    request<{
+      id: string
+      status: 'pending' | 'ready' | 'failed'
+      url: string | null
+      error: string | null
+    }>(`/admin/price-checks/${checkId}`),
   adminUpdatePlan: (key: Plan, limits: Omit<AdminPlan, 'key' | 'updated_at'>) =>
     request<AdminPlan>(`/admin/plans/${key}`, json('PATCH', limits)),
   adminSetWorkspacePlan: (workspaceId: string, plan: Plan, limits: Partial<PlanLimits> = {}) =>

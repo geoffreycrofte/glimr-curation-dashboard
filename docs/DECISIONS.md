@@ -812,3 +812,7 @@ Le propriétaire règle les quantités dans son profil ; l'API refuse de descend
 ## 2026-12-14 : à l'année, deux mois offerts
 
 Les prix à l'année valent dix mois sur toutes les offres et les options : Essential 240 € (24 € par mois), Pro 490 € (49 € par mois), thème en plus 120 €, personne en plus 150 €. Plus simple à dire (« 2 mois offerts », badge du choix de la période) qu'une remise d'environ 20 % aux montants irréguliers. Les prix Stripe ont été créés à ces montants ; la migration `20261214000000_yearly_two_months.sql` aligne la base.
+
+## 2026-12-15 : tester un prix Stripe depuis l'admin
+
+Sous chaque prix Stripe (offres et options), « Tester sur Stripe » ouvre la page Checkout qu'aurait un client avec ce prix, avec les mêmes options que le vrai paiement (abonnement, Stripe Tax, numéro de TVA, adresse) : un prix que Stripe refuserait à un client est refusé ici aussi, et la page montre le montant, la période et la TVA. Même chemin que les paiements : l'admin enregistre une demande (`price_checks`, RLS réservée aux administrateurs de Glimr), un job ouvre la page avec la clé de Glimr. La page n'est jamais payée ; si elle l'était par erreur, elle ne porte ni client ni espace et le webhook ne change rien.

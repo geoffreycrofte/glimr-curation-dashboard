@@ -56,6 +56,17 @@ const settingsBody = z
     ),
   })
   .partial()
+const priceCheckBody = z.object({
+  price: z
+    .string()
+    .trim()
+    .regex(/^price_[A-Za-z0-9]+$/),
+  /** A path of the board, where Stripe sends the admin back. */
+  return_path: z
+    .string()
+    .regex(/^\/[^/\\]/)
+    .max(500),
+})
 const handleBody = z.object({ status: z.enum(['new', 'accepted', 'declined']) })
 const limitsBody = z.object({
   max_topics: z.number().int().min(1).max(1000).nullable(),
@@ -266,6 +277,33 @@ export const admin = new Hono<AppEnv>()
     if (error) throw error
     // RLS: only platform admins update add-ons.
     if (!data) throw new HTTPException(404, { message: 'Add-on not found' })
+    return c.json(data)
+  })
+
+  /**
+   * Tries a Stripe price as a customer would: a job opens its Checkout page with Glimr's key
+   * (never paid). The request is recorded with RLS (platform admins only).
+   */
+  .post('/price-checks', async (c) => {
+    const body = await parseJson(priceCheckBody, c.req.raw)
+    const { data, error } = await c.var.db
+      .from('price_checks')
+      .insert({ price: body.price, return_url: `${new URL(c.req.url).origin}${body.return_path}` })
+      .select('id')
+      .single()
+    if (error) throw error
+    await c.env.JOBS.send({ type: 'price-check', checkId: data.id })
+    return c.json({ id: data.id, status: 'pending' }, 202)
+  })
+
+  .get('/price-checks/:checkId', async (c) => {
+    const { data, error } = await c.var.db
+      .from('price_checks')
+      .select('id, status, url, error')
+      .eq('id', c.req.param('checkId'))
+      .maybeSingle()
+    if (error) throw error
+    if (!data) throw new HTTPException(404, { message: 'Not found' })
     return c.json(data)
   })
 
