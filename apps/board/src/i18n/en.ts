@@ -541,7 +541,7 @@ export default {
     loadError: 'The offers could not be loaded. Try again in a moment.',
     period: 'Payment',
     yearly: 'Yearly',
-    yearlySaving: 'about 20% less',
+    yearlySaving: '2 months free',
     monthly: 'Monthly',
     perMonth: 'per month',
     billedYearly: 'Billed {total} a year, excluding VAT.',

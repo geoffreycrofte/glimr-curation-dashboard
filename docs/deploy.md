@@ -99,10 +99,10 @@ Le Worker répond sur `https://glimr.cc` (`routes` de `apps/api/wrangler.jsonc`)
 Les options s'ajoutent à l'abonnement Stripe d'une offre qui les vend (Pro par défaut). À faire une fois dans Stripe, en mode test puis en production :
 
 1. **Produits** : deux produits, « Glimr, thème en plus » et « Glimr, personne en plus », avec le même code de taxe que les offres (logiciel en ligne).
-2. **Prix** : pour chacun, deux prix récurrents, facturés à l'unité, hors taxes (`tax_behavior: exclusive`) : au mois et à l'année. Valeurs de départ : thème 12 € par mois, 120 € par an ; personne 15 € par mois, 144 € par an.
+2. **Prix** : pour chacun, deux prix récurrents, facturés à l'unité, hors taxes (`tax_behavior: exclusive`) : au mois et à l'année. Valeurs de départ : thème 12 € par mois, 120 € par an ; personne 15 € par mois, 150 € par an. À l'année, dix mois : deux mois offerts.
 3. **Admin, Offres, Options** : coller les quatre identifiants `price_…`. Le badge « Payable » passe au vert.
 4. **Portail client** : laisser « Modifier les quantités » désactivé pour les options : elles se règlent dans le profil de Glimr, qui vérifie l'usage (thèmes et places occupés) avant de retirer une unité.
-5. **Essential à 24 €** : créer dans le produit Essential deux nouveaux prix (24 € par mois, 228 € par an, hors taxes), coller leurs identifiants dans Admin, Offres, Essential, puis archiver les anciens prix dans Stripe. Les abonnés en cours gardent leur prix.
+5. **Essential à 24 €** : créer dans le produit Essential deux nouveaux prix (24 € par mois, 240 € par an, hors taxes), coller leurs identifiants dans Admin, Offres, Essential, puis archiver les anciens prix dans Stripe. Les abonnés en cours gardent leur prix.
 6. **Webhook** : rien à ajouter ; `customer.subscription.updated` porte les quantités, relues à chaque événement.
 
 ### Pages de newsletter sur un domaine personnalisé (Pro)

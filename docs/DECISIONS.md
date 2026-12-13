@@ -795,16 +795,20 @@ Restent hors de la conversation, car ils demandent une connexion ou un compte ex
 | Serveur MCP                                    | non      | non       | oui |
 | Options                                        | non      | non       | oui |
 
-Pro passe de 15 M à 8 M tokens : au pire (tout consommé, Zernio au prix de lancement), environ 45 $ de coûts pour 49 € HT. Essential passe de 19 € à 24 € par mois (de 180 € à 228 € par an) : au pire environ 20 $ de coûts, qu'il ne couvrait pas à 19 €. Un thème coûte ainsi à peu près pareil sur toutes les offres : 9,50 € à 12 € sur Essential, 9,75 € à 12,25 € sur Pro. Les abonnements déjà pris gardent leur prix Stripe (l'offre se relit alors dans les métadonnées de l'abonnement).
+Pro passe de 15 M à 8 M tokens : au pire (tout consommé, Zernio au prix de lancement), environ 45 $ de coûts pour 49 € HT. Essential passe de 19 € à 24 € par mois (de 180 € à 240 € par an) : au pire environ 20 $ de coûts, qu'il ne couvrait pas à 19 €. Un thème coûte ainsi à peu près pareil sur toutes les offres : 9,50 € à 12 € sur Essential, 9,75 € à 12,25 € sur Pro. Les abonnements déjà pris gardent leur prix Stripe (l'offre se relit alors dans les métadonnées de l'abonnement).
 
 **Fonctions par offre** (`PLAN_FEATURES`) : la newsletter (envoi, page publique, inscriptions) et l'outil Conversations à partir d'Essential, le serveur MCP sur Pro. Les jobs les sautent (collecte des sources de Conversations, envoi des newsletters, page publique en 404, MCP en 403 `plan_feature:mcp`) ; le board affiche à la place un encadré qui renvoie aux offres. Pendant l'essai, l'offre choisie pour l'essai compte.
 
 **Options** (`public.addons`, achetées à l'unité sur le même abonnement Stripe, réservées aux offres `plans.addons_allowed`, Pro par défaut, pour viser les équipes et les sociétés) :
 
 - Thème en plus : 1 thème, 1 compte LinkedIn ou Facebook, 1,5 M tokens, 100 recherches, 20 images ; 12 € par mois ou 120 € par an. Règle : une unité en plus coûte à peu près un thème de l'offre qu'elle complète (49 € pour 4 sur Pro), jamais plus qu'une offre plus petite, sinon ouvrir un second espace Essential serait plus avantageux. Coût au pire environ 9 € (le compte Zernio ne coûte que s'il est connecté), autour de 2 € à 8 € en usage réel.
-- Personne en plus : 1 place ; 15 € par mois ou 144 € par an. Coût quasi nul : c'est ce qu'une société paie pour son équipe.
+- Personne en plus : 1 place ; 15 € par mois ou 150 € par an. Coût quasi nul : c'est ce qu'une société paie pour son équipe.
 - 10 unités au plus par espace ; au-delà, offre sur mesure.
 
 Le propriétaire règle les quantités dans son profil ; l'API refuse de descendre sous l'usage (thèmes existants, membres et invitations) ; un job change les lignes de l'abonnement (`proration_behavior: always_invoice`, `payment_behavior: error_if_incomplete` : la différence est facturée tout de suite, un paiement refusé ne change rien). Les quantités viennent toujours de l'abonnement (`workspaces.addons`, réglé par le job et par le webhook) et s'ajoutent aux limites de l'offre dans les fonctions de limites. L'offre est désormais lue sur la ligne d'abonnement dont le prix est celui d'une offre, plus sur la première.
 
 **Quota de recherches** : compteur à part des tokens (`plans.monthly_searches`, recherches Exa faites avec la clé de Glimr ce mois-ci), pour qu'un bouton pressé en boucle ne vide pas l'IA du mois. Au-delà, la clé Exa de Glimr n'est plus donnée aux jobs et l'erreur dit `search_quota_reached`. « Collecter maintenant » attend en plus 15 minutes par source de recherche web (2 minutes pour les autres) entre deux demandes.
+
+## 2026-12-14 : à l'année, deux mois offerts
+
+Les prix à l'année valent dix mois sur toutes les offres et les options : Essential 240 € (24 € par mois), Pro 490 € (49 € par mois), thème en plus 120 €, personne en plus 150 €. Plus simple à dire (« 2 mois offerts », badge du choix de la période) qu'une remise d'environ 20 % aux montants irréguliers. Les prix Stripe ont été créés à ces montants ; la migration `20261214000000_yearly_two_months.sql` aligne la base.
