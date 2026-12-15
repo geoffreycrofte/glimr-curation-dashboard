@@ -2116,8 +2116,7 @@ export default {
     scope: 'Chercher dans',
     scopes: { published: 'Publiés', kept: 'Validés et publiés', all: 'Tous les articles' },
     keywordLabel: 'Mots clés',
-    keywordHint:
-      'Les articles qui contiennent tous les mots passent en premier, puis ceux qui en contiennent une partie. Les fautes de frappe sont tolérées. Une expression entre guillemets droits (") est cherchée telle quelle.',
+    keywordHint: 'Une expression entre guillemets droits (") est cherchée telle quelle.',
     aiLabel: 'Décrivez ce que vous cherchez',
     aiHint:
       'En langage naturel, par exemple : « un outil GitHub qui permettait de faire des captures d’écran ». L’IA lit les {max} articles les plus récents de la sélection et classe ceux qui correspondent. Chaque recherche compte dans le budget du thème.',

@@ -308,7 +308,7 @@ const actions = computed(() =>
             </button>
             <PopoverRoot v-if="action.to === 'validated' && notesOn">
               <PopoverTrigger
-                class="button note-trigger"
+                class="icon-button note-trigger"
                 data-size="small"
                 :disabled="busy"
                 :aria-label="t('itemNote.cardTrigger', { title: item.title })"
@@ -350,7 +350,7 @@ const actions = computed(() =>
             <DropdownMenuTrigger as-child>
               <button
                 type="button"
-                class="button more"
+                class="icon-button more"
                 data-size="small"
                 :disabled="busy || starting || publishing"
                 :aria-label="t('itemMenu.label', { title: item.title })"
@@ -551,11 +551,6 @@ const actions = computed(() =>
 }
 
 /* The "…" button: just its icon, as wide as it is tall. */
-.actions .more {
-  min-width: 2.25rem;
-  padding-inline: var(--space-2);
-}
-
 @media (max-width: 36rem) {
   .item {
     grid-template-columns: 1fr;
