@@ -119,7 +119,7 @@ async function save() {
         <div v-if="canBuy" class="stepper" role="group" :aria-labelledby="`${id}-${addon.key}`">
           <button
             type="button"
-            class="button"
+            class="icon-button"
             data-size="small"
             :disabled="busy || wanted[addon.key] === 0"
             :aria-label="t('addons.less', { name: t(`addons.names.${addon.key}`) })"
@@ -130,7 +130,7 @@ async function save() {
           <output class="quantity" aria-live="polite">{{ wanted[addon.key] }}</output>
           <button
             type="button"
-            class="button"
+            class="icon-button"
             data-size="small"
             :disabled="busy || wanted[addon.key] >= addon.max_quantity"
             :aria-label="t('addons.more', { name: t(`addons.names.${addon.key}`) })"

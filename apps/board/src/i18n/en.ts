@@ -2088,8 +2088,7 @@ export default {
     scope: 'Search in',
     scopes: { published: 'Published', kept: 'Validated and published', all: 'All items' },
     keywordLabel: 'Keywords',
-    keywordHint:
-      'Items holding every word come first, then those holding some of them. Typos are tolerated. A phrase in straight quotes (") is searched as written.',
+    keywordHint: 'A phrase in straight quotes (") is searched as written.',
     aiLabel: 'Describe what you are looking for',
     aiHint:
       'In plain words, for instance: “a GitHub tool that took screenshots”. The AI reads the {max} most recent items of the selection and ranks those that match. Each search counts in the topic’s budget.',

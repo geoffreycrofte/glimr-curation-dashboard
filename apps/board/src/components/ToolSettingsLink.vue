@@ -21,10 +21,3 @@ const { t } = useI18n()
     <Icon name="settings" :size="22" />
   </RouterLink>
 </template>
-
-<style scoped>
-.gear {
-  width: 2.75rem;
-  height: 2.75rem;
-}
-</style>
