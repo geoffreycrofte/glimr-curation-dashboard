@@ -2496,6 +2496,13 @@ export default {
     create: 'Créer le thème',
     creating: 'Création…',
   },
+  appUpdate: {
+    label: 'Mise à jour de Glimr',
+    text: 'Une nouvelle version de Glimr est disponible. Rafraîchissez pour en profiter.',
+    reload: 'Rafraîchir',
+    reloading: 'Rafraîchissement…',
+    later: 'Plus tard',
+  },
   shortcuts: {
     addLink: 'Ajouter un lien à la veille',
     createFromLink: 'Créer un post à partir d’un lien',

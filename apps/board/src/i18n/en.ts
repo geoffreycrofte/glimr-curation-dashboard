@@ -2463,6 +2463,13 @@ export default {
     create: 'Create the topic',
     creating: 'Creating…',
   },
+  appUpdate: {
+    label: 'Glimr update',
+    text: 'A new version of Glimr is available. Refresh to use it.',
+    reload: 'Refresh',
+    reloading: 'Refreshing…',
+    later: 'Later',
+  },
   shortcuts: {
     addLink: 'Add a link to the news watch',
     createFromLink: 'Create a post from a link',
