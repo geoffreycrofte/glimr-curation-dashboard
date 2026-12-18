@@ -1,19 +1,55 @@
 {
+  "id": "/",
   "name": "Glimr",
   "short_name": "Glimr",
   "description": "Outil de curation de veille",
+  "lang": "fr",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#141414",
   "theme_color": "#141414",
   "icons": [
-    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
     {
       "src": "/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Ajouter un lien à la veille",
+      "short_name": "Ajouter un lien",
+      "url": "/go/add-link",
+      "icons": [
+        {
+          "src": "/shortcut-link.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Créer un post à partir d’un lien",
+      "short_name": "Créer depuis un lien",
+      "url": "/go/create-from-link",
+      "icons": [
+        {
+          "src": "/shortcut-create.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

@@ -22,9 +22,20 @@ export const i18n = createI18n({
   messages: { fr, en },
 })
 
+/**
+ * The installed app's manifest in the interface language: its shortcuts (long press on the
+ * icon) are named in it. A manifest has no translations, hence one file per language; the
+ * browser reads it again on its own schedule, the names follow once it does.
+ */
+function linkManifest(lang: UiLang) {
+  const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+  if (link) link.href = lang === 'fr' ? '/manifest.webmanifest' : `/manifest.${lang}.webmanifest`
+}
+
 export function setLang(lang: UiLang) {
   i18n.global.locale.value = lang
   document.documentElement.lang = lang
+  linkManifest(lang)
   try {
     localStorage.setItem(STORAGE_KEY, lang)
   } catch {
@@ -33,3 +44,4 @@ export function setLang(lang: UiLang) {
 }
 
 document.documentElement.lang = i18n.global.locale.value
+linkManifest(i18n.global.locale.value)

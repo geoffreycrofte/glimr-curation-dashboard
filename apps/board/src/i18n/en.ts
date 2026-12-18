@@ -2463,6 +2463,19 @@ export default {
     create: 'Create the topic',
     creating: 'Creating…',
   },
+  shortcuts: {
+    addLink: 'Add a link to the news watch',
+    createFromLink: 'Create a post from a link',
+    topic: 'Topic',
+    create: 'Create the post',
+    creating: 'Creating…',
+    openBoard: 'Open this topic’s news watch',
+    home: 'Back to home',
+    noTopic: {
+      curation: 'None of your topics has the news watch turned on.',
+      compose: 'None of your topics has post creation turned on.',
+    },
+  },
   itemMenu: {
     label: 'More actions for “{title}”',
     create: 'Create from this article',

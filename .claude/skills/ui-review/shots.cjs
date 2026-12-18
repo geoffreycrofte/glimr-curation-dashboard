@@ -303,6 +303,18 @@ const series = {
 }
 const routes = {
   '/api/topics/t1/compositions/c1': composition,
+  // A new post in links mode, as the app's shortcut "Create from a link" makes it.
+  '/api/topics/t1/compositions/c9': {
+    ...composition,
+    id: 'c9',
+    subject: '',
+    mode: 'links',
+    notes: '',
+    link: '',
+    channels: [],
+    media: [],
+    posts: [],
+  },
   '/api/topics/t1/series/s1': series,
   '/api/me': {
     user: { id: 'u1', email: 'g@example.org' },
@@ -846,6 +858,10 @@ async function shoot(page, name, path, opts = {}) {
     ['curation', '/t/t1/curation'],
     ['curation-note', '/t/t1/curation', { click: 'button.note-trigger', viewport: true }],
     ['curation-validated', '/t/t1/curation?status=validated'],
+    // The app's shortcut "Add a link": the news watch of the last topic, its form open.
+    ['shortcut-add-link', '/go/add-link', { viewport: true }],
+    // "Create from a link": a new post in links mode, its link field focused.
+    ['shortcut-create', '/go/create-from-link', { viewport: true }],
     [
       'curation-validated-menu',
       '/t/t1/curation?status=validated',
@@ -1123,6 +1139,8 @@ async function shoot(page, name, path, opts = {}) {
             updated_at: h(-20),
           },
         ]
+      if (p === '/api/topics/t1/compositions' && r.request().method() === 'POST')
+        body = routes['/api/topics/t1/compositions/c9']
       // A team on the top offer, in two workspaces (option team of a shot).
       if (team) {
         if (p === '/api/me')
