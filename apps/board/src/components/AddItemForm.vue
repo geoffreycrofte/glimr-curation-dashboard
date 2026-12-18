@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import type { ItemKind } from '@glimr/shared'
 import { useMutation, useQueryCache } from '@pinia/colada'
-import { ref, useId } from 'vue'
+import { nextTick, ref, useId, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { describeError } from '../lib/errors'
 import { api } from '../lib/api'
@@ -13,6 +14,26 @@ const queryCache = useQueryCache()
 const id = useId()
 
 const open = ref(false)
+
+/** Opened from the app's shortcut "Add a link" (?add=link): the form open, its field focused. */
+const route = useRoute()
+const router = useRouter()
+watch(
+  () => route.query.add,
+  async (add) => {
+    if (add !== 'link') return
+    open.value = true
+    await nextTick()
+    // A frame later: after a navigation, the router focuses the page heading first.
+    requestAnimationFrame(() => {
+      const field = document.getElementById(`${id}-url`)
+      field?.scrollIntoView({ block: 'center' })
+      field?.focus({ preventScroll: true })
+    })
+    void router.replace({ query: { ...route.query, add: undefined } })
+  },
+  { immediate: true, flush: 'post' },
+)
 const url = ref('')
 const title = ref('')
 const kind = ref<ItemKind | null>(null)

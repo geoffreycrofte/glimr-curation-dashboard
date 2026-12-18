@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteLocationNormalized } from 'vue-router'
 import { SCOPE_ROUTES, scopeOfTab, settingsLocation, TOOL_SCOPES } from './lib/settings-scope'
+import { rememberTopic } from './lib/last-topic'
 import { initSession, session } from './lib/session'
 
 export const router = createRouter({
@@ -207,6 +208,13 @@ export const router = createRouter({
       props: (route: RouteLocationNormalized) => ({ topicId: route.params.topicId, scope }),
     })),
     {
+      // The installed app's shortcuts (manifest): open a form in the last topic opened.
+      path: '/go/:action',
+      name: 'shortcut',
+      component: () => import('./views/ShortcutView.vue'),
+      props: true,
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('./views/NotFoundView.vue'),
@@ -263,6 +271,7 @@ function isKeyLink(to: { name?: unknown; query: Record<string, unknown> }) {
  * where the person put it.
  */
 router.afterEach((to, from) => {
+  if (typeof to.params.topicId === 'string') rememberTopic(to.params.topicId)
   if (from.matched.length && to.path === from.path) return
   // A "set the key" link: the key's own field takes focus, not the heading.
   if (isKeyLink(to)) return

@@ -2496,6 +2496,10 @@ export default {
     create: 'Créer le thème',
     creating: 'Création…',
   },
+  shortcuts: {
+    addLink: 'Ajouter un lien à la veille',
+    createFromLink: 'Créer un post à partir d’un lien',
+  },
   itemMenu: {
     label: 'Autres actions pour « {title} »',
     create: 'Créer depuis cet article',

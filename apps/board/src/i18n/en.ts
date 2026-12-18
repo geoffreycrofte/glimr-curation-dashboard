@@ -2463,6 +2463,10 @@ export default {
     create: 'Create the topic',
     creating: 'Creating…',
   },
+  shortcuts: {
+    addLink: 'Add a link to the news watch',
+    createFromLink: 'Create a post from a link',
+  },
   itemMenu: {
     label: 'More actions for “{title}”',
     create: 'Create from this article',

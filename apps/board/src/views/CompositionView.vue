@@ -26,9 +26,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from 'reka-ui'
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AutosaveStatus from '../components/AutosaveStatus.vue'
 import FirstCommentEditor from '../components/FirstCommentEditor.vue'
 import Icon from '../components/Icon.vue'
@@ -182,6 +182,21 @@ async function draft() {
 const posts = computed(() => composition.value?.posts ?? [])
 /** The material is open until posts exist, then folds (the person can open it again). */
 const materialOpen = ref(true)
+
+/** Opened from the app's shortcut "Create from a link" (?focus=link): straight to the link field. */
+const route = useRoute()
+watch(
+  () => route.query.focus === 'link' && form.value?.mode === 'links',
+  async (ready) => {
+    if (!ready) return
+    materialOpen.value = true
+    await nextTick()
+    // A frame later: after a navigation, the router focuses the page heading first.
+    requestAnimationFrame(() => document.getElementById(`${id}-new-link`)?.focus())
+    void router.replace({ query: { ...route.query, focus: undefined } })
+  },
+  { immediate: true, flush: 'post' },
+)
 watch(
   () => posts.value.length > 0,
   (hasPosts) => {
