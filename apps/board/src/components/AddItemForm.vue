@@ -1,39 +1,23 @@
 <script setup lang="ts">
 import type { ItemKind } from '@glimr/shared'
 import { useMutation, useQueryCache } from '@pinia/colada'
-import { nextTick, ref, useId, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { describeError } from '../lib/errors'
 import { api } from '../lib/api'
 import KindSelect from './KindSelect.vue'
 
-const props = defineProps<{ topicId: string }>()
+const props = defineProps<{
+  topicId: string
+  /** A page of its own (the app's shortcut): the form always shown, no toggle. */
+  standalone?: boolean
+}>()
 const { t } = useI18n()
 const queryCache = useQueryCache()
 const id = useId()
 
-const open = ref(false)
+const open = ref(!!props.standalone)
 
-/** Opened from the app's shortcut "Add a link" (?add=link): the form open, its field focused. */
-const route = useRoute()
-const router = useRouter()
-watch(
-  () => route.query.add,
-  async (add) => {
-    if (add !== 'link') return
-    open.value = true
-    await nextTick()
-    // A frame later: after a navigation, the router focuses the page heading first.
-    requestAnimationFrame(() => {
-      const field = document.getElementById(`${id}-url`)
-      field?.scrollIntoView({ block: 'center' })
-      field?.focus({ preventScroll: true })
-    })
-    void router.replace({ query: { ...route.query, add: undefined } })
-  },
-  { immediate: true, flush: 'post' },
-)
 const url = ref('')
 const title = ref('')
 const kind = ref<ItemKind | null>(null)
@@ -70,17 +54,23 @@ const { mutate, isLoading } = useMutation({
 </script>
 
 <template>
-  <section class="add-item" :aria-labelledby="`${id}-heading`">
-    <h2 :id="`${id}-heading`" class="visually-hidden">{{ t('addItem.title') }}</h2>
-    <button
-      type="button"
-      class="button"
-      :aria-expanded="open"
-      :aria-controls="`${id}-form`"
-      @click="open = !open"
-    >
-      {{ t('addItem.toggle') }}
-    </button>
+  <section
+    class="add-item"
+    :class="{ standalone }"
+    :aria-labelledby="standalone ? undefined : `${id}-heading`"
+  >
+    <template v-if="!standalone">
+      <h2 :id="`${id}-heading`" class="visually-hidden">{{ t('addItem.title') }}</h2>
+      <button
+        type="button"
+        class="button"
+        :aria-expanded="open"
+        :aria-controls="`${id}-form`"
+        @click="open = !open"
+      >
+        {{ t('addItem.toggle') }}
+      </button>
+    </template>
 
     <form v-show="open" :id="`${id}-form`" class="form" @submit.prevent="mutate()">
       <div class="form-row">
@@ -136,6 +126,11 @@ const { mutate, isLoading } = useMutation({
 /* In the page header: the button sits by the heading, the open form takes a full row. */
 .add-item {
   display: contents;
+}
+
+/* A page of its own: the form is the page's content. */
+.add-item.standalone {
+  display: block;
 }
 
 .form {

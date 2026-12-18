@@ -2499,6 +2499,15 @@ export default {
   shortcuts: {
     addLink: 'Ajouter un lien à la veille',
     createFromLink: 'Créer un post à partir d’un lien',
+    topic: 'Thème',
+    create: 'Créer le post',
+    creating: 'Création en cours…',
+    openBoard: 'Ouvrir la veille de ce thème',
+    home: 'Retour à l’accueil',
+    noTopic: {
+      curation: 'Aucun de vos thèmes n’a la veille activée.',
+      compose: 'Aucun de vos thèmes n’a la création de posts activée.',
+    },
   },
   itemMenu: {
     label: 'Autres actions pour « {title} »',
