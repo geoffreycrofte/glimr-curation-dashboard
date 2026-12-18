@@ -4,6 +4,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { vScrollActive } from './lib/scroll-active'
 import { i18n } from './i18n'
+import { watchForUpdates } from './lib/app-update'
 import { syncLangToAccount } from './lib/lang-sync'
 import './lib/theme'
 import { router } from './router'
@@ -19,3 +20,4 @@ createApp(App)
   .mount('#app')
 
 syncLangToAccount()
+watchForUpdates()

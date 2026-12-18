@@ -10,3 +10,6 @@ declare module '*.vue' {
   const component: DefineComponent
   export default component
 }
+
+/** Id of this build (vite.config.ts), compared with /version.json to spot a new version. */
+declare const __BUILD_ID__: string
