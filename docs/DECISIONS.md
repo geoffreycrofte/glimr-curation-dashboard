@@ -797,7 +797,7 @@ Restent hors de la conversation, car ils demandent une connexion ou un compte ex
 
 Pro passe de 15 M à 8 M tokens : au pire (tout consommé, Zernio au prix de lancement), environ 45 $ de coûts pour 49 € HT. Essential passe de 19 € à 24 € par mois (de 180 € à 240 € par an) : au pire environ 20 $ de coûts, qu'il ne couvrait pas à 19 €. Un thème coûte ainsi à peu près pareil sur toutes les offres : 9,50 € à 12 € sur Essential, 9,75 € à 12,25 € sur Pro. Les abonnements déjà pris gardent leur prix Stripe (l'offre se relit alors dans les métadonnées de l'abonnement).
 
-**Fonctions par offre** (`PLAN_FEATURES`) : la newsletter (envoi, page publique, inscriptions) et l'outil Conversations à partir d'Essential, le serveur MCP sur Pro. Les jobs les sautent (collecte des sources de Conversations, envoi des newsletters, page publique en 404, MCP en 403 `plan_feature:mcp`) ; le board affiche à la place un encadré qui renvoie aux offres. Pendant l'essai, l'offre choisie pour l'essai compte.
+**Fonctions par offre** (`PLAN_FEATURES`) : la newsletter (envoi, page publique, inscriptions) et l'outil Conversations à partir d'Essential, le serveur MCP sur Pro. Les jobs les sautent (collecte des sources de Conversations, envoi des newsletters, page publique en 404, MCP : la connexion aboutit mais chaque outil répond `plan_feature:mcp` avec l'offre à prendre, car un refus à la connexion s'affiche « le serveur ne répond pas » dans Claude) ; le board affiche à la place un encadré qui renvoie aux offres. Pendant l'essai, l'offre choisie pour l'essai compte.
 
 **Options** (`public.addons`, achetées à l'unité sur le même abonnement Stripe, réservées aux offres `plans.addons_allowed`, Pro par défaut, pour viser les équipes et les sociétés) :
 

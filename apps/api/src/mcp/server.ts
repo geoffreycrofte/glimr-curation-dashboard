@@ -23,10 +23,31 @@ const json = (value: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(value, null, 1) }],
 })
 
-/** Error codes come from the API (see packages/shared/src/providers.ts). */
+/**
+ * Error codes come from the API (see packages/shared/src/providers.ts). A `message` next to
+ * the code is meant for the person and is passed on as is.
+ */
 function failure(status: number, data: unknown) {
-  const code = (data as { error?: string } | null)?.error ?? `http_${status}`
-  return { isError: true, content: [{ type: 'text' as const, text: `Error: ${code}` }] }
+  const body = data as { error?: string; message?: string } | null
+  const code = body?.error ?? `http_${status}`
+  const text = body?.message ? `Error: ${code}. ${body.message}` : `Error: ${code}`
+  return { isError: true, content: [{ type: 'text' as const, text }] }
+}
+
+/**
+ * Stands in for the API when none of the person's workspaces has the MCP server in its offer:
+ * the connection works (a refusal at connection time reads as "server not responding" in the
+ * clients) and every tool answers why, with where to change offer.
+ */
+export function lockedApi(origin: string): ApiCall {
+  return async () => ({
+    ok: false,
+    status: 403,
+    data: {
+      error: 'plan_feature:mcp',
+      message: `Glimr's MCP server comes with the Pro offer. Tell the user they can change offer at ${origin}/profile?tab=workspace&offer=open, then use the tools again.`,
+    },
+  })
 }
 
 async function run(call: ReturnType<ApiCall>, shape?: (data: unknown) => unknown) {
@@ -327,6 +348,20 @@ export async function handleMcp(
   env: Env,
   callApi: (token: string) => ApiCall,
 ): Promise<Response> {
+  try {
+    return await answerMcp(request, env, callApi)
+  } catch (err) {
+    // An unexpected failure answers in JSON, with the CORS headers, instead of a bare 500.
+    console.error(JSON.stringify({ mcp_error: (err as Error).message }))
+    return Response.json({ error: 'internal_error' }, { status: 500, headers: CORS })
+  }
+}
+
+async function answerMcp(
+  request: Request,
+  env: Env,
+  callApi: (token: string) => ApiCall,
+): Promise<Response> {
   const url = new URL(request.url)
   if (request.method === 'OPTIONS')
     return new Response(null, {
@@ -355,8 +390,9 @@ export async function handleMcp(
   const db = createClient(env.SUPABASE_URL, env.SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
-  const { data, error } = await db.auth.getClaims(token)
-  if (error || !data?.claims.sub) return challenge()
+  // A token that is not a JWT at all makes getClaims throw: it is refused like any other.
+  const claims = await db.auth.getClaims(token).catch(() => null)
+  if (!claims || claims.error || !claims.data?.claims.sub) return challenge()
 
   // Stateless: GET (server-sent stream) and DELETE (session end) are not offered.
   if (request.method !== 'POST')
@@ -369,10 +405,9 @@ export async function handleMcp(
   })
   const { data: workspaces, error: wsError } = await userDb.from('workspaces').select('plan')
   if (wsError) throw wsError
-  if (!(workspaces ?? []).some((w: { plan: string }) => planFeatures(w.plan).mcp))
-    return Response.json({ error: 'plan_feature:mcp' }, { status: 403, headers: CORS })
+  const allowed = (workspaces ?? []).some((w: { plan: string }) => planFeatures(w.plan).mcp)
 
-  return serveMcp(request, callApi(token))
+  return serveMcp(request, allowed ? callApi(token) : lockedApi(url.origin))
 }
 
 /** Answers one MCP request (JSON-RPC over Streamable HTTP, stateless) for a signed-in user. */
