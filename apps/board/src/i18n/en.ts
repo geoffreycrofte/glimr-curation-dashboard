@@ -498,6 +498,10 @@ export default {
     tabs: { scheduled: 'Scheduled', history: 'History', newsletter: 'Newsletter' },
   },
   billing: {
+    gifted: {
+      until: '{plan} offer given by Glimr until {date}.',
+      endless: '{plan} offer given by Glimr, with no end date.',
+    },
     trialing: 'Trial: {days} days left, until {date}.',
     active: {
       month: 'Monthly subscription, renews on {date}.',
@@ -1368,6 +1372,7 @@ export default {
     colBilling: 'Billing',
     noOwner: 'no owner',
     billing: {
+      gifted: 'Given by Glimr',
       legacy: 'Account from before the offers',
       trialing: 'Trial: last day | Trial: {n} days left',
       trialEnded: 'Trial ended',
@@ -1552,6 +1557,20 @@ export default {
       workspaceSaved: '{name}: {plan} offer.',
       planOf: 'Offer of {name}',
       customOf: 'Custom limits of {name}',
+    },
+    gift: {
+      open: 'Give an offer',
+      plan: 'Offer given',
+      untilLabel: 'Until',
+      endlessLabel: 'No end date',
+      submit: 'Give',
+      until: '{plan} given until {date}.',
+      endless: '{plan} given with no end date.',
+      then: 'Then: {plan}.',
+      end: 'Remove the gift',
+      given: '{name}: {plan} offer given until {date}.',
+      givenEndless: '{name}: {plan} offer given with no end date.',
+      ended: '{name}: gift removed, back to its offer.',
     },
     colPaidByGlimr: 'Paid by Glimr',
     colPerDay: 'Per day',

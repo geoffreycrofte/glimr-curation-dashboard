@@ -3,6 +3,7 @@ import AdminAffiliates from '../components/admin/AdminAffiliates.vue'
 import AdminAddons from '../components/admin/AdminAddons.vue'
 import AdminPlans from '../components/admin/AdminPlans.vue'
 import AdminWorkspacePlan from '../components/admin/AdminWorkspacePlan.vue'
+import AdminWorkspaceGift from '../components/admin/AdminWorkspaceGift.vue'
 import Icon from '../components/Icon.vue'
 /**
  * Administration of Glimr (platform admins only): the keys Glimr pays for itself and the
@@ -229,6 +230,9 @@ const DAY = 86_400_000
 /** Where a workspace's billing stands, in a few words and a tone. */
 function billingOf(w: AdminWorkspace): { label: string; tone?: string } {
   const date = (iso: string | null) => (iso ? d(new Date(iso), { dateStyle: 'medium' }) : '-')
+  // A gift lasts until its date (the hourly job then ends it): it runs whatever the billing.
+  if (w.plan_gifted && (!w.plan_gift_until || Date.parse(w.plan_gift_until) > Date.now()))
+    return { label: t('admin.billing.gifted'), tone: 'success' }
   switch (w.billing_status) {
     case 'trialing': {
       const left = w.trial_ends_at ? Math.ceil((Date.parse(w.trial_ends_at) - Date.now()) / DAY) : 0
@@ -315,6 +319,14 @@ const usd = (value: number) => n(value, { style: 'currency', currency: 'USD' })
                     :workspace-name="workspace.name"
                     :plan="workspace.plan"
                     :limits="workspace.plan_limits"
+                  />
+                  <AdminWorkspaceGift
+                    :workspace-id="workspace.id"
+                    :workspace-name="workspace.name"
+                    :plan="workspace.plan"
+                    :gifted="workspace.plan_gifted"
+                    :gift-until="workspace.plan_gift_until"
+                    :plan-before-gift="workspace.plan_before_gift"
                   />
                 </td>
                 <td>

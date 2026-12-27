@@ -68,6 +68,10 @@ export interface WorkspacePlan extends PlanLimits {
   addons_allowed: boolean
   /** Invitations not accepted yet: they hold a seat. */
   pending_invitations: number
+  /** The offer is given by Glimr: the workspace runs whatever its billing says. */
+  gifted: boolean
+  /** End of the gift (null: no end, or no gift). */
+  gift_until: string | null
 }
 
 /** An offer as the pricing page shows it. */

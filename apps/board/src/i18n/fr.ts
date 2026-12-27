@@ -497,6 +497,10 @@ export default {
     tabs: { scheduled: 'Programmés', history: 'Historique', newsletter: 'Newsletter' },
   },
   billing: {
+    gifted: {
+      until: 'Offre {plan} offerte par Glimr jusqu’au {date}.',
+      endless: 'Offre {plan} offerte par Glimr, sans limite de durée.',
+    },
     trialing: 'Essai : {days} jours restants, jusqu’au {date}.',
     active: {
       month: 'Abonnement mensuel, renouvelé le {date}.',
@@ -1383,6 +1387,7 @@ export default {
     colBilling: 'Facturation',
     noOwner: 'sans propriétaire',
     billing: {
+      gifted: 'Offerte par Glimr',
       legacy: 'Compte d’avant les offres',
       trialing: 'Essai : dernier jour | Essai : {n} jours restants',
       trialEnded: 'Essai terminé',
@@ -1575,6 +1580,20 @@ export default {
       workspaceSaved: '{name} : offre {plan}.',
       planOf: 'Offre de {name}',
       customOf: 'Limites sur mesure de {name}',
+    },
+    gift: {
+      open: 'Offrir une offre',
+      plan: 'Offre offerte',
+      untilLabel: 'Jusqu’au',
+      endlessLabel: 'Sans limite de durée',
+      submit: 'Offrir',
+      until: '{plan} offerte jusqu’au {date}.',
+      endless: '{plan} offerte sans limite de durée.',
+      then: 'Ensuite : {plan}.',
+      end: 'Retirer le cadeau',
+      given: '{name} : offre {plan} offerte jusqu’au {date}.',
+      givenEndless: '{name} : offre {plan} offerte sans limite de durée.',
+      ended: '{name} : cadeau retiré, retour à son offre.',
     },
     colPaidByGlimr: 'Dont Glimr',
     colPerDay: 'Par jour',
