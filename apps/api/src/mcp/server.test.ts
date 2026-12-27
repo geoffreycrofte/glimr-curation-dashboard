@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { handleMcp, serveMcp, type ApiCall } from './server'
+import { handleMcp, lockedApi, serveMcp, type ApiCall } from './server'
 
 const env = {
   SUPABASE_URL: 'https://ref.supabase.co',
@@ -48,6 +48,14 @@ describe('MCP endpoint', () => {
     expect(res.headers.get('WWW-Authenticate')).toBe(
       'Bearer resource_metadata="https://glimr.example/.well-known/oauth-protected-resource/mcp"',
     )
+  })
+
+  it('asks again for a token that is not a JWT instead of failing', async () => {
+    const req = rpc('tools/list')
+    req.headers.set('Authorization', 'Bearer abc.def.ghi')
+    const res = await handleMcp(req, env, () => fakeApi().api)
+    expect(res.status).toBe(401)
+    expect(res.headers.get('WWW-Authenticate')).toContain('resource_metadata=')
   })
 
   it('names Supabase Auth as the authorization server', async () => {
@@ -168,5 +176,24 @@ describe('Glimr MCP server', () => {
     )
     expect(res.isError).toBe(true)
     expect(calls).toEqual([])
+  })
+})
+
+describe('MCP server without the Pro offer', () => {
+  it('connects and answers each tool with the offer to take', async () => {
+    const api = lockedApi('https://glimr.example')
+    const init = await serveMcp(
+      rpc('initialize', {
+        protocolVersion: '2025-06-18',
+        capabilities: {},
+        clientInfo: { name: 'test', version: '1' },
+      }),
+      api,
+    )
+    expect(init.status).toBe(200)
+    const res = await result(await serveMcp(rpc('tools/call', { name: 'list_topics' }), api))
+    expect(res.isError).toBe(true)
+    expect(res.content?.[0]?.text).toContain('plan_feature:mcp')
+    expect(res.content?.[0]?.text).toContain('https://glimr.example/profile?tab=workspace')
   })
 })
