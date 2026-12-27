@@ -23,6 +23,8 @@ const banner = computed(() => {
   const p = plan.value
   if (!p) return null
   if (!p.active) return { tone: 'danger', text: t('billing.banner.inactive') }
+  // An offer given by Glimr: nothing to pay, nothing to say.
+  if (p.gifted) return null
   if (p.billing_status === 'past_due') return { tone: 'danger', text: t('billing.pastDue') }
   if (p.billing_status === 'trialing')
     return { tone: 'accent', text: t('billing.banner.trial', trialDaysLeft(p.trial_ends_at)) }

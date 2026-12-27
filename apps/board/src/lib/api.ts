@@ -324,6 +324,11 @@ export interface AdminWorkspace {
   billing_interval: 'month' | 'year' | null
   trial_ends_at: string | null
   current_period_end: string | null
+  /** An offer given by Glimr (admin), until plan_gift_until or with no end. */
+  plan_gifted: boolean
+  plan_gift_until: string | null
+  /** The offer the workspace goes back to when the gift ends. */
+  plan_before_gift: Plan | null
 }
 
 export interface RewriteInput {
@@ -595,6 +600,13 @@ export const api = {
     request<AdminPlan>(`/admin/plans/${key}`, json('PATCH', limits)),
   adminSetWorkspacePlan: (workspaceId: string, plan: Plan, limits: Partial<PlanLimits> = {}) =>
     request<{ plan: Plan }>(`/admin/workspaces/${workspaceId}/plan`, json('PUT', { plan, limits })),
+  adminGiftPlan: (workspaceId: string, plan: 'essential' | 'pro', until: string | null) =>
+    request<{ plan: Plan; until: string | null }>(
+      `/admin/workspaces/${workspaceId}/gift`,
+      json('PUT', { plan, until }),
+    ),
+  adminEndPlanGift: (workspaceId: string) =>
+    request<{ ok: true }>(`/admin/workspaces/${workspaceId}/gift`, { method: 'DELETE' }),
   workspaceMembers: (workspaceId: string) =>
     request<{ user_id: string; email: string; role: 'owner' | 'editor'; is_me: boolean }[]>(
       `/workspaces/${workspaceId}/members`,

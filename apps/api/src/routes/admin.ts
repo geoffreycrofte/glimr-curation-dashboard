@@ -105,6 +105,11 @@ const workspacePlanBody = z.object({
   /** Only for the custom plan. */
   limits: limitsBody.partial().default({}),
 })
+const giftBody = z.object({
+  plan: z.enum(['essential', 'pro']),
+  /** End of the gift; null: no end. */
+  until: z.iso.datetime({ offset: true }).nullable(),
+})
 const usageQuery = z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/) })
 
 function platformProvider(value: string): PlatformProvider {
@@ -318,6 +323,31 @@ export const admin = new Hono<AppEnv>()
     if (error?.code === 'P0002') throw new HTTPException(404, { message: 'Workspace not found' })
     if (error) throw error
     return c.json({ plan: body.plan })
+  })
+
+  /** Gives a workspace an offer, until a date or with no end. */
+  .put('/workspaces/:workspaceId/gift', async (c) => {
+    const body = await parseJson(giftBody, c.req.raw)
+    if (body.until && Date.parse(body.until) <= Date.now())
+      throw new HTTPException(400, { message: 'The end of the gift must be in the future' })
+    const { error } = await c.var.db.rpc('admin_gift_plan', {
+      p_workspace_id: c.req.param('workspaceId'),
+      p_plan: body.plan,
+      p_until: body.until,
+    })
+    if (error?.code === 'P0002') throw new HTTPException(404, { message: 'Workspace not found' })
+    if (error?.code === '22023') throw new HTTPException(400, { message: error.message })
+    if (error) throw error
+    return c.json(body)
+  })
+
+  /** Ends a gift: the workspace goes back to its offer. */
+  .delete('/workspaces/:workspaceId/gift', async (c) => {
+    const { error } = await c.var.db.rpc('admin_end_plan_gift', {
+      p_workspace_id: c.req.param('workspaceId'),
+    })
+    if (error) throw error
+    return c.json({ ok: true })
   })
 
   /** Access requests, newest first (the last 200). */

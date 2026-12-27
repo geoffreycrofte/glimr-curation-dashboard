@@ -38,6 +38,13 @@ const provided = computed(() => plan.value?.monthly_tokens != null)
 const status = computed(() => {
   const p = plan.value
   if (!p) return null
+  if (p.gifted)
+    return {
+      tone: 'success',
+      text: p.gift_until
+        ? t('billing.gifted.until', { plan: t(`plans.names.${p.plan}`), date: date(p.gift_until) })
+        : t('billing.gifted.endless', { plan: t(`plans.names.${p.plan}`) }),
+    }
   switch (p.billing_status) {
     case 'trialing':
       return {
