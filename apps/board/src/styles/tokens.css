@@ -17,6 +17,8 @@
   --color-text-muted: light-dark(#5c574c, #b8b1a1);
   --color-border: light-dark(#8a8170, #85806f);
   --color-border-subtle: light-dark(#eadfcb, #2c2c30);
+  /* Track of a switch (list or week): the current option sits on it in --color-surface. */
+  --color-track: light-dark(#efe7d6, #2e2e33);
   --color-accent-text: light-dark(#7a5800, #ffc72c);
   --color-accent-fill: #ffc72c;
   --color-accent-soft: light-dark(#fff1c2, #2e2610);

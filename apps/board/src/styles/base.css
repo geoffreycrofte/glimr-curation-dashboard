@@ -156,7 +156,16 @@ h1[tabindex='-1']:focus {
 }
 
 /* ---------------------------------------------------------------------------
- * Buttons: pills. Primary = gold fill with ink text.
+ * Controls, from loudest to quietest, each with its own look:
+ * - .button[data-variant='primary']: the main action of a page or a form, gold fill
+ *   (one per screen at most);
+ * - .button: other actions, a framed pill;
+ * - .icon-button: an action tied to a spot (settings, search, "…"), an icon with no
+ *   frame until hovered;
+ * - .chip: a filter of a list (to sort, kept…), compact, the current one in ink;
+ * - .segmented: a switch between two views of the same thing (list or week), a track
+ *   with the current option raised on it;
+ * - .subtabs: the sections of a page, an underline.
  * ------------------------------------------------------------------------- */
 .button {
   display: inline-flex;
@@ -729,21 +738,20 @@ a.menu-item {
   font-weight: 750;
 }
 
-/* Segmented control: switches a view inside a tab (list or week). Compact pills in a
- * frame, the current one filled (and bold): unlike the tabs of the page above it. */
+/* Segmented control: switches a view inside a tab (list or week). A sunken track with the
+ * current option raised on it (white, framed, bold): not a filter, not a button. */
 .segmented {
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--color-border);
   border-radius: var(--radius-pill);
-  background: var(--color-surface);
+  background: var(--color-track);
 }
 
 .segment {
   min-height: 2.25rem;
   padding: 0 var(--space-4);
-  border: 0;
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: none;
   color: var(--color-text-muted);
@@ -754,15 +762,74 @@ a.menu-item {
 }
 
 .segment:hover {
-  background: var(--color-surface-2);
   color: var(--color-text);
 }
 
 .segment[data-state='active'],
 .segment[aria-pressed='true'] {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 750;
+  box-shadow: var(--shadow-card);
+}
+
+/* Filters of a list: compact chips with no frame, the current one in ink (and bold). */
+.filter-row {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-5);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding: 0 var(--space-3);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover {
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.chip[data-state='active'],
+.chip[aria-pressed='true'] {
+  border-color: var(--color-text);
   background: var(--color-text);
   color: var(--color-surface);
   font-weight: 750;
+}
+
+/* The number of items behind a filter. */
+.chip-count {
+  min-width: 1.5rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (forced-colors: active) {
+  .chip[data-state='active'],
+  .chip[aria-pressed='true'],
+  .segment[data-state='active'],
+  .segment[aria-pressed='true'] {
+    border: 3px solid Highlight;
+  }
 }
 
 .subpanel:focus-visible {
@@ -884,20 +951,21 @@ a.menu-item {
   }
 }
 
-/* A round button with an icon only (its name in aria-label), for an action at the end of
- * a line. Danger: red icon on a light red disc (deleting a key). */
+/* A round button with an icon only (its name in aria-label), for an action tied to a spot
+ * (settings, search, "…" of a card). Quiet: no frame until hovered, so that the actions
+ * in words lead. Danger keeps its red frame (deleting a key). */
 .icon-button {
-  /* An action shown by its icon alone: the round version of .button, same border,
-     background and hover, a 44px target. */
+  /* A 44px target; the frame is there (transparent) so that hover does not move it, and
+     forced colors draw it. */
   display: inline-grid;
   place-items: center;
   flex: none;
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  border: 1.5px solid var(--color-border);
+  border: 1.5px solid transparent;
   border-radius: 50%;
-  background: var(--color-surface);
+  background: none;
   color: var(--color-text);
   text-decoration: none;
   cursor: pointer;
@@ -920,8 +988,8 @@ a.menu-item {
 }
 
 .icon-button:hover:not(:disabled) {
-  border-color: var(--color-text);
-  box-shadow: var(--shadow-card);
+  border-color: var(--color-border);
+  background: var(--color-surface);
 }
 
 .icon-button[data-variant='danger']:hover:not(:disabled) {

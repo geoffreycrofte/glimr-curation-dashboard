@@ -3,12 +3,9 @@
  * The note of a validated item, on its page: changed afterwards, then saved alone or saved
  * and drafted again, so the texts follow it (texts edited by hand are kept).
  */
-import { useMutation, useQueryCache } from '@pinia/colada'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { api } from '../lib/api'
-import { describeError } from '../lib/errors'
-import { toast } from '../lib/toast'
+import { useSaveNote } from '../lib/item-note'
 import NoteField from './NoteField.vue'
 
 const props = defineProps<{
@@ -19,7 +16,6 @@ const props = defineProps<{
   drafting: boolean
 }>()
 const { t } = useI18n()
-const queryCache = useQueryCache()
 
 const text = ref(props.note ?? '')
 watch(
@@ -27,23 +23,15 @@ watch(
   (note) => (text.value = note ?? ''),
 )
 const changed = computed(() => text.value.trim() !== (props.note ?? '').trim())
-const error = ref('')
-
-const { mutate: save, isLoading: saving } = useMutation({
-  mutation: async (redraft: boolean) => {
-    if (changed.value) await api.setNote(props.topicId, props.itemId, text.value.trim() || null)
-    if (redraft) await api.requestDraft(props.topicId, props.itemId)
-  },
-  async onSuccess(_, redraft) {
-    error.value = ''
-    toast(t(redraft ? 'itemNote.savedRedraft' : 'itemNote.saved'))
-    await queryCache.invalidateQueries({ key: ['item', props.topicId, props.itemId] })
-    await queryCache.invalidateQueries({ key: ['items', props.topicId] })
-  },
-  onError(err) {
-    error.value = describeError(err.message, t).text
-  },
-})
+const {
+  save: saveNote,
+  saving,
+  error,
+} = useSaveNote(
+  () => props.topicId,
+  () => props.itemId,
+)
+const save = (redraft: boolean) => saveNote(text.value, props.note, redraft)
 </script>
 
 <template>

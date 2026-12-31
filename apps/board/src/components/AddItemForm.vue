@@ -64,6 +64,7 @@ const { mutate, isLoading } = useMutation({
       <button
         type="button"
         class="button"
+        :data-variant="open ? undefined : 'primary'"
         :aria-expanded="open"
         :aria-controls="`${id}-form`"
         @click="open = !open"

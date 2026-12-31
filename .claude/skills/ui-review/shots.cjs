@@ -60,6 +60,10 @@ const item = (i, status) => {
     validated_at: status === 'validated' ? h(-5) : null,
     publish_at: null,
     kind,
+    note:
+      status === 'validated' && i === 7
+        ? 'Enfin un modèle de conformité lisible : à suivre de près avant la version finale.'
+        : null,
     same_story:
       i === 4
         ? { item_id: 'i1', title: 'WCAG 3.0 Working Draft: new conformance model explained' }
@@ -894,6 +898,16 @@ async function shoot(page, name, path, opts = {}) {
       {
         click: ':nth-match(button.more, 2)',
         thenClick: '[role="menuitem"]:has-text("Programmer")',
+        viewport: true,
+      },
+    ],
+    // The note of a validated item, added afterwards from its "…" menu.
+    [
+      'curation-validated-note',
+      '/t/t1/curation?status=validated',
+      {
+        click: ':nth-match(button.more, 1)',
+        thenClick: '[role="menuitem"]:has-text("note")',
         viewport: true,
       },
     ],
