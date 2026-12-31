@@ -7,6 +7,7 @@ import {
   DropdownMenuPortal,
   DropdownMenuRoot,
   DropdownMenuTrigger,
+  PopoverAnchor,
   PopoverClose,
   PopoverContent,
   PopoverPortal,
@@ -14,7 +15,7 @@ import {
   PopoverTrigger,
 } from 'reka-ui'
 import { useQuery, useQueryCache } from '@pinia/colada'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { api } from '../lib/api'
@@ -23,6 +24,7 @@ import { describeError } from '../lib/errors'
 import { toast } from '../lib/toast'
 import { useTopicKinds } from '../lib/kinds'
 import { useNextSlot } from '../lib/next-slot'
+import { useSaveNote } from '../lib/item-note'
 import Icon from './Icon.vue'
 import NoteField from './NoteField.vue'
 import PublishDrawer, { type PublishWhen } from './PublishDrawer.vue'
@@ -70,6 +72,39 @@ const notesOn = computed(() => !!topic.value?.config.ai.item_notes)
 const note = ref('')
 function validateWithNote() {
   emit('setStatus', 'validated', note.value.trim() || null)
+}
+// The note of a validated item, added or changed afterwards from the "…" menu.
+const canNote = computed(
+  () => notesOn.value && (props.item.status === 'validated' || props.item.status === 'published'),
+)
+const noteOpen = ref(false)
+const noteText = ref('')
+watch(noteOpen, (open) => {
+  if (open) noteText.value = props.item.note ?? ''
+})
+const noteChanged = computed(() => noteText.value.trim() !== (props.item.note ?? '').trim())
+const {
+  save: saveNote,
+  saving: savingNote,
+  error: noteError,
+} = useSaveNote(
+  () => props.item.topic_id,
+  () => props.item.item_id,
+)
+async function submitNote(redraft: boolean) {
+  if (await saveNote(noteText.value, props.item.note ?? null, redraft)) noteOpen.value = false
+}
+/** From the menu: the note opens once the menu has closed, the focus going to the note
+ * rather than back to the "…" button (which would close it at once). */
+let noteAsked = false
+function openNote() {
+  noteAsked = true
+}
+function onMenuClosed(event: Event) {
+  if (!noteAsked) return
+  noteAsked = false
+  event.preventDefault()
+  noteOpen.value = true
 }
 const starting = ref(false)
 async function createFrom() {
@@ -194,6 +229,9 @@ const actions = computed(() =>
 
       <p v-if="item.triage_reason" class="reason">
         {{ t('board.reason', { reason: item.triage_reason }) }}
+      </p>
+      <p v-if="item.note && canNote" class="item-note">
+        <strong>{{ t('itemNote.cardLabel') }}</strong> {{ item.note }}
       </p>
       <!-- Found at triage: the same news from another site. The person decides. -->
       <p v-if="item.same_story" class="same-story">
@@ -346,39 +384,90 @@ const actions = computed(() =>
             </PopoverRoot>
           </template>
           <!-- More: publish a validated item, start a post or a series in Création from it. -->
-          <DropdownMenuRoot v-if="canCompose || canPublish">
-            <DropdownMenuTrigger as-child>
-              <button
-                type="button"
-                class="icon-button more"
-                data-size="small"
-                :disabled="busy || starting || publishing"
-                :aria-label="t('itemMenu.label', { title: item.title })"
+          <PopoverRoot v-model:open="noteOpen">
+            <PopoverAnchor v-if="canCompose || canPublish || canNote" as="div" class="more-anchor">
+              <DropdownMenuRoot>
+                <DropdownMenuTrigger as-child>
+                  <button
+                    type="button"
+                    class="icon-button more"
+                    data-size="small"
+                    :disabled="busy || starting || publishing || savingNote"
+                    :aria-label="t('itemMenu.label', { title: item.title })"
+                  >
+                    <Icon name="more" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuPortal>
+                  <DropdownMenuContent
+                    class="menu"
+                    align="end"
+                    :side-offset="6"
+                    @close-auto-focus="onMenuClosed"
+                  >
+                    <DropdownMenuItem v-if="canNote" class="menu-item" @select="openNote()">
+                      {{ item.note ? t('itemNote.edit') : t('itemNote.add') }}
+                    </DropdownMenuItem>
+                    <template v-if="canPublish">
+                      <DropdownMenuItem class="menu-item" @select="askPublish('next_slot')">
+                        {{ t('itemMenu.schedule') }}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem class="menu-item" @select="askPublish('now')">
+                        {{ t('itemMenu.publishNow') }}
+                      </DropdownMenuItem>
+                    </template>
+                    <template v-if="canCompose">
+                      <DropdownMenuItem class="menu-item" @select="createFrom()">
+                        {{ t('itemMenu.create') }}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem class="menu-item" @select="seriesFrom()">
+                        {{ t('itemMenu.series') }}
+                      </DropdownMenuItem>
+                    </template>
+                  </DropdownMenuContent>
+                </DropdownMenuPortal>
+              </DropdownMenuRoot>
+            </PopoverAnchor>
+            <PopoverPortal>
+              <PopoverContent
+                class="note-popover"
+                side="bottom"
+                align="end"
+                :side-offset="6"
+                :collision-padding="16"
+                :aria-label="t('itemNote.title')"
               >
-                <Icon name="more" />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuPortal>
-              <DropdownMenuContent class="menu" align="end" :side-offset="6">
-                <template v-if="canPublish">
-                  <DropdownMenuItem class="menu-item" @select="askPublish('next_slot')">
-                    {{ t('itemMenu.schedule') }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="menu-item" @select="askPublish('now')">
-                    {{ t('itemMenu.publishNow') }}
-                  </DropdownMenuItem>
-                </template>
-                <template v-if="canCompose">
-                  <DropdownMenuItem class="menu-item" @select="createFrom()">
-                    {{ t('itemMenu.create') }}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem class="menu-item" @select="seriesFrom()">
-                    {{ t('itemMenu.series') }}
-                  </DropdownMenuItem>
-                </template>
-              </DropdownMenuContent>
-            </DropdownMenuPortal>
-          </DropdownMenuRoot>
+                <form class="note-popover-form" @submit.prevent="submitNote(true)">
+                  <NoteField v-model="noteText" />
+                  <p v-if="noteError" class="error" role="alert">{{ noteError }}</p>
+                  <div class="note-popover-actions">
+                    <button
+                      type="submit"
+                      class="button"
+                      data-variant="primary"
+                      data-size="small"
+                      :disabled="savingNote || item.draft_status === 'pending'"
+                    >
+                      {{ t('itemNote.saveRedraft') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="button"
+                      data-size="small"
+                      :disabled="savingNote || !noteChanged"
+                      @click="submitNote(false)"
+                    >
+                      {{ t('itemNote.save') }}
+                    </button>
+                    <PopoverClose class="button" data-variant="ghost" data-size="small">
+                      {{ t('common.cancel') }}
+                    </PopoverClose>
+                  </div>
+                  <p class="hint">{{ t('itemNote.redraftHint') }}</p>
+                </form>
+              </PopoverContent>
+            </PopoverPortal>
+          </PopoverRoot>
           <PublishDrawer
             v-if="canPublish"
             v-model:open="drawerOpen"
@@ -473,8 +562,34 @@ const actions = computed(() =>
   line-height: 1.3;
 }
 
-/* The AI's reason supports the title: quieter, still fully readable. */
-.reason,
+/* The validating person's note: their own words, in a quiet quote. */
+/* The "…" menu, and the note that opens from it below. */
+.more-anchor {
+  display: inline-flex;
+}
+
+.item-note {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.item-note strong {
+  color: var(--color-text);
+}
+
+/* The AI's reason supports the title: quieter, still fully readable, a gold edge. */
+.reason {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--color-accent-fill);
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
 /* Stands out from the rest of the card, analysis included (gold): a blue tint, an edge and
  * an icon, so it is spotted at a glance while scanning the list. */
 .same-story {

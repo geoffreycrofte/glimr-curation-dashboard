@@ -790,7 +790,7 @@ export const topics = new Hono<AppEnv>()
     let request = c.var.db
       .from('item_topics')
       .select(
-        'item_id, topic_id, relevance_score, is_commercial, triage_reason, draft_status, draft_error, status, validated_at, publish_at, kind, same_story_of, ' +
+        'item_id, topic_id, relevance_score, is_commercial, triage_reason, draft_status, draft_error, status, validated_at, publish_at, kind, note, same_story_of, ' +
           'item:items (canonical_url, title, source_lang, origin, published_at, discovered_at)',
       )
       .eq('topic_id', topicId)

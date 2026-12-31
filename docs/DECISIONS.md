@@ -828,3 +828,7 @@ Chaque build du board a un identifiant, inscrit dans l'app et dans `/version.jso
 ## 2026-12-27 : offres offertes par Glimr
 
 L'espace d'admin peut offrir Essential ou Pro à un espace, jusqu'à une date ou sans limite de durée (`admin_gift_plan`, `admin_end_plan_gift`). Le cadeau remplace l'offre (`workspaces.plan`) : les fonctions par offre et les limites suivent sans autre changement, dans les jobs comme dans le board. L'offre d'avant est gardée (`plan_before_gift`) et revient quand le cadeau se termine : à sa date, par le job horaire (`sync_billing_pauses_for_jobs`), ou à la main. Pendant le cadeau, l'espace tourne quel que soit l'état de sa facturation et a le quota mensuel de l'offre, pas celui de l'essai ; un événement Stripe change l'offre de retour, pas l'offre offerte. Choisir l'offre à la main dans l'admin met fin au cadeau. Seules Essential et Pro s'offrent : le sur-mesure se règle déjà espace par espace.
+
+## 2026-12-31 : un style par rôle de contrôle
+
+Les filtres, les onglets, les boutons et les sélecteurs de vue avaient presque tous le même look de pilule encadrée. Chaque rôle a maintenant son style (`base.css`) : action principale (fond or, une par écran), action secondaire (pilule encadrée), action localisée à une icône (sans cadre tant qu'on ne la survole pas), filtre d'une liste (`.chip`, compact, le courant en encre), bascule entre deux vues (`.segmented`, un rail avec l'option courante en relief) et sections d'une page (`.subtabs`, soulignées).

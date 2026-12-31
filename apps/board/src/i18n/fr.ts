@@ -2127,6 +2127,7 @@ export default {
   },
   search: {
     open: 'Rechercher dans la veille',
+    short: 'Rechercher',
     title: 'Rechercher dans la veille',
     close: 'Fermer la recherche',
     modes: 'Mode de recherche',
@@ -2195,6 +2196,9 @@ export default {
     restore: 'Remettre à trier',
   },
   itemNote: {
+    add: 'Ajouter une note',
+    edit: 'Modifier la note',
+    cardLabel: 'Votre note :',
     setting: 'Ajouter une note en validant un élément',
     settingHint:
       'En validant, vous pouvez laisser une consigne pour les textes (« retire la mention de X ») ou votre avis sur l’article : l’IA suit la consigne et termine le résumé et les posts par votre avis.',

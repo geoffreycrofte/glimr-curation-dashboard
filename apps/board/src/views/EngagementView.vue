@@ -83,10 +83,14 @@ const announcement = ref('')
       />
       <OverviewChecklist :topic-id="topicId" tool="engagement" />
       <TabsRoot v-model="status" activation-mode="manual">
-        <TabsList :aria-label="t('engagement.statusFilter')" v-scroll-active class="tabs tab-row">
-          <TabsTrigger v-for="s in STATUSES" :key="s" :value="s" class="button tab">
+        <TabsList
+          :aria-label="t('engagement.statusFilter')"
+          v-scroll-active
+          class="filter-row tab-row"
+        >
+          <TabsTrigger v-for="s in STATUSES" :key="s" :value="s" class="chip">
             {{ t(`engagement.status.${s}`) }}
-            <span v-if="counts?.[s] !== undefined" class="count">
+            <span v-if="counts?.[s] !== undefined" class="chip-count">
               <span class="visually-hidden">(</span>{{ counts[s]
               }}<span class="visually-hidden">)</span>
             </span>
@@ -112,45 +116,5 @@ const announcement = ref('')
 <style scoped>
 .collect-foot {
   margin: var(--space-8) 0 0;
-}
-
-.tabs {
-  display: flex;
-  gap: var(--space-2);
-  margin-bottom: var(--space-5);
-}
-
-.tab {
-  border-color: var(--color-border-subtle);
-  white-space: nowrap;
-}
-
-/* Current status: ink fill, light text and bold (not color alone). */
-.tab[data-state='active'] {
-  border-color: var(--color-text);
-  background: var(--color-text);
-  color: var(--color-surface);
-  font-weight: 750;
-}
-
-.count {
-  min-width: 1.5rem;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-2);
-  color: var(--color-text);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-.tab[data-state='active'] .count {
-  background: var(--color-surface);
-}
-
-@media (forced-colors: active) {
-  .tab[data-state='active'] {
-    border: 3px solid Highlight;
-  }
 }
 </style>

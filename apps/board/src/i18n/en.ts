@@ -2099,6 +2099,7 @@ export default {
   },
   search: {
     open: 'Search the news watch',
+    short: 'Search',
     title: 'Search the news watch',
     close: 'Close the search',
     modes: 'Search mode',
@@ -2167,6 +2168,9 @@ export default {
     restore: 'Back to sorting',
   },
   itemNote: {
+    add: 'Add a note',
+    edit: 'Edit the note',
+    cardLabel: 'Your note:',
     setting: 'Add a note when validating an item',
     settingHint:
       'When validating, you can leave an instruction for the texts ("leave out X") or your view of the article: the AI follows the instruction and ends the summary and posts with your view.',
