@@ -901,6 +901,12 @@ async function shoot(page, name, path, opts = {}) {
         viewport: true,
       },
     ],
+    // The tools of the news watch: the add form open under them.
+    [
+      'curation-add',
+      '/t/t1/curation',
+      { click: '.add-item button[aria-expanded="false"]', viewport: true },
+    ],
     // The note of a validated item, added afterwards from its "…" menu.
     [
       'curation-validated-note',

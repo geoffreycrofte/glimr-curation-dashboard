@@ -219,8 +219,14 @@ const STATE_STYLE: Record<State, { tone?: string; icon: string }> = {
 
 <template>
   <DialogRoot v-model:open="open">
-    <DialogTrigger class="icon-button search-trigger" :aria-label="t('search.open')">
-      <Icon name="search" />
+    <!-- Looks like a search field (it opens the search, its field focused): the first tool
+         of the page, before adding a link. -->
+    <DialogTrigger class="search-trigger" :aria-label="t('search.open')">
+      <Icon name="search" :size="20" />
+      <!-- The name in full where it fits, a word on a phone (the accessible name starts
+           with it). -->
+      <span class="search-trigger-text wide" aria-hidden="true">{{ t('search.open') }}</span>
+      <span class="search-trigger-text narrow" aria-hidden="true">{{ t('search.short') }}</span>
     </DialogTrigger>
     <DialogPortal>
       <DialogOverlay class="dialog-overlay" />
@@ -417,7 +423,46 @@ const STATE_STYLE: Record<State, { tone?: string; icon: string }> = {
 <style scoped>
 /* At the end of the page head. */
 .search-trigger {
-  margin-inline-start: auto;
+  display: inline-flex;
+  flex: 1 1 10rem;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 28rem;
+  min-height: 2.75rem;
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.search-trigger:hover {
+  border-color: var(--color-text);
+  color: var(--color-text);
+}
+
+.search-trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-trigger-text.wide {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .search-trigger-text.wide {
+    display: inline;
+  }
+
+  .search-trigger-text.narrow {
+    display: none;
+  }
 }
 
 .search-head {

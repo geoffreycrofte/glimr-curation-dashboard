@@ -2099,6 +2099,7 @@ export default {
   },
   search: {
     open: 'Search the news watch',
+    short: 'Search',
     title: 'Search the news watch',
     close: 'Close the search',
     modes: 'Search mode',

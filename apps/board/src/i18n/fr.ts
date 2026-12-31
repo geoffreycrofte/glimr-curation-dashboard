@@ -2127,6 +2127,7 @@ export default {
   },
   search: {
     open: 'Rechercher dans la veille',
+    short: 'Rechercher',
     title: 'Rechercher dans la veille',
     close: 'Fermer la recherche',
     modes: 'Mode de recherche',

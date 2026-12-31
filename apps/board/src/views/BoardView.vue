@@ -72,16 +72,18 @@ const curationOff = computed(() => topic.value?.config.modules.curation === fals
 </script>
 
 <template>
-  <!-- Heading and the page's own action on one row; the form opens under them. -->
+  <!-- The heading and the gear of the tool's settings, as on every tool page. -->
   <div class="page-head">
     <div class="title-row">
       <h1 tabindex="-1">{{ t('board.heading', { topic: topicName }) }}</h1>
       <ToolSettingsLink :topic-id="topicId" tool="curation" />
     </div>
-    <template v-if="!curationOff">
-      <ItemSearch :topic-id="topicId" />
-      <AddItemForm :topic-id="topicId" />
-    </template>
+  </div>
+  <!-- The tools of the list, on one row under the heading: search (a field, taking the room
+       left) then add a link; the form opens on a row of its own. -->
+  <div v-if="!curationOff" class="board-tools">
+    <ItemSearch :topic-id="topicId" />
+    <AddItemForm :topic-id="topicId" />
   </div>
   <p v-if="curationOff" class="notice" role="note">
     {{ t('modules.curationOff') }}
@@ -134,6 +136,14 @@ const curationOff = computed(() => topic.value?.config.modules.curation === fals
 </template>
 
 <style scoped>
+.board-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
 .collect-foot {
   margin: var(--space-8) 0 0;
 }

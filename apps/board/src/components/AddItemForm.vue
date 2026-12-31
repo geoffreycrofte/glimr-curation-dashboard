@@ -5,6 +5,7 @@ import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { describeError } from '../lib/errors'
 import { api } from '../lib/api'
+import Icon from './Icon.vue'
 import KindSelect from './KindSelect.vue'
 
 const props = defineProps<{
@@ -64,11 +65,11 @@ const { mutate, isLoading } = useMutation({
       <button
         type="button"
         class="button"
-        :data-variant="open ? undefined : 'primary'"
         :aria-expanded="open"
         :aria-controls="`${id}-form`"
         @click="open = !open"
       >
+        <Icon name="plus" :size="18" />
         {{ t('addItem.toggle') }}
       </button>
     </template>
@@ -124,9 +125,20 @@ const { mutate, isLoading } = useMutation({
 </template>
 
 <style scoped>
-/* In the page header: the button sits by the heading, the open form takes a full row. */
+/* In the page's toolbar: the button sits by the search, the open form takes a full row. */
 .add-item {
   display: contents;
+}
+
+/* Its message under the tools, on a row of its own; out of the flow while empty (still
+   in the page, so that it is announced when it fills). */
+.add-item:not(.standalone) > [role='status'] {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.add-item > [role='status']:empty {
+  position: absolute;
 }
 
 /* A page of its own: the form is the page's content. */
